@@ -37,3 +37,7 @@ references/
 .idea/
 .vscode/
 
+# Locally built OGE model artifacts. Recreate them from the recorded source checkpoint.
+deployment/oge/**/model-inference.pt
+deployment/oge/**/model-inference.pt.json
+deployment/oge/**/*.tar
