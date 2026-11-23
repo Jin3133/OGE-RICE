@@ -16,4 +16,5 @@ RUN pip install --no-cache-dir -r /opt/model/requirements.txt
 COPY deployment/oge/deeplabv3plus/infer.py /opt/model/infer.py
 COPY deployment/oge/deeplabv3plus/model-inference.pt /opt/model/model-inference.pt
 
-ENTRYPOINT ["python", "/opt/model/infer.py"]
+# OGE supplies the complete command from the registered "model script" field.
+# Do not set ENTRYPOINT or CMD, otherwise platform-appended arguments may conflict.
