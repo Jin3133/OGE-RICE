@@ -1,20 +1,45 @@
-# DeepLabV3+ OGE seed-model image
+# DeepLabV3+ OGE third-party container operator
 
 This directory packages the recorded RGB cultivated-land candidate model as an
-independent inference container. It is intended to be uploaded to OGE as a
-seed-model image and then referenced by a personal operator.
+OGE third-party container operator. The contract follows the official
+`oge_sample` container examples included with the competition materials.
 
-## Confirmed platform constraints
+## OGE execution contract
 
-- OGE accepts a Docker image archive in `.tar` format, up to 20 GB.
-- The seed-model form requires inference and fine-tuning configuration files.
-- Configuration uploads accept JSON, XML, YAML, and YML.
-- The public UI's "download configuration template" action currently reports
-  that the feature is unavailable. Therefore platform-specific configuration
-  files must not be guessed; obtain the schema from an existing valid model or
-  the competition support group before upload.
+OGE assembles and runs a command in this form:
 
-## Build inputs
+```text
+<model script> <delimiter><input id> <input path> ... <delimiter><output id> <output path>
+```
+
+Register these values in OGE:
+
+| Field | Value |
+| --- | --- |
+| Operator ID | `Coverage.irrigationCroplandCandidateV1` |
+| Model script | `python /opt/model/infer.py` |
+| Parameter delimiter | `--` |
+| Source type | CPU |
+| Input ID | `input` |
+| Input type | `Coverage` |
+| Output ID | `output` |
+| Output type | `Coverage` |
+| Output format | `TIF` |
+| Threshold ID | `threshold` (`Double`, optional, default `0.60`) |
+| Tile-size ID | `tile_size` (`Int`, optional, default `512`) |
+| Overlap ID | `overlap` (`Int`, optional, default `128`) |
+| Batch-size ID | `batch_size` (`Int`, optional, default `2`) |
+
+Parameter IDs are entered without leading `--`. The platform adds the selected
+delimiter. The output path is created by OGE and must not be supplied by the
+calling development-center script.
+
+The image intentionally has no `ENTRYPOINT` or `CMD`. The script writes exactly
+one registered output file. Diagnostic metadata is printed to stdout; a JSON
+file is only produced when the optional local-only `--metadata-output` argument
+is explicitly provided.
+
+## Build
 
 Export the training checkpoint without optimizer state:
 
@@ -24,52 +49,55 @@ Export the training checkpoint without optimizer state:
   --output deployment/oge/deeplabv3plus/model-inference.pt
 ```
 
-Build and smoke-test the image from the repository root:
+Build the target architecture used by the official examples:
 
 ```bash
 docker build --platform linux/amd64 \
   -f deployment/oge/deeplabv3plus/Dockerfile \
-  -t oge-rice-deeplab:local .
-docker run --rm \
-  -v "$PWD/examples:/data" \
-  oge-rice-deeplab:local \
-  --input /data/input.tif \
-  --output /data/output-mask.tif
+  -t oge-rice-deeplab:1.0.0 .
 ```
 
-Save the image for OGE upload:
+Run by explicitly supplying the same model script that will be registered in
+OGE:
 
 ```bash
-docker save oge-rice-deeplab:local -o deployment/oge/deeplabv3plus/oge-rice-deeplab.tar
+docker run --rm --platform linux/amd64 \
+  -v "$PWD/testdata:/data" \
+  oge-rice-deeplab:1.0.0 \
+  python /opt/model/infer.py \
+  --input /data/input.tif \
+  --output /data/output-mask.tif \
+  --threshold 0.60
 ```
 
-## Runtime contract implemented by the image
+Export the upload package with `docker save`, not `docker export`:
 
-```text
-python /opt/model/infer.py \
-  --input <RGB GeoTIFF or image> \
-  --output <binary GeoTIFF or PNG> \
-  [--threshold 0.60] \
-  [--tile-size 512] \
-  [--overlap 128]
+```bash
+docker save oge-rice-deeplab:1.0.0 \
+  -o deployment/oge/deeplabv3plus/oge-rice-deeplab-amd64-1.0.0.tar
 ```
 
-The output uses `0` for background and `1` for cultivated-land candidate
-pixels in GeoTIFF, or `0` and `255` in PNG. GeoTIFF georeferencing is preserved.
-The adjacent JSON records the model source, threshold, normalization rule, and
-coverage statistics.
+## Development-center call after registration
 
-## Platform steps still pending
+```python
+import oge
 
-1. Obtain the authoritative OGE inference/fine-tuning configuration schema.
-2. Confirm the OGE model runtime CPU architecture. The current build command
-   targets the common Linux AMD64 runtime and must be changed if OGE specifies
-   another architecture.
-3. Validate the image's command contract against that schema.
-4. Upload the `.tar` image and configuration files in Developer Console.
-5. Create a personal operator that references the validated model image.
-6. Run one OGE-hosted image through the operator and retain the online test
-   response and result-layer evidence.
+oge.initialize()
+service = oge.Service.initialize()
 
-Until these steps pass, this package is migration-ready but must not be described
-as deployed on OGE.
+# Replace this data lookup with the selected OGE-hosted RGB Coverage.
+rgb = service.getCoverage(coverageID="<coverage-id>", productID="<product-id>")
+
+candidate = service.getProcess(
+    "Coverage.irrigationCroplandCandidateV1"
+).execute(rgb, 0.60, 512, 128, 2)
+
+candidate.styles({"min": 0, "max": 1, "palette": ["#000000", "#21C978"]}).getMap(
+    "Cultivated-land candidate"
+)
+candidate.export("irrigation-cropland-candidate-v1")
+```
+
+The exact parameter order must match the order saved in the OGE registration
+form. Keep the operator private until one toolbox run and one development-center
+call both succeed with the current image version.

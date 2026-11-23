@@ -29,9 +29,9 @@ def parse_args() -> argparse.Namespace:
         default=Path(os.getenv("OGE_MODEL_PATH", "/opt/model/model-inference.pt")),
     )
     parser.add_argument("--threshold", type=float, default=0.60)
-    parser.add_argument("--tile-size", type=int, default=512)
+    parser.add_argument("--tile-size", "--tile_size", dest="tile_size", type=int, default=512)
     parser.add_argument("--overlap", type=int, default=128)
-    parser.add_argument("--batch-size", type=int, default=2)
+    parser.add_argument("--batch-size", "--batch_size", dest="batch_size", type=int, default=2)
     parser.add_argument("--metadata-output", type=Path)
     return parser.parse_args()
 
@@ -98,7 +98,7 @@ def write_mask(path: Path, mask: np.ndarray, profile: dict | None) -> None:
         driver="GTiff",
         count=1,
         dtype="uint8",
-        nodata=0,
+        nodata=None,
         compress="deflate",
         tiled=False,
     )
@@ -179,11 +179,12 @@ def main() -> None:
         "predicted_fraction_valid": round(float(mask[valid].mean()), 6),
         "normalization": "per-scene RGB mean/std over nonzero pixels",
     }
-    metadata_path = args.metadata_output or args.output.with_suffix(args.output.suffix + ".json")
-    metadata_path.write_text(
-        json.dumps(metadata, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
+    if args.metadata_output is not None:
+        args.metadata_output.parent.mkdir(parents=True, exist_ok=True)
+        args.metadata_output.write_text(
+            json.dumps(metadata, ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
     print(json.dumps(metadata, ensure_ascii=False))
 
 
