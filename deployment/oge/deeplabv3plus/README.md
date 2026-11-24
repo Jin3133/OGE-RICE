@@ -16,7 +16,7 @@ Register these values in OGE:
 
 | Field | Value |
 | --- | --- |
-| Operator ID | `Coverage.irrigationCroplandCandidateV1` |
+| Registered operator ID | `Coverage.irrigationCroplandCandidateV1.F6WXKCKM` |
 | Model script | `python /opt/model/infer.py` |
 | Parameter delimiter | `--` |
 | Source type | CPU |
@@ -26,9 +26,6 @@ Register these values in OGE:
 | Output type | `Coverage` |
 | Output format | `TIF` |
 | Threshold ID | `threshold` (`Double`, optional, default `0.60`) |
-| Tile-size ID | `tile_size` (`Int`, optional, default `512`) |
-| Overlap ID | `overlap` (`Int`, optional, default `128`) |
-| Batch-size ID | `batch_size` (`Int`, optional, default `2`) |
 
 Parameter IDs are entered without leading `--`. The platform adds the selected
 delimiter. The output path is created by OGE and must not be supplied by the
@@ -89,8 +86,8 @@ service = oge.Service.initialize()
 rgb = service.getCoverage(coverageID="<coverage-id>", productID="<product-id>")
 
 candidate = service.getProcess(
-    "Coverage.irrigationCroplandCandidateV1"
-).execute(rgb, 0.60, 512, 128, 2)
+    "Coverage.irrigationCroplandCandidateV1.F6WXKCKM"
+).execute(rgb, 0.60)
 
 candidate.styles({"min": 0, "max": 1, "palette": ["#000000", "#21C978"]}).getMap(
     "Cultivated-land candidate"
@@ -98,6 +95,7 @@ candidate.styles({"min": 0, "max": 1, "palette": ["#000000", "#21C978"]}).getMap
 candidate.export("irrigation-cropland-candidate-v1")
 ```
 
-The exact parameter order must match the order saved in the OGE registration
-form. Keep the operator private until one toolbox run and one development-center
-call both succeed with the current image version.
+The current OGE registration exposes only `input`, `threshold`, and `output`.
+Tiling, overlap, and batch size use the wrapper defaults inside the container.
+Keep the operator private until one development-center call succeeds with the
+current image version.

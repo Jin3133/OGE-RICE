@@ -13,6 +13,7 @@
 | 设计 | [业务领域与接口设计](03-design/business-domain-design.md) | 待完善 | 定义数据模型、计算边界和接口 |
 | 开发 | [开发进度记录](04-development/development-log.md) | 持续更新 | 记录已完成工作、证据、问题和下一步 |
 | 测试 | [测试计划](05-testing/test-plan.md) | 初版 | 规定各模块测试方法和通过条件 |
+| 交接 | [队友交接材料清单](06-handoff/teammate-materials-2026-11-24.md) | 当前版 | 汇总队友联调需要的分支、文档、代码、OGE算法和待补材料 |
 
 ## 文档维护规则
 
