@@ -1,0 +1,22 @@
+{
+  "parameter_set_id": "agronomy.jiangxia.rice.middle.v1",
+  "region": {"name": "武汉市江夏区", "administrative_code": "420115"},
+  "crop": "rice",
+  "season": "middle_rice",
+  "crop_calendar": {
+    "status": "regional_recommendation",
+    "requires_user_confirmation": true,
+    "stages": [
+      {"code": "heading_flowering", "name": "抽穗开花期", "start": "2025-08-03", "end": "2025-08-23"}
+    ],
+    "evidence_note": "依据江夏农业气象站的多年参考窗口，实际时期随品种和播栽时间变化。"
+  },
+  "sources": [
+    {
+      "title": "湖北中稻抽穗开花期高温热害风险分析及区划（表1）",
+      "publisher": "中国农学通报",
+      "url": "https://www.casb.org.cn/CN/10.11924/j.issn.1000-6850.casb2021-0345",
+      "applies_to": "江夏农业气象站中稻抽穗开花参考窗口，8月3日至8月23日"
+    }
+  ]
+}

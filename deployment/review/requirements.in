@@ -1,0 +1,13 @@
+# Web/API runtime. Training, weight export and the local inference worker are separate.
+alembic==1.20.1
+fastapi==0.163.0
+geoalchemy2==0.21.0
+numpy==2.5.4
+opencv-python-headless==5.0.0.93
+psycopg[binary]==3.3.9
+pydantic==2.14.3
+python-multipart==0.0.34
+rasterio==1.5.2
+requests==2.34.2
+sqlalchemy==2.1.8
+uvicorn==0.54.0

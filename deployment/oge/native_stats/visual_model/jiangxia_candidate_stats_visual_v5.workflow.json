@@ -1,0 +1,478 @@
+{
+  "nodes": [
+    {
+      "id": "augustCoverageID",
+      "type": "parameter",
+      "name": "augustCoverageID",
+      "value": "T50RKU_20250816T025529",
+      "dataType": "String",
+      "out": true
+    },
+    {
+      "id": "octoberCoverageID",
+      "type": "parameter",
+      "name": "octoberCoverageID",
+      "value": "T50RKU_20251005T025529",
+      "dataType": "String",
+      "out": true
+    },
+    {
+      "id": "jiangxia_aoi",
+      "type": "model",
+      "name": "Geometry.MultiPolygon",
+      "alias": "江夏 1 km 统计边界（UTM 50N）",
+      "params": {
+        "coordinates": [
+          [
+            [
+              [
+                230000,
+                3345000
+              ],
+              [
+                231000,
+                3345000
+              ],
+              [
+                231000,
+                3346000
+              ],
+              [
+                230000,
+                3346000
+              ],
+              [
+                230000,
+                3345000
+              ]
+            ]
+          ]
+        ],
+        "crs": "EPSG:32650",
+        "geodesic": false
+      }
+    },
+    {
+      "id": "august_scene",
+      "type": "model",
+      "name": "Service.getCoverage",
+      "alias": "8 月 Sentinel-2 地表反射率",
+      "params": {
+        "productID": "S2_MSIL2A"
+      }
+    },
+    {
+      "id": "august_clip",
+      "type": "model",
+      "name": "Coverage.clip",
+      "alias": "8 月 裁剪",
+      "params": {}
+    },
+    {
+      "id": "august_float",
+      "type": "model",
+      "name": "Coverage.toFloat",
+      "alias": "8 月 浮点转换",
+      "params": {}
+    },
+    {
+      "id": "august_ndvi",
+      "type": "model",
+      "name": "Coverage.normalizedDifference",
+      "alias": "8 月 NDVI",
+      "params": {
+        "bandNames": [
+          "B08",
+          "B04"
+        ]
+      }
+    },
+    {
+      "id": "october_scene",
+      "type": "model",
+      "name": "Service.getCoverage",
+      "alias": "10 月 Sentinel-2 地表反射率",
+      "params": {
+        "productID": "S2_MSIL2A"
+      }
+    },
+    {
+      "id": "october_clip",
+      "type": "model",
+      "name": "Coverage.clip",
+      "alias": "10 月 裁剪",
+      "params": {}
+    },
+    {
+      "id": "october_float",
+      "type": "model",
+      "name": "Coverage.toFloat",
+      "alias": "10 月 浮点转换",
+      "params": {}
+    },
+    {
+      "id": "october_ndvi",
+      "type": "model",
+      "name": "Coverage.normalizedDifference",
+      "alias": "10 月 NDVI",
+      "params": {
+        "bandNames": [
+          "B08",
+          "B04"
+        ]
+      }
+    },
+    {
+      "id": "ndvi_delta",
+      "type": "model",
+      "name": "Coverage.subtract",
+      "alias": "计算 NDVI 下降幅度",
+      "params": {}
+    },
+    {
+      "id": "zero_reference",
+      "type": "model",
+      "name": "Coverage.multiplyNum",
+      "alias": "同网格零值基准",
+      "params": {
+        "i": 0
+      }
+    },
+    {
+      "id": "vegetation_threshold",
+      "type": "model",
+      "name": "Coverage.subtractNum",
+      "alias": "8 月 NDVI 大于 0.25的阈值栅格",
+      "params": {
+        "i": -0.25
+      }
+    },
+    {
+      "id": "vegetation",
+      "type": "model",
+      "name": "Coverage.gt",
+      "alias": "8 月 NDVI 大于 0.25",
+      "params": {}
+    },
+    {
+      "id": "decline_threshold",
+      "type": "model",
+      "name": "Coverage.subtractNum",
+      "alias": "NDVI 下降大于 0.10的阈值栅格",
+      "params": {
+        "i": -0.1
+      }
+    },
+    {
+      "id": "decline",
+      "type": "model",
+      "name": "Coverage.gt",
+      "alias": "NDVI 下降大于 0.10",
+      "params": {}
+    },
+    {
+      "id": "candidate_mask",
+      "type": "model",
+      "name": "Coverage.multiply",
+      "alias": "双条件交集：候选像元掩膜",
+      "params": {}
+    },
+    {
+      "id": "pixel_area",
+      "type": "model",
+      "name": "Coverage.multiplyNum",
+      "alias": "候选像元按 100 平方米计",
+      "params": {
+        "i": 100
+      }
+    },
+    {
+      "id": "pixel_count",
+      "type": "model",
+      "name": "Coverage.reduceRegion",
+      "alias": "求和：正类像元数",
+      "params": {
+        "reducer": "sum",
+        "bandIndex": 0,
+        "scale": 10,
+        "maxPixels": 100000,
+        "crs": "EPSG:32650"
+      }
+    },
+    {
+      "id": "area_sum",
+      "type": "model",
+      "name": "Coverage.reduceRegion",
+      "alias": "求和：候选面积（平方米）",
+      "params": {
+        "reducer": "sum",
+        "bandIndex": 0,
+        "scale": 10,
+        "maxPixels": 100000,
+        "crs": "EPSG:32650"
+      }
+    },
+    {
+      "id": "geojson_geometry",
+      "type": "model",
+      "name": "Geometry.reproject",
+      "alias": "边界转换至 WGS84（GeoJSON）",
+      "params": {
+        "crs": "EPSG:4326"
+      }
+    },
+    {
+      "id": "result_feature",
+      "type": "model",
+      "name": "Feature.loadFromGeometry",
+      "alias": "构造统计单元要素",
+      "params": {
+        "metadata": "{\"unit_id\":\"JX1K_R07C05_SW\"}"
+      }
+    },
+    {
+      "id": "result_collection",
+      "type": "model",
+      "name": "FeatureCollection.createFromFeature",
+      "alias": "构造真实要素集合",
+      "params": {}
+    },
+    {
+      "id": "set_pixel_count",
+      "type": "model",
+      "name": "FeatureCollection.propertySet",
+      "alias": "写入 positive_pixels",
+      "params": {
+        "columnName": "positive_pixels"
+      }
+    },
+    {
+      "id": "set_area_m2",
+      "type": "model",
+      "name": "FeatureCollection.propertySet",
+      "alias": "写入 candidate_area_m2",
+      "params": {
+        "columnName": "candidate_area_m2"
+      }
+    },
+    {
+      "id": "stats_geojson",
+      "type": "output",
+      "name": "江夏候选像元数和面积（GeoJSON）",
+      "config": {
+        "mapDisplayType": "none",
+        "saveBatchResult": true,
+        "batchResultFormat": "geojson",
+        "locateToLayer": false,
+        "locateToCoords": false,
+        "resultType": "FeatureCollection"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "sourceId": "augustCoverageID",
+      "targetId": "august_scene",
+      "sourceHandle": "input-parameter",
+      "targetHandle": "model-param-input:coverageID"
+    },
+    {
+      "sourceId": "august_scene",
+      "targetId": "august_clip",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-data-input:coverage"
+    },
+    {
+      "sourceId": "jiangxia_aoi",
+      "targetId": "august_clip",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-param-input:geom"
+    },
+    {
+      "sourceId": "august_clip",
+      "targetId": "august_float",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-data-input:coverage"
+    },
+    {
+      "sourceId": "august_float",
+      "targetId": "august_ndvi",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-data-input:coverage"
+    },
+    {
+      "sourceId": "octoberCoverageID",
+      "targetId": "october_scene",
+      "sourceHandle": "input-parameter",
+      "targetHandle": "model-param-input:coverageID"
+    },
+    {
+      "sourceId": "october_scene",
+      "targetId": "october_clip",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-data-input:coverage"
+    },
+    {
+      "sourceId": "jiangxia_aoi",
+      "targetId": "october_clip",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-param-input:geom"
+    },
+    {
+      "sourceId": "october_clip",
+      "targetId": "october_float",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-data-input:coverage"
+    },
+    {
+      "sourceId": "october_float",
+      "targetId": "october_ndvi",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-data-input:coverage"
+    },
+    {
+      "sourceId": "august_ndvi",
+      "targetId": "ndvi_delta",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-data-input:coverage1"
+    },
+    {
+      "sourceId": "october_ndvi",
+      "targetId": "ndvi_delta",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-data-input:coverage2"
+    },
+    {
+      "sourceId": "august_ndvi",
+      "targetId": "zero_reference",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-data-input:coverage"
+    },
+    {
+      "sourceId": "zero_reference",
+      "targetId": "vegetation_threshold",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-data-input:coverage"
+    },
+    {
+      "sourceId": "august_ndvi",
+      "targetId": "vegetation",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-data-input:coverage1"
+    },
+    {
+      "sourceId": "vegetation_threshold",
+      "targetId": "vegetation",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-data-input:coverage2"
+    },
+    {
+      "sourceId": "zero_reference",
+      "targetId": "decline_threshold",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-data-input:coverage"
+    },
+    {
+      "sourceId": "ndvi_delta",
+      "targetId": "decline",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-data-input:coverage1"
+    },
+    {
+      "sourceId": "decline_threshold",
+      "targetId": "decline",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-data-input:coverage2"
+    },
+    {
+      "sourceId": "vegetation",
+      "targetId": "candidate_mask",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-data-input:coverage1"
+    },
+    {
+      "sourceId": "decline",
+      "targetId": "candidate_mask",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-data-input:coverage2"
+    },
+    {
+      "sourceId": "candidate_mask",
+      "targetId": "pixel_area",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-data-input:coverage"
+    },
+    {
+      "sourceId": "candidate_mask",
+      "targetId": "pixel_count",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-data-input:coverage"
+    },
+    {
+      "sourceId": "jiangxia_aoi",
+      "targetId": "pixel_count",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-param-input:geometry"
+    },
+    {
+      "sourceId": "pixel_area",
+      "targetId": "area_sum",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-data-input:coverage"
+    },
+    {
+      "sourceId": "jiangxia_aoi",
+      "targetId": "area_sum",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-param-input:geometry"
+    },
+    {
+      "sourceId": "jiangxia_aoi",
+      "targetId": "geojson_geometry",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-param-input:geometry"
+    },
+    {
+      "sourceId": "geojson_geometry",
+      "targetId": "result_feature",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-param-input:geometry"
+    },
+    {
+      "sourceId": "result_feature",
+      "targetId": "result_collection",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-data-input:feature"
+    },
+    {
+      "sourceId": "result_collection",
+      "targetId": "set_pixel_count",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-data-input:collection"
+    },
+    {
+      "sourceId": "pixel_count",
+      "targetId": "set_pixel_count",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-param-input:newContent"
+    },
+    {
+      "sourceId": "set_pixel_count",
+      "targetId": "set_area_m2",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-data-input:collection"
+    },
+    {
+      "sourceId": "area_sum",
+      "targetId": "set_area_m2",
+      "sourceHandle": "model-output",
+      "targetHandle": "model-param-input:newContent"
+    },
+    {
+      "sourceId": "set_area_m2",
+      "targetId": "stats_geojson",
+      "sourceHandle": "model-output",
+      "targetHandle": "output-target"
+    }
+  ]
+}

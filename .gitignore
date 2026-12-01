@@ -1,38 +1,65 @@
-# macOS
-.DS_Store
-
 # Python
+.venv/
 __pycache__/
 *.py[cod]
+*.egg-info/
 .pytest_cache/
-.mypy_cache/
 .ruff_cache/
-.venv/
-venv/
+
+# Web build and dependencies
+web/node_modules/
+web/dist/
+web/*.tsbuildinfo
+
+# Training artifacts and local data
+data/*
+!data/splits/
+!data/splits/*.json
+!data/statistics/
+!data/statistics/*.json
+!data/reference/
+!data/reference/agronomy/
+!data/reference/agronomy/*.json
+outputs/
+checkpoints/
+*.pt
+*.pth
+*.onnx
+
+# Local open-source checkouts used only as references
+references/
+
+# Environment and editor
 .env
 .env.*
 !.env.example
+.DS_Store
+.idea/
+.vscode/
 
-# Node.js / frontend
+# Locally built OGE model artifacts. Recreate them from the recorded source checkpoint.
+deployment/oge/**/model-inference.pt
+deployment/oge/**/model-inference.pt.json
+deployment/oge/**/*.tar
+
+# Additional generated files ignored by the early project.
+.mypy_cache/
+venv/
 node_modules/
 dist/
 .vite/
 coverage/
-
-# IDE
-.idea/
-.vscode/
-
-# Logs and temporary files
 *.log
 tmp/
 temp/
-
-# Model weights and large generated data
-*.pt
-*.pth
-*.onnx
 *.h5
 data/raw/
-outputs/
 
+# Curated early project inputs and registries retained from main.
+!data/README.md
+!data/boundaries/
+!data/catalog/
+!data/grids/
+!data/parameters/
+!data/quality/
+!data/data_gap_register.csv
