@@ -296,19 +296,21 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="georef-page">
-    <div class="map-intro">
+  <section class="screen georef-screen">
+    <header class="screen-heading">
       <div>
-        <span class="section-tag">CONTROL POINT GEOREFERENCING</span>
-        <h2>无坐标影像配准工作台</h2>
-        <p>在源影像和卫星地图上选择同一地物，计算位置并导出配准成果。</p>
+        <h1>影像配准</h1>
+        <p>在原始影像和目标地图上依次选择同一处地物。</p>
       </div>
-      <span class="reference-badge">仿射模型 · EPSG:32651</span>
-    </div>
+      <div class="task-entry-actions">
+        <button class="save-local" type="button" :disabled="!points.length" @click="exportSession">导出配准会话</button>
+        <button class="save-draft" type="button" :disabled="!canFit || fitting" @click="fit">{{ fitting ? '正在计算…' : '预览配准' }}</button>
+      </div>
+    </header>
 
     <div class="georef-asset-bar">
-      <label class="georef-file"><span>① 选择源影像</span><input type="file" accept="image/png,image/jpeg,image/webp" @change="readImage" /><strong>{{ imageName || '尚未选择' }}</strong></label>
-      <label class="georef-file"><span>② 选择像素边界（可选）</span><input type="file" accept=".json,.geojson,application/json" @change="readBoundary" /><strong>{{ boundaryName || '可稍后添加' }}</strong></label>
+      <label class="georef-file"><span>选择源影像</span><input type="file" accept="image/png,image/jpeg,image/webp" @change="readImage" /><strong>{{ imageName || '尚未选择' }}</strong></label>
+      <label class="georef-file"><span>选择像素边界（可选）</span><input type="file" accept=".json,.geojson,application/json" @change="readBoundary" /><strong>{{ boundaryName || '可稍后添加' }}</strong></label>
       <div class="georef-status"><span>当前状态</span><strong>{{ statusText }}</strong><small v-if="imageWidth">{{ imageWidth }} × {{ imageHeight }} px</small></div>
     </div>
 
@@ -333,7 +335,7 @@ onBeforeUnmount(() => {
 
     <div class="georef-bottom-grid">
       <section class="gcp-panel">
-        <div class="panel-heading"><div><span class="section-tag">GROUND CONTROL POINTS</span><h3>控制点对</h3></div><div class="gcp-heading-actions"><button type="button" :disabled="!sourceFile || !targetExtent || suggesting" @click="suggestPoints">{{ suggesting ? '正在匹配…' : '自动推荐' }}</button><button v-if="candidatePointIds.length" type="button" @click="confirmAllCandidates">全部确认</button><label>导入候选<input type="file" accept=".json,application/json" @change="readControlPoints" /></label><button type="button" :disabled="!points.length" @click="clearPoints">清空</button></div></div>
+        <div class="panel-heading"><h3>控制点对</h3><div class="gcp-heading-actions"><button type="button" :disabled="!sourceFile || !targetExtent || suggesting" @click="suggestPoints">{{ suggesting ? '正在匹配…' : '自动推荐' }}</button><button v-if="candidatePointIds.length" type="button" @click="confirmAllCandidates">全部确认</button><label>导入候选<input type="file" accept=".json,application/json" @change="readControlPoints" /></label><button type="button" :disabled="!points.length" @click="clearPoints">清空</button></div></div>
         <p v-if="suggestionSummary" class="gcp-suggestion-note">{{ suggestionSummary }} 候选点不会自动进入正式拟合，请逐点核对或点击“全部确认”。</p>
         <div v-if="!points.length" class="history-empty">尚无控制点。请先点击左侧源影像，再点击右侧地图中的同一地物。</div>
         <div v-else class="gcp-table-wrap">
@@ -350,14 +352,12 @@ onBeforeUnmount(() => {
       </section>
 
       <aside class="georef-report">
-        <span class="section-tag">QUALITY REPORT</span><h3>拟合与质量报告</h3>
+        <h3>拟合与质量报告</h3>
         <template v-if="result">
           <div class="report-metrics"><div><span>RMSE</span><strong>{{ result.report.rmse_metres.toFixed(2) }} m</strong></div><div><span>最大误差</span><strong>{{ result.report.maximum_error_metres.toFixed(2) }} m</strong></div><div><span>有效点</span><strong>{{ result.report.control_point_count }}</strong></div><div><span>边界状态</span><strong>未核验</strong></div></div>
           <p>结果已转换为 WGS 84 草稿边界。仍需检查控制点分布和卫星图叠加效果，不能仅凭 RMSE 自动认定为正式灌区边界。</p>
         </template>
         <p v-else>至少录入 3 组不共线且已确认的控制点后可以计算；实际建议使用 6–10 组，覆盖图像四角、中心和明显转折区域。</p>
-        <button type="button" :disabled="!canFit || fitting" @click="fit">{{ fitting ? '正在计算…' : '计算仿射配准' }}</button>
-        <button class="is-secondary" type="button" :disabled="!points.length" @click="exportSession">导出配准会话</button>
         <p v-if="error" class="submit-error">{{ error }}</p>
       </aside>
     </div>

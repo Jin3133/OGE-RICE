@@ -120,3 +120,5 @@ python tools/run_model_pipeline_worker.py --poll-seconds 2
 ## 比赛评审部署
 
 使用 [评审部署指南](deployment/review/README.md) 启动独立的 Docker Compose 环境。该部署与训练、模型容器以及本地 Vite 开发环境分离。
+
+工作台采用总览、任务向导、空间数据、配准和成果研判布局。任务读取版本化管理单元和灌溉定额库，成果页可查看已归档的江夏 OGE 结果以及本地分析成果。原有数据库可直接运行 Alembic 升级，迁移 `20261202_01` 在原江夏与定额迁移之后增加管理单元版本引用。

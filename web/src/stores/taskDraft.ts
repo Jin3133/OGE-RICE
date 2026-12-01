@@ -17,6 +17,8 @@ export interface TaskConfiguration {
   periodEnd: string
   quotaM3PerMu: number | null
   quotaSource: string
+  quotaVersion?: string
+  stageConfirmed?: boolean
   quotaConfirmed: boolean
 }
 
@@ -30,21 +32,24 @@ interface StoredTaskDraft {
 
 const storageKey = 'oge-rice.analysis-task-draft.v2'
 const legacyStorageKey = 'oge-rice.analysis-task-draft.v1'
+const savedDraftKey = 'oge-rice.analysis-task-draft.saved'
 
 function defaultConfiguration(): TaskConfiguration {
   return {
     name: '',
-    analysisYear: 2025,
-    season: 'middle_rice',
+    analysisYear: new Date().getFullYear(),
+    season: 'single_season_rice',
     quotaScope: 'seasonal',
     quotaRecordId: '',
-    quotaProvince: '42',
-    quotaZone: 'jianghan_plain',
+    quotaProvince: '',
+    quotaZone: '',
     growthStage: 'tillering',
-    periodStart: '2025-08-16',
-    periodEnd: '2025-10-05',
+    periodStart: '',
+    periodEnd: '',
     quotaM3PerMu: null,
     quotaSource: '',
+    quotaVersion: '',
+    stageConfirmed: false,
     quotaConfirmed: false,
   }
 }
@@ -82,6 +87,16 @@ export const useTaskDraftStore = defineStore('taskDraft', () => {
   const submissionKey = ref(stored.submissionKey || crypto.randomUUID())
   const registered = ref(stored.registered ?? null)
   const base = ref(stored.base ?? stored.registered ?? null)
+  const savedLocalDraft = ref<StoredTaskDraft | null>(null)
+  try {
+    const saved = localStorage.getItem(savedDraftKey)
+    savedLocalDraft.value = saved ? JSON.parse(saved) : stored.area || stored.configuration.name ? stored : null
+    if (!saved && savedLocalDraft.value) {
+      localStorage.setItem(savedDraftKey, JSON.stringify(savedLocalDraft.value))
+    }
+  } catch {
+    savedLocalDraft.value = null
+  }
 
   const areaMu = computed(() => {
     if (!area.value) return null
@@ -118,6 +133,39 @@ export const useTaskDraftStore = defineStore('taskDraft', () => {
     persist()
   }
 
+  function saveLocalDraft(value: TaskConfiguration) {
+    saveConfiguration(value)
+    const saved = {
+      area: area.value,
+      configuration: value,
+      submissionKey: submissionKey.value,
+      registered: registered.value,
+      base: base.value,
+    }
+    localStorage.setItem(savedDraftKey, JSON.stringify(saved))
+    savedLocalDraft.value = saved
+  }
+
+  function startNew() {
+    area.value = null
+    configuration.value = defaultConfiguration()
+    registered.value = null
+    base.value = null
+    submissionKey.value = crypto.randomUUID()
+    persist()
+  }
+
+  function restoreLocalDraft() {
+    const saved = savedLocalDraft.value
+    if (!saved) return
+    area.value = saved.area
+    configuration.value = { ...defaultConfiguration(), ...saved.configuration }
+    registered.value = saved.registered
+    base.value = saved.base
+    submissionKey.value = saved.submissionKey
+    persist()
+  }
+
   function markRegistered(draftId: string, revision: number) {
     registered.value = { draftId, revision }
     base.value = { draftId, revision }
@@ -137,16 +185,16 @@ export const useTaskDraftStore = defineStore('taskDraft', () => {
       geometry: value.area.geometry,
       area_square_metres: value.area_square_metres,
       source_area_id: value.area.source_area_id,
+      management_unit_id: value.area.management_unit_id,
+      management_unit_revision: value.area.management_unit_revision,
     }
     configuration.value = {
       ...defaultConfiguration(),
       name: value.name,
-      quotaScope: value.quota_scope ?? "stage",
-      quotaRecordId: value.quota_record_id ?? "",
-      quotaProvince: "",
-      quotaZone: "",
       analysisYear: value.analysis_year,
       season: value.season,
+      quotaScope: value.quota_scope ?? 'stage',
+      quotaRecordId: value.quota_record_id ?? '',
       growthStage: value.growth_stage_code,
       periodStart: value.analysis_start,
       periodEnd: value.analysis_end,
@@ -163,5 +211,6 @@ export const useTaskDraftStore = defineStore('taskDraft', () => {
   return {
     area, areaMu, configuration, estimatedDemandM3, savedAt, submissionKey, registered, base,
     setArea, saveConfiguration, markRegistered, invalidateRegistration, restoreFromBackend,
+    savedLocalDraft, saveLocalDraft, startNew, restoreLocalDraft,
   }
 })

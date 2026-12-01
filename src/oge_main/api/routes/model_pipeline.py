@@ -10,10 +10,15 @@ from typing import Annotated, Any
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, Header, status
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from oge_main.api.contracts import ModelPipelineCreate, ModelPipelineOperationResponse
+from oge_main.api.contracts import (
+    ModelPipelineCreate,
+    ModelPipelineOperationCollection,
+    ModelPipelineOperationResponse,
+)
 from oge_main.api.dependencies import get_database_session
 from oge_main.api.errors import ApiProblem
 from oge_main.infrastructure.database.models import IdempotencyRecordRow, OperationRow
@@ -24,6 +29,7 @@ DatabaseSession = Annotated[Session, Depends(get_database_session)]
 
 def _response(row: OperationRow) -> ModelPipelineOperationResponse:
     summary: dict[str, Any] = row.result_summary or {}
+    payload = row.request_payload or {}
     return ModelPipelineOperationResponse(
         operation_id=row.operation_id,
         status=row.status,
@@ -37,6 +43,13 @@ def _response(row: OperationRow) -> ModelPipelineOperationResponse:
         business_result_task_id=summary.get("business_result_task_id"),
         error_code=row.error_code,
         error_message=row.error_message,
+        task_name=payload.get("task_name"),
+        scene_id=payload.get("scene_id"),
+        observation_start=payload.get("observation_start"),
+        observation_end=payload.get("observation_end"),
+        growth_stage=payload.get("growth_stage"),
+        unit_ids=[unit["unit_id"] for unit in (payload.get("units") or [])],
+        quota_version=payload.get("quota_version"),
     )
 
 
@@ -55,6 +68,9 @@ def create_model_pipeline_operation(
     if os.getenv("OGE_LOCAL_MODEL_PIPELINE_DISABLED") == "1":
         raise ApiProblem(503, "LOCAL_PIPELINE_DISABLED", "评审部署不运行本地模型，请使用 OGE 分析任务")
     request_body = payload.model_dump(mode="json")
+    for optional_key in ("task_name", "quota_version"):
+        if request_body[optional_key] is None:
+            del request_body[optional_key]
     request_hash = hashlib.sha256(
         json.dumps(request_body, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()
@@ -108,6 +124,24 @@ def create_model_pipeline_operation(
             503, "DATABASE_UNAVAILABLE", "pipeline operation could not be queued"
         ) from error
     return _response(row)
+
+
+@router.get("", response_model=ModelPipelineOperationCollection)
+def list_model_pipeline_operations(session: DatabaseSession) -> ModelPipelineOperationCollection:
+    statement = (
+        select(OperationRow)
+        .where(OperationRow.operation_type == "model_result_pipeline")
+        .order_by(OperationRow.submitted_at.desc(), OperationRow.operation_id.desc())
+        .limit(100)
+    )
+    try:
+        rows = session.scalars(statement).all()
+    except SQLAlchemyError as error:
+        raise ApiProblem(503, "DATABASE_UNAVAILABLE", "task history could not be loaded") from error
+    return ModelPipelineOperationCollection(
+        items=[_response(row) for row in rows],
+        enabled=os.getenv("OGE_LOCAL_MODEL_PIPELINE_DISABLED") != "1",
+    )
 
 
 @router.get("/{operation_id}", response_model=ModelPipelineOperationResponse)

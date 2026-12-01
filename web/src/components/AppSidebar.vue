@@ -4,7 +4,7 @@ import { Aim, DataAnalysis, Files, MapLocation, Promotion } from '@element-plus/
 const navigation = [
   { to: '/', label: '系统总览', icon: DataAnalysis },
   { to: '/tasks', label: '分析任务', icon: Promotion },
-  { to: '/resources', label: '业务数据', icon: Files },
+  { to: '/resources', label: '空间数据', icon: Files },
   { to: '/georeferencing', label: '影像配准', icon: Aim },
   { to: '/results', label: '成果研判', icon: MapLocation },
 ]
@@ -21,15 +21,11 @@ const navigation = [
     </div>
 
     <nav aria-label="主导航">
-      <router-link v-for="item in navigation" :key="item.to" :to="item.to" :aria-label="item.label" :title="item.label">
+      <router-link v-for="item in navigation" :key="item.to" :to="item.to" :aria-label="item.label">
         <el-icon><component :is="item.icon" /></el-icon>
         <span>{{ item.label }}</span>
       </router-link>
     </nav>
 
-    <div class="sidebar-foot">
-      <span class="version-chip">灌溉管理</span>
-      <p>种植面积与参考需水</p>
-    </div>
   </aside>
 </template>

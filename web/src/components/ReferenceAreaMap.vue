@@ -7,6 +7,7 @@ import Feature from 'ol/Feature'
 import GeoJSON from 'ol/format/GeoJSON'
 import Draw, { createBox } from 'ol/interaction/Draw'
 import Map from 'ol/Map'
+import { fromLonLat } from 'ol/proj'
 import { getArea } from 'ol/sphere'
 import View from 'ol/View'
 import TileLayer from 'ol/layer/Tile'
@@ -16,13 +17,14 @@ import VectorSource from 'ol/source/Vector'
 import { Fill, Stroke, Style } from 'ol/style'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
-import { imagerySource } from '@/lib/analysisData'
+import { imagerySource, sampleAreaId } from '@/lib/analysisData'
 import type { ReferenceAreaFeatureCollection } from '@/types/api'
 import type { AnalysisAreaMethod, AnalysisAreaSelection } from '@/types/map'
 
 const props = defineProps<{
   collection: ReferenceAreaFeatureCollection | null
   initialSelection?: AnalysisAreaSelection | null
+  taskSelection?: boolean
   preferredAreaId?: string
 }>()
 const emit = defineEmits<{ selection: [value: AnalysisAreaSelection | null] }>()
@@ -31,17 +33,19 @@ const mapElement = ref<HTMLDivElement | null>(null)
 const coordinateElement = ref<HTMLDivElement | null>(null)
 const boundaryVisible = ref(true)
 const satelliteVisible = ref(true)
-const preferred = computed(() => props.collection?.features.find(
-  (f) => f.properties.area_id === props.preferredAreaId,
+const preferred = computed(() => props.collection?.features.find((item) =>
+  item.properties.area_id === (props.preferredAreaId || sampleAreaId),
 ) ?? props.collection?.features[0])
-const defaultFocus = [12702271, 3544755]
 const activeDrawing = ref<AnalysisAreaMethod | null>(null)
 let map: Map | undefined
 let drawInteraction: Draw | undefined
 const areaSource = new VectorSource()
 const selectionSource = new VectorSource()
-const basemapLayer = new TileLayer({ source: new OSM(), visible: false })
-const satelliteLayer = new TileLayer({ source: imagerySource() })
+const streetLayer = new TileLayer({ source: new OSM(), visible: !satelliteVisible.value })
+const satelliteLayer = new TileLayer({
+  visible: satelliteVisible.value,
+  source: imagerySource(),
+})
 const boundaryLayer = new VectorLayer({
   source: areaSource,
   style: new Style({
@@ -57,19 +61,20 @@ const selectionLayer = new VectorLayer({
   }),
 })
 
-function publishSelection(method: AnalysisAreaMethod, feature: Feature) {
+function publishSelection(method: 'rectangle' | 'polygon', feature: Feature) {
   const geometry = feature.getGeometry()
   if (!geometry) return
+  const area = Math.round(getArea(geometry, { projection: 'EPSG:3857' }))
+  if (area <= 0) return
+  selectionSource.clear()
+  selectionSource.addFeature(feature)
   const wgs84Geometry = geometry.clone().transform('EPSG:3857', 'EPSG:4326')
   const geojson = new GeoJSON().writeGeometryObject(wgs84Geometry) as AnalysisAreaSelection['geometry']
   emit('selection', {
     method,
     geometry: geojson,
-    area_square_metres:
-      method === 'reference_area' && preferred.value
-        ? preferred.value.properties.area_square_metres
-        : Math.round(getArea(geometry, { projection: 'EPSG:3857' })),
-    source_area_id: method === 'reference_area' ? (preferred.value?.properties.area_id ?? null) : null,
+    area_square_metres: area,
+    source_area_id: null,
   })
 }
 
@@ -81,8 +86,15 @@ function renderInitialSelection(selection: AnalysisAreaSelection | null | undefi
     { dataProjection: 'EPSG:4326', featureProjection: 'EPSG:3857' },
   ) as Feature
   selectionSource.addFeature(feature)
-  const extent = feature.getGeometry()?.getExtent()
-  if (extent) map?.getView().fit(extent, { padding: [88, 55, 75, 55], maxZoom: 16 })
+}
+
+function fitSelection() {
+  if (!map || selectionSource.isEmpty()) return
+  map.getView().fit(selectionSource.getExtent()!, {
+    padding: [64, 54, 64, 54],
+    duration: 350,
+    maxZoom: 15,
+  })
 }
 
 function renderAreas(collection: ReferenceAreaFeatureCollection | null) {
@@ -97,11 +109,16 @@ function renderAreas(collection: ReferenceAreaFeatureCollection | null) {
 }
 
 function fitReferenceArea() {
-  if (!map) return
-  const id = preferred.value?.id
-  const geometry = id ? areaSource.getFeatureById(id)?.getGeometry() : undefined
-  if (geometry) map.getView().fit(geometry.getExtent(), {
-    padding: [105, 60, 80, 60], duration: 300, maxZoom: 16,
+  if (!selectionSource.isEmpty()) {
+    fitSelection()
+    return
+  }
+  const extent = preferred.value ? areaSource.getFeatureById(preferred.value.id)?.getGeometry()?.getExtent() : undefined
+  if (!map || !extent) return
+  map.getView().fit(extent, {
+    padding: [54, 54, 54, 54],
+    duration: 350,
+    maxZoom: 15,
   })
 }
 
@@ -113,7 +130,7 @@ function toggleBoundary() {
 function toggleBasemap() {
   satelliteVisible.value = !satelliteVisible.value
   satelliteLayer.setVisible(satelliteVisible.value)
-  basemapLayer.setVisible(!satelliteVisible.value)
+  streetLayer.setVisible(!satelliteVisible.value)
 }
 
 function stopDrawing() {
@@ -124,11 +141,6 @@ function stopDrawing() {
 
 function selectReferenceArea() {
   stopDrawing()
-  const reference = preferred.value ? areaSource.getFeatureById(preferred.value.id) : null
-  if (!reference) return
-  const selected = reference.clone()
-  selectionSource.clear()
-  selectionSource.addFeature(selected)
   const referencePayload = preferred.value
   if (referencePayload) {
     emit('selection', {
@@ -138,18 +150,14 @@ function selectReferenceArea() {
       source_area_id: referencePayload.properties.area_id,
     })
   }
-  fitReferenceArea()
 }
 
 function startDrawing(method: 'rectangle' | 'polygon') {
   if (!map) return
   stopDrawing()
-  selectionSource.clear()
-  emit('selection', null)
   activeDrawing.value = method
   drawInteraction = new Draw({
-    source: selectionSource,
-    type: 'Polygon',
+    type: method === 'rectangle' ? 'Circle' : 'Polygon',
     geometryFunction: method === 'rectangle' ? createBox() : undefined,
   })
   drawInteraction.on('drawend', (event) => {
@@ -168,8 +176,8 @@ function clearSelection() {
 onMounted(() => {
   map = new Map({
     target: mapElement.value!,
-    layers: [basemapLayer, satelliteLayer, boundaryLayer, selectionLayer],
-    view: new View({ center: defaultFocus, zoom: 12 }),
+    layers: [streetLayer, satelliteLayer, boundaryLayer, selectionLayer],
+    view: new View({ center: fromLonLat([114.32, 30.32]), zoom: 10 }),
     controls: defaultControls({ rotate: false }).extend([
       new ZoomSlider(),
       new ScaleLine({ units: 'metric', bar: true, steps: 4, text: true }),
@@ -184,29 +192,34 @@ onMounted(() => {
   })
   renderAreas(props.collection)
   renderInitialSelection(props.initialSelection)
+  fitSelection()
 })
 
 watch(() => props.collection, renderAreas, { deep: true })
-watch(() => props.initialSelection, renderInitialSelection, { deep: true })
-watch(() => props.preferredAreaId, fitReferenceArea)
+watch(() => props.initialSelection, (selection) => {
+  stopDrawing()
+  renderInitialSelection(selection)
+  if (selection?.method === 'management_unit' || selection?.method === 'reference_area') fitSelection()
+})
 onBeforeUnmount(() => map?.setTarget(undefined))
 </script>
 
 <template>
-  <div ref="mapElement" class="reference-map" aria-label="分析区域卫星地图">
+  <div ref="mapElement" class="reference-map" :aria-label="taskSelection ? '任务选区地图' : '分析范围地图'">
     <div class="map-toolbar" aria-label="地图工具">
-      <button type="button" title="缩放至参考区域" @click="fitReferenceArea">⌖<span>适配范围</span></button>
+      <button type="button" title="缩放至当前范围" @click="fitReferenceArea">⌖<span>适配范围</span></button>
       <button type="button" title="切换卫星和街道底图" @click="toggleBasemap">▦<span>{{ satelliteVisible ? '卫星底图' : '街道底图' }}</span></button>
       <button type="button" :class="{ 'is-muted': !boundaryVisible }" @click="toggleBoundary">◇<span>参考边界</span></button>
     </div>
     <div class="analysis-toolbar" aria-label="分析范围工具">
-      <span>分析范围</span>
-      <button type="button" :disabled="!preferred" @click="selectReferenceArea">采用当前范围</button>
+      <span>{{ taskSelection ? '地图绘制' : '分析范围' }}</span>
+      <button v-if="!taskSelection" type="button" :disabled="!preferred" @click="selectReferenceArea">采用当前范围</button>
       <button type="button" :class="{ 'is-active': activeDrawing === 'rectangle' }" @click="startDrawing('rectangle')">矩形框选</button>
-      <button type="button" :class="{ 'is-active': activeDrawing === 'polygon' }" @click="startDrawing('polygon')">多边形</button>
-      <button type="button" class="is-light" @click="clearSelection">清除</button>
+      <button type="button" :class="{ 'is-active': activeDrawing === 'polygon' }" @click="startDrawing('polygon')">绘制多边形</button>
+      <button v-if="activeDrawing" type="button" class="is-light" @click="stopDrawing">取消绘制</button>
+      <button v-else type="button" class="is-light" @click="clearSelection">清除选区</button>
     </div>
     <div ref="coordinateElement" class="map-coordinate" />
-    <div class="map-help">滚轮缩放 · 拖拽平移 · 双击放大<span v-if="activeDrawing"> · 正在绘制，双击结束</span></div>
+    <div class="map-help">{{ activeDrawing === 'rectangle' ? '点击地图上的两个对角点完成框选' : activeDrawing === 'polygon' ? '依次点击边界顶点，双击结束' : '滚轮缩放 · 拖拽平移 · 双击放大' }}</div>
   </div>
 </template>

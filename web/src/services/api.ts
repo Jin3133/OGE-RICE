@@ -89,6 +89,8 @@ export const api = {
     method: 'POST',
     headers: { 'Idempotency-Key': key },
   }),
+  businessResultVersions: (taskId: string) => request<BusinessResultCollection>(`/api/v1/business-results/${encodeURIComponent(taskId)}/versions`),
+  modelPipelineOperations: () => request<{ items: ModelPipelineOperationResponse[]; enabled?: boolean }>('/api/v1/model-pipeline-operations'),
   createModelPipelineOperation: (payload: ModelPipelineCreate, idempotencyKey: string) =>
     request<ModelPipelineOperationResponse>('/api/v1/model-pipeline-operations', {
       method: 'POST',

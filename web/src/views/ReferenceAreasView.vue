@@ -1,22 +1,81 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import ReferenceAreaMap from '@/components/ReferenceAreaMap.vue'
+import BusinessResultMap from '@/components/BusinessResultMap.vue'
 import { irrigationMethodName, quotaProvinces, riceSeasonName, sampleAreaId, showNumber } from '@/lib/analysisData'
 import { api } from '@/services/api'
 import { useTaskDraftStore } from '@/stores/taskDraft'
-import type { BusinessResultResponse, IrrigationQuotaRecord, ReferenceAreaFeature, ManagementUnitFeature, ManagementUnitType, ReferenceAreaFeatureCollection } from '@/types/api'
+import type { IrrigationQuotaRecord, ManagementUnitFeature, ManagementUnitType, ReferenceAreaFeature, ReferenceAreaFeatureCollection } from '@/types/api'
 import type { AnalysisAreaSelection } from '@/types/map'
 
 const collection = ref<ReferenceAreaFeatureCollection | null>(null)
 const router = useRouter()
 const taskDraft = useTaskDraftStore()
 const loading = ref(true)
-const error = ref('')
+const referenceError = ref('')
+const unitsError = ref('')
 const selection = ref<AnalysisAreaSelection | null>(null)
 const units = ref<ManagementUnitFeature[]>([])
-const businessResults = ref<BusinessResultResponse[]>([])
+const unitSearch = ref('')
+const unitFilter = ref('')
+const satellite = ref(true)
+const selectedBoundaryId = ref(sampleAreaId)
+type Boundary = ManagementUnitFeature | ReferenceAreaFeature
+function isReference(boundary: Boundary): boundary is ReferenceAreaFeature {
+  return 'area_id' in boundary.properties
+}
+function boundaryId(boundary: Boundary) {
+  return isReference(boundary) ? boundary.properties.area_id : boundary.properties.unit_id
+}
+function boundaryLabel(boundary: Boundary) {
+  if (!isReference(boundary)) return unitTypeLabel(boundary.properties.unit_type)
+  return boundary.properties.area_type === 'technical_study_area' ? '分析样区' : '行政参考范围'
+}
+function matchesSearch(boundary: Boundary) {
+  return boundary.properties.name.toLocaleLowerCase().includes(unitSearch.value.trim().toLocaleLowerCase())
+}
+const filteredUnits = computed(() => units.value.filter((unit) =>
+  (!unitFilter.value || unit.properties.unit_type === unitFilter.value) && matchesSearch(unit),
+))
+const filteredAreas = computed(() => !unitFilter.value || unitFilter.value === 'reference_area'
+  ? (collection.value?.features ?? []).filter(matchesSearch)
+  : [],
+)
+const visibleBoundaries = computed(() => [...filteredAreas.value, ...filteredUnits.value])
+const selectedBoundary = computed(() => visibleBoundaries.value.find((boundary) => boundaryId(boundary) === selectedBoundaryId.value)
+  ?? visibleBoundaries.value[0],
+)
+const province = ref('42')
+const catalogDate = ref('2025-08-16')
+const catalogRows = ref<IrrigationQuotaRecord[]>([])
+const catalogError = ref('')
+const loadingCatalog = ref(false)
+let quotaRequest: AbortController | undefined
+
+async function loadCatalog() {
+  quotaRequest?.abort()
+  const request = new AbortController()
+  quotaRequest = request
+  catalogRows.value = []
+  catalogError.value = ''
+  loadingCatalog.value = Boolean(catalogDate.value)
+  if (!loadingCatalog.value) return
+  try {
+    const catalog = await api.irrigationQuotas(
+      { province_code: province.value, analysis_date: catalogDate.value, scope: 'seasonal' },
+      request.signal,
+    )
+    if (!request.signal.aborted) catalogRows.value = catalog.records
+  } catch {
+    if (!request.signal.aborted) catalogError.value = '定额库读取失败'
+  } finally {
+    if (!request.signal.aborted) loadingCatalog.value = false
+  }
+}
+watch([province, catalogDate], loadCatalog, { immediate: true })
+onBeforeUnmount(() => quotaRequest?.abort())
 const importing = ref(false)
 const importError = ref('')
 const importMessage = ref('')
@@ -33,43 +92,18 @@ const unitForm = reactive({
   qualityStatement: '',
   status: 'draft' as 'draft' | 'active',
 })
-const activeArea = ref(sampleAreaId)
-const selectedArea = computed(() => collection.value?.features.find((f) => f.properties.area_id === activeArea.value))
-const province = ref('42')
-const catalogDate = ref('2025-08-16')
-const catalogRows = ref<IrrigationQuotaRecord[]>([])
-const catalogError = ref('')
-const loadingCatalog = ref(false)
-let lookup: AbortController | undefined
-
-async function loadCatalog() {
-  lookup?.abort()
-  const signal = new AbortController()
-  lookup = signal
-  catalogRows.value = []
-  catalogError.value = ''
-  if (!catalogDate.value) { loadingCatalog.value = false; return }
-  loadingCatalog.value = true
-  try {
-    const out = await api.irrigationQuotas({ province_code: province.value, analysis_date: catalogDate.value }, signal.signal)
-    if (!signal.signal.aborted) catalogRows.value = out.records
-  } catch {
-    if (!signal.signal.aborted) catalogError.value = '定额库读取失败'
-  } finally {
-    if (!signal.signal.aborted) loadingCatalog.value = false
-  }
-}
-watch([province, catalogDate], loadCatalog)
-
-function selectRange(feature: ReferenceAreaFeature, openTask = false) {
-  activeArea.value = feature.properties.area_id
-  selection.value = { method: 'reference_area', geometry: feature.geometry,
-    source_area_id: feature.properties.area_id, area_square_metres: feature.properties.area_square_metres }
-  if (openTask) configureTask()
-}
-
+const activeAreaId = computed(() => {
+  const boundary = selectedBoundary.value
+  return boundary && isReference(boundary) ? boundary.properties.area_id : sampleAreaId
+})
+const setReferenceArea = (area: ReferenceAreaFeature): AnalysisAreaSelection => ({
+  method: 'reference_area',
+  geometry: area.geometry,
+  source_area_id: area.properties.area_id,
+  area_square_metres: area.properties.area_square_metres,
+})
 const selectionMethod = computed(() => {
-  const labels = { reference_area: '采用参考区域', rectangle: '矩形框选', polygon: '多边形绘制' }
+  const labels = { reference_area: '采用参考区域', management_unit: '采用管理单元', rectangle: '矩形框选', polygon: '多边形绘制' }
   return selection.value ? labels[selection.value.method] : '尚未选择'
 })
 const selectionArea = computed(() => {
@@ -161,97 +195,115 @@ async function importUnit() {
 function configureTask() {
   if (!selection.value) return
   taskDraft.setArea(selection.value)
-  router.push('/tasks')
+  router.push({ path: '/tasks', query: { scope: 'selected' } })
 }
 
-function configureUnitTask(unit: ManagementUnitFeature) {
-  const unitResult = businessResults.value
-    .flatMap((result) => result.units)
-    .find((item) => item.unit_id === unit.properties.unit_id)
-  taskDraft.setArea({
-    method: 'polygon',
-    geometry: unit.geometry,
-    area_square_metres: unit.properties.area_square_metres,
-    source_area_id: null,
-    management_unit_id: unit.properties.unit_id,
-    management_unit_revision: unit.properties.revision,
-    candidate_area_square_metres: unitResult?.candidate_area_m2 ?? null,
-  })
-  router.push('/tasks')
+function configureBoundaryTask(boundary: Boundary) {
+  if (isReference(boundary)) {
+    selection.value = setReferenceArea(boundary)
+  } else {
+    if (boundary.properties.status !== 'active') return
+    selection.value = {
+      method: 'management_unit',
+      geometry: boundary.geometry,
+      area_square_metres: boundary.properties.area_square_metres,
+      source_area_id: null,
+      management_unit_id: boundary.properties.unit_id,
+      management_unit_revision: boundary.properties.revision,
+    }
+  }
+  configureTask()
 }
 
 onMounted(async () => {
-  void loadCatalog()
-  const [areas, managementUnits, results] = await Promise.allSettled([api.referenceAreas(), api.managementUnits(), api.businessResults()])
-  if (areas.status === 'fulfilled') {
-    collection.value = areas.value
-    const sample = areas.value.features.find((f) => f.properties.area_id === sampleAreaId) ?? areas.value.features[0]
-    if (sample) selectRange(sample)
-  } else error.value = '分析范围读取失败'
+  const [areas, managementUnits] = await Promise.allSettled([api.referenceAreas(), api.managementUnits()])
+  if (areas.status === 'fulfilled') collection.value = areas.value
+  else referenceError.value = '参考范围读取失败。'
   if (managementUnits.status === 'fulfilled') units.value = managementUnits.value.features
-  if (results.status === 'fulfilled') businessResults.value = results.value.items
+  else unitsError.value = '管理单元读取失败。'
   loading.value = false
 })
 </script>
 
 <template>
-  <section class="reference-area-page">
-    <div class="map-intro">
-      <div><span class="section-tag">分析资源</span><h2>业务数据</h2><p>这里管理任务用到的分析范围、灌溉定额和灌区边界。</p></div>
+  <section class="screen spatial-screen">
+    <header class="screen-heading"><div><h1>空间数据</h1><p>查询分析范围、灌区边界和水稻灌溉定额</p></div></header>
+    <div class="list-toolbar">
+      <div class="filter-pills" aria-label="空间数据类型">
+        <button :aria-pressed="!unitFilter" @click="unitFilter = ''">全部</button>
+        <button :aria-pressed="unitFilter === 'reference_area'" @click="unitFilter = 'reference_area'">参考范围</button>
+        <button :aria-pressed="unitFilter === 'irrigation_district'" @click="unitFilter = 'irrigation_district'">灌区</button>
+        <button :aria-pressed="unitFilter === 'management_zone'" @click="unitFilter = 'management_zone'">灌片</button>
+        <button :aria-pressed="unitFilter === 'custom'" @click="unitFilter = 'custom'">自定义</button>
+      </div>
+      <input v-model="unitSearch" type="search" aria-label="搜索范围和管理单元" placeholder="搜索样区、灌区或灌片" />
     </div>
-    <section class="resource-card">
-      <div class="resource-title"><h3>分析范围</h3><span>{{ collection?.features.length ?? 0 }} 个可选范围</span></div>
-      <div v-if="error" class="map-state is-error">{{ error }}</div>
-      <div v-else class="map-layout">
-        <div class="map-frame">
-          <ReferenceAreaMap :collection="collection" :initial-selection="selection" :preferred-area-id="activeArea" @selection="selection = $event" />
-        </div>
-        <aside class="area-detail">
-          <p v-if="loading">正在读取范围…</p>
-          <div v-for="item in collection?.features" :key="item.id" class="range-record">
-            <button type="button" class="link-button" @click="selectRange(item)">{{ item.properties.name }}</button>
-            <span>{{ item.properties.area_type === 'technical_study_area' ? '分析样区' : '行政边界' }} · {{ showNumber(item.properties.area_square_metres / 1000000) }} km²</span>
-            <button type="button" class="link-button" @click="selectRange(item, true)">用于分析</button>
-          </div>
-          <div v-if="selection" class="selection-summary has-selection">
-            <div><span>当前范围</span><strong>{{ selectedArea?.properties.name ?? selectionMethod }}</strong></div>
-            <div><span>面积</span><strong>{{ selectionArea }}</strong></div>
-            <button type="button" @click="configureTask">配置分析任务</button>
-          </div>
-        </aside>
+    <div class="spatial-browser">
+      <section class="spatial-unit-list" aria-label="范围与管理单元列表">
+        <h2>范围与管理单元</h2>
+        <p v-if="loading" role="status">正在读取边界…</p>
+        <p v-if="referenceError" role="alert">{{ referenceError }}</p>
+        <p v-if="unitsError" role="alert">{{ unitsError }}</p>
+        <p v-if="!loading && !visibleBoundaries.length">{{ unitSearch || unitFilter ? '没有符合筛选条件的边界。' : '导入边界后可在这里查看。' }}</p>
+        <button v-for="boundary in visibleBoundaries" :key="boundary.id" type="button" class="result-unit-row" :aria-pressed="selectedBoundary?.id === boundary.id" @click="selectedBoundaryId = boundaryId(boundary)">
+          <span><strong>{{ boundary.properties.name }}</strong><small>{{ boundaryLabel(boundary) }} · 第 {{ boundary.properties.revision }} 版</small></span>
+          <span aria-hidden="true">›</span>
+        </button>
+      </section>
+      <div class="result-map-workspace">
+        <BusinessResultMap :units="filteredUnits" :references="filteredAreas" :selected-id="selectedBoundary && boundaryId(selectedBoundary)" :satellite="satellite" @select="selectedBoundaryId = $event" />
+        <div class="result-map-controls"><label><input v-model="satellite" type="checkbox" />卫星影像</label></div>
       </div>
-    </section>
-
-    <section class="resource-card">
-      <div class="resource-title"><h3>水稻灌溉定额</h3><span>{{ catalogRows.length }} 条</span></div>
-      <div class="resource-filters">
-        <label>省份<select v-model="province"><option v-for="[code, name] in quotaProvinces" :key="code" :value="code">{{ name }}</option></select></label>
-        <label>适用日期<input v-model="catalogDate" type="date" /></label>
+    </div>
+    <section v-if="selectedBoundary" class="scope-strip spatial-selected" aria-label="边界详情">
+      <div>
+        <strong>{{ selectedBoundary.properties.name }}</strong>
+        <p>{{ selectedBoundary.properties.source_title }} · 第 {{ selectedBoundary.properties.revision }} 版 · {{ showNumber(selectedBoundary.properties.area_square_metres / 1_000_000) }} km²
+          <span v-if="!isReference(selectedBoundary)"> · {{ selectedBoundary.properties.valid_start }} 至 {{ selectedBoundary.properties.valid_end }}</span>
+        </p>
       </div>
-      <p v-if="loadingCatalog">正在读取定额…</p>
-      <p v-else-if="catalogError" class="submit-error">{{ catalogError }} <button type="button" @click="loadCatalog">重试</button></p>
-      <div v-else-if="catalogRows.length" class="quota-table-scroll">
-        <table class="quota-table"><thead><tr><th>灌溉分区</th><th>稻季</th><th>灌溉方式</th><th>保证率</th><th>整季定额（m³/亩）</th><th>来源</th></tr></thead><tbody>
-          <tr v-for="row in catalogRows" :key="row.id"><td>{{ row.zone_name }}</td><td>{{ riceSeasonName(row.season) }}</td><td>{{ irrigationMethodName(row.method) }}</td><td>P{{ row.assurance_pct }}</td><td><strong>{{ showNumber(row.value_m3_per_mu) }}</strong></td><td><a :href="row.standard.source_url" target="_blank" rel="noopener noreferrer">{{ row.standard.reference }}</a></td></tr>
-        </tbody></table>
-      </div>
-      <p v-else>该省份和日期没有已录入的整季定额。</p>
+      <button v-if="isReference(selectedBoundary) || selectedBoundary.properties.status === 'active'" class="save-draft" type="button" @click="configureBoundaryTask(selectedBoundary)">用于新建任务</button>
     </section>
   </section>
-
-  <details class="management-unit-panel">
-    <summary><strong>管理边界</strong> · {{ units.length }} 个管理单元</summary>
-    <div class="management-unit-grid">
-      <div class="unit-list-card">
-        <h3>已登记边界</h3>
-        <p v-if="!units.length" class="history-empty">导入灌区或灌片边界后，可在这里选择并用于分析。</p>
-        <article v-for="unit in units" :key="unit.id" class="unit-list-item">
-          <div><strong>{{ unit.properties.name }}</strong><span>{{ unitTypeLabel(unit.properties.unit_type) }} · 第 {{ unit.properties.revision }} 版</span></div>
-          <div><em>{{ unit.properties.status === 'active' ? '已启用' : '草稿' }}</em><span>{{ (unit.properties.area_square_metres / 1_000_000).toFixed(2) }} km²</span></div>
-          <button type="button" @click="configureUnitTask(unit)">用于分析</button>
-        </article>
+  <section class="screen spatial-secondary quota-catalog">
+    <header class="inline-heading"><h2>水稻灌溉定额</h2><span>{{ catalogRows.length }} 条记录</span></header>
+    <div class="resource-filters">
+      <label>省份 <select v-model="province"><option v-for="[code, name] in quotaProvinces" :key="code" :value="code">{{ name }}</option></select></label>
+      <label>适用日期 <input v-model="catalogDate" type="date" /></label>
+    </div>
+    <p v-if="loadingCatalog" role="status">正在读取定额…</p>
+    <p v-else-if="catalogError" class="screen-notice" role="alert">{{ catalogError }} <button type="button" class="text-action" @click="loadCatalog">重试</button></p>
+    <p v-else-if="!catalogRows.length">{{ catalogDate ? '未查到该日期适用的整季定额。' : '选择日期以查询定额。' }}</p>
+    <div v-else class="table-scroll quota-table-scroll">
+      <table class="line-table quota-table">
+        <thead><tr><th>灌溉分区</th><th>稻季</th><th>灌溉方式</th><th>保证率</th><th>整季定额（m³/亩）</th><th>来源</th></tr></thead>
+        <tbody>
+          <tr v-for="row in catalogRows" :key="row.id">
+            <td>{{ row.zone_name }}</td><td>{{ riceSeasonName(row.season) }}</td><td>{{ irrigationMethodName(row.method) }}</td><td>P{{ row.assurance_pct }}</td><td><strong>{{ showNumber(row.value_m3_per_mu) }}</strong></td>
+            <td><a :href="row.standard.source_url" target="_blank" rel="noopener noreferrer">{{ row.standard.reference }}</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <details class="screen spatial-secondary">
+    <summary>手绘分析范围</summary>
+    <div class="map-layout">
+      <div class="map-frame">
+        <ReferenceAreaMap :collection="collection" :initial-selection="selection" :preferred-area-id="activeAreaId" @selection="selection = $event" />
       </div>
-
+      <aside class="area-detail">
+        <div class="selection-summary" :class="{ 'has-selection': selection }">
+          <div><span>任务分析范围</span><strong>{{ selectionMethod }}</strong></div>
+          <div><span>范围面积</span><strong>{{ selectionArea }}</strong></div>
+          <p v-if="!selection">在地图上采用参考范围，或绘制自己的分析区。</p>
+          <button type="button" :disabled="!selection" @click="configureTask">配置分析任务</button>
+        </div>
+      </aside>
+    </div>
+  </details>
+  <details class="screen spatial-secondary">
+    <summary>导入管理单元</summary>
       <form class="unit-import-card" @submit.prevent="importUnit">
         <h3>导入 GeoJSON 边界</h3>
         <label><span>单元名称</span><input v-model.trim="unitForm.name" placeholder="例如：某灌区" /></label>
@@ -270,6 +322,10 @@ onMounted(async () => {
         <p v-if="importMessage" class="saved-message">{{ importMessage }}</p>
         <p v-if="importError" class="submit-error">{{ importError }}</p>
       </form>
-    </div>
   </details>
 </template>
+
+<style scoped>
+.quota-catalog { padding: 12px 0 16px; }
+.quota-catalog .inline-heading > span { font-size: 13px; color: var(--muted); }
+</style>
