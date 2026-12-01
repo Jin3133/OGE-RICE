@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import GeoJSON from 'ol/format/GeoJSON'
+import { getArea } from 'ol/sphere'
 
 import ReferenceAreaMap from '@/components/ReferenceAreaMap.vue'
 import ModelOperationStatus from '@/components/ModelOperationStatus.vue'
@@ -8,7 +10,7 @@ import { irrigationMethodName, quotaProvinces, riceSeasonName, riceSeasons, samp
 import { ApiRequestError, api } from '@/services/api'
 import { dateTime, operationLabels, stageLabel, stages } from '@/services/taskLabels'
 import { useTaskDraftStore, type TaskConfiguration } from '@/stores/taskDraft'
-import type { AgronomyRecommendationResponse, AnalysisTaskDraftResponse, IrrigationQuotaRecord, ManagementUnitFeature, ModelPipelineCreate, ModelPipelineOperationResponse, OgeAssessment, ReferenceAreaFeature, ReferenceAreaFeatureCollection } from '@/types/api'
+import type { AnalysisTaskDraftResponse, IrrigationQuotaRecord, ManagementUnitFeature, ModelPipelineCreate, ModelPipelineOperationResponse, OgeAssessment, ReferenceAreaFeature, ReferenceAreaFeatureCollection, TaskScopeRecommendation } from '@/types/api'
 import type { AnalysisAreaSelection } from '@/types/map'
 
 const taskDraft = useTaskDraftStore()
@@ -45,12 +47,16 @@ const submitError = ref('')
 const submitting = ref(false)
 const changeReason = ref('')
 const restoring = ref(false)
-const agronomy = ref<AgronomyRecommendationResponse | null>(null)
-const agronomyError = ref('')
-const loadingAgronomy = ref(false)
+const scopeRecommendation = ref<TaskScopeRecommendation | null>(null)
+const scopeLoading = ref(false)
+const scopeError = ref('')
+const editingBoundary = ref(false)
+const boundaryImportError = ref('')
+let scopeRequest: AbortController | undefined
 const form = reactive<TaskConfiguration>({ ...taskDraft.configuration })
 const assessment = ref<OgeAssessment | null>(null)
 const quotaRows = ref<IrrigationQuotaRecord[]>([])
+const seasonalZoneRows = ref<IrrigationQuotaRecord[]>([])
 const loadingQuota = ref(false)
 const quotaError = ref('')
 const manualQuota = ref(!form.quotaRecordId && form.quotaM3PerMu !== null)
@@ -72,12 +78,32 @@ const selectedReference = computed(() => collection.value?.features.find(
 const sampleSelected = computed(() => selectedReference.value?.properties.area_id === sampleAreaId)
 const knownArea = computed(() => sampleSelected.value && form.analysisYear === 2025
   ? assessment.value?.source.candidate_area_m2 : undefined)
-const quotaZones = computed(() => [...new Map(quotaRows.value.map((record) => [record.zone_code, record.zone_name]))])
+const quotaZones = computed(() => {
+  const zones = new Map([...seasonalZoneRows.value, ...quotaRows.value].map((record) => [record.zone_code, record.zone_name]))
+  if (form.quotaZone && !zones.has(form.quotaZone)) {
+    const suggested = scopeRecommendation.value
+    const reference = selectedReference.value?.properties
+    zones.set(form.quotaZone, suggested?.zone_code === form.quotaZone && suggested.zone_name
+      ? suggested.zone_name : reference?.quota_zone_code === form.quotaZone && reference.quota_zone_name
+        ? reference.quota_zone_name : form.quotaZone)
+  }
+  return [...zones]
+})
+const selectableProvinces = computed(() => {
+  const regions = new Map<string, string>(quotaProvinces)
+  const suggested = scopeRecommendation.value
+  if (suggested?.province_code && suggested.province_name) regions.set(suggested.province_code, suggested.province_name)
+  if (form.quotaProvince && !regions.has(form.quotaProvince)) regions.set(form.quotaProvince, form.quotaProvince)
+  return [...regions]
+})
 const quotas = computed(() => quotaRows.value.filter((record) =>
   (!form.quotaZone || record.zone_code === form.quotaZone)
   && (record.season === form.season || (record.season === 'unspecified' && form.season === 'single_season_rice'))
   && (!record.standard.effective_to || form.periodEnd <= record.standard.effective_to),
 ))
+const recommendedQuota = computed(() => form.quotaZone && form.quotaScope === 'seasonal'
+  ? quotas.value.find((record) => record.assurance_pct === 50 && ['flooding', 'general'].includes(record.method))
+  : undefined)
 const selectedQuota = computed(() => quotas.value.find((record) => record.id === form.quotaRecordId))
 const quotaValue = computed(() => manualQuota.value ? form.quotaM3PerMu : selectedQuota.value?.value_m3_per_mu ?? null)
 const quotaSource = computed(() => {
@@ -90,15 +116,29 @@ const demand = computed(() => knownArea.value == null || quotaValue.value == nul
   ? null : knownArea.value * 0.0015 * quotaValue.value)
 const stageCode = computed(() => form.quotaScope === 'seasonal' ? 'full_season' : form.growthStage)
 const stageName = computed(() => form.quotaScope === 'seasonal' ? '整季' : stageLabel(form.growthStage))
+const isCustomArea = computed(() => ['rectangle', 'polygon'].includes(taskDraft.area?.method ?? ''))
 const selectionName = computed(() => {
-  switch (taskDraft.area?.method) {
-    case 'management_unit': return selectedUnit.value?.properties.name ?? taskDraft.area.management_unit_id
-    case 'rectangle': return '矩形框选'
-    case 'polygon': return '手绘多边形'
-    case 'reference_area': return selectedReference.value?.properties.name ?? '参考区域'
-    default: return null
+  const area = taskDraft.area
+  if (!area) return null
+  if (area.display_name) return area.display_name
+  if (area.method === 'management_unit') return selectedUnit.value?.properties.name ?? '已登记管理单元'
+  if (area.method === 'reference_area') return selectedReference.value?.properties.name ?? '已登记分析范围'
+  return scopeRecommendation.value?.region_name
+    ? `${scopeRecommendation.value.region_name} · 自定义分析区` : '自定义分析区'
+})
+const scopeSelection = computed(() => selectedReference.value ? `ref:${selectedReference.value.properties.area_id}`
+  : selectedUnit.value ? `unit:${selectedUnit.value.id}` : '')
+const stageSuggestion = computed(() => scopeRecommendation.value?.recommended_stage)
+const quotaGeo = computed(() => {
+  const suggested = scopeRecommendation.value
+  const reference = selectedReference.value?.properties
+  return {
+    province: suggested?.province_code ?? reference?.administrative_code?.slice(0, 2) ?? '',
+    zone: suggested?.zone_code ?? reference?.quota_zone_code ?? '',
   }
 })
+const regionCaption = computed(() => scopeRecommendation.value?.region_name
+  ?? (selectedReference.value?.properties.administrative_code ? selectedReference.value.properties.name : ''))
 
 function operationRegion(task: ModelPipelineOperationResponse) {
   return task.unit_ids?.map((id) => managementUnits.value.find((unit) => unit.properties.unit_id === id)?.properties.name ?? id).join('、') || '—'
@@ -115,6 +155,7 @@ const filteredDrafts = computed(() => (!statusFilter.value || statusFilter.value
   : [])
 
 function draftRegion(draft: AnalysisTaskDraftResponse) {
+  if (draft.area.display_name) return draft.area.display_name
   if (draft.area.method === 'management_unit') {
     return managementUnits.value.find((unit) => unit.properties.unit_id === draft.area.management_unit_id)?.properties.name
       ?? draft.area.management_unit_id
@@ -123,7 +164,7 @@ function draftRegion(draft: AnalysisTaskDraftResponse) {
     return collection.value?.features.find((area) => area.properties.area_id === draft.area.source_area_id)?.properties.name
       ?? draft.area.source_area_id
   }
-  return draft.area.method === 'rectangle' ? '矩形框选' : '手绘多边形'
+  return '自定义分析区'
 }
 
 async function loadOperations() {
@@ -154,7 +195,10 @@ const validation = computed(() => ({
 }))
 const valid = computed(() => Object.values(validation.value).every(Boolean))
 const validForRegistration = computed(() => valid.value && (!taskDraft.base || changeReason.value.trim().length >= 2))
-const readyForReview = computed(() => valid.value)
+const readyForReview = computed(() => {
+  const { area, name, year, period, stage } = validation.value
+  return area && name && year && period && stage
+})
 const matchingConfig = computed(() => manifest.value?.units.find((unit) =>
   unit.unit_id === taskDraft.area?.management_unit_id && unit.unit_revision === taskDraft.area?.management_unit_revision,
 ))
@@ -174,27 +218,74 @@ const newerBackendRevision = computed(() => {
 })
 const areaLabel = computed(() => {
   if (!taskDraft.area) return '未选择'
-  return `${showNumber(taskDraft.area.area_square_metres / 1_000_000)} km² 分析范围`
+  const area = taskDraft.area.area_square_metres
+  return area < 10_000 ? `${showNumber(area)} m²` : area < 1_000_000
+    ? `${showNumber(area / 10_000)} 公顷` : `${showNumber(area / 1_000_000)} km²`
 })
 
-let agronomyRequest = 0
-
-async function loadAgronomyRecommendation() {
-  const request = ++agronomyRequest
-  if (form.quotaScope !== 'stage' || !form.periodStart || form.season !== 'single_season_rice'
-    || !selectionName.value?.includes('悦来灌区')) return
-  loadingAgronomy.value = true
-  agronomyError.value = ''
-  try {
-    const response = await api.agronomyRecommendation(form.periodStart)
-    if (request !== agronomyRequest) return
-    agronomy.value = response
-  } catch (reason) {
-    if (request !== agronomyRequest) return
-    agronomyError.value = reason instanceof Error ? reason.message : '农艺参数读取失败'
-  } finally {
-    if (request === agronomyRequest) loadingAgronomy.value = false
+async function recommendScope() {
+  scopeRequest?.abort()
+  const active = taskDraft.area
+  scopeError.value = ''
+  if (!editing.value || !active) {
+    scopeRecommendation.value = null
+    scopeLoading.value = false
+    return
   }
+  const request = new AbortController()
+  scopeRequest = request
+  scopeLoading.value = true
+  try {
+    const validDates = !!form.periodStart && !!form.periodEnd && form.periodStart <= form.periodEnd
+    const suggested = await api.scopeRecommendation({
+      geometry: active.geometry,
+      start_date: validDates ? form.periodStart : null,
+      end_date: validDates ? form.periodEnd : null,
+      season: form.season,
+    }, request.signal)
+    if (request.signal.aborted) return
+    scopeRecommendation.value = suggested
+    if (!form.quotaRegionOverride && !form.quotaRecordId) applySuggestedGeography()
+    if (!form.seasonConfirmed && suggested.recommended_season && form.season !== suggested.recommended_season) {
+      form.season = suggested.recommended_season
+      resetQuota()
+      return
+    }
+    if (form.quotaScope === 'stage' && !form.stageConfirmed) {
+      const stage = suggested.recommended_stage?.code ?? ''
+      if (form.growthStage !== stage) {
+        form.growthStage = stage
+        resetQuota()
+      }
+    }
+  } catch {
+    if (!request.signal.aborted) scopeError.value = '位置和日期推荐读取失败，可手动配置。'
+  } finally {
+    if (!request.signal.aborted) scopeLoading.value = false
+  }
+}
+
+function applySuggestedGeography() {
+  const { province, zone } = quotaGeo.value
+  if (form.quotaProvince !== province || form.quotaZone !== zone) resetQuota()
+  form.quotaRegionOverride = false
+  form.quotaProvince = province
+  form.quotaZone = zone
+}
+
+function overrideGeography(resetZone = false) {
+  if (resetZone) form.quotaZone = ''
+  form.quotaRegionOverride = true
+  resetQuota()
+}
+
+function chooseStageSuggestion() {
+  const stage = stageSuggestion.value
+  if (!stage) return
+  if (form.quotaScope !== 'stage' || form.growthStage !== stage.code) resetQuota()
+  form.quotaScope = 'stage'
+  form.growthStage = stage.code
+  form.stageConfirmed = false
 }
 
 function resetQuota() {
@@ -208,6 +299,7 @@ function resetQuota() {
 function quotaText(record: IrrigationQuotaRecord) {
   return `${showNumber(record.value_m3_per_mu)} m³/亩 · ${irrigationMethodName(record.method)} · P${record.assurance_pct}`
     + (form.quotaZone ? '' : ` · ${record.zone_name}`)
+    + (record.id === recommendedQuota.value?.id ? ' · 推荐' : '')
 }
 
 async function loadQuotas() {
@@ -215,6 +307,7 @@ async function loadQuotas() {
   const request = new AbortController()
   quotaRequest = request
   quotaRows.value = []
+  seasonalZoneRows.value = []
   quotaError.value = ''
   if (!form.periodStart || (!form.quotaProvince && !form.quotaRecordId)) {
     loadingQuota.value = false
@@ -226,7 +319,7 @@ async function loadQuotas() {
       const query: Record<string, string> = {
         province_code: provinceCode, analysis_date: form.periodStart, scope: form.quotaScope,
       }
-      if (form.quotaScope === 'stage') query.stage_code = form.growthStage
+      if (form.quotaScope === 'stage' && form.growthStage) query.stage_code = form.growthStage
       return api.irrigationQuotas(query, request.signal)
     }
     if (!form.quotaProvince) {
@@ -243,11 +336,17 @@ async function loadQuotas() {
       }
       return
     }
-    const data = await lookup(form.quotaProvince)
+    const [data, seasonal] = await Promise.all([
+      lookup(form.quotaProvince),
+      form.quotaScope === 'stage' ? api.irrigationQuotas({
+        province_code: form.quotaProvince, analysis_date: form.periodStart, scope: 'seasonal',
+      }, request.signal).catch(() => null) : Promise.resolve(null),
+    ])
     if (request.signal.aborted) return
     quotaRows.value = data.records
-    if (sampleSelected.value && !taskDraft.base && !form.quotaRecordId && !manualQuota.value) {
-      form.quotaRecordId = quotas.value.find((record) => record.assurance_pct === 50 && record.method === 'flooding')?.id ?? ''
+    seasonalZoneRows.value = seasonal?.records ?? []
+    if (!taskDraft.base && !form.quotaRecordId && !manualQuota.value && recommendedQuota.value) {
+      form.quotaRecordId = recommendedQuota.value.id
     }
   } catch {
     if (!request.signal.aborted) quotaError.value = '定额库读取失败'
@@ -259,8 +358,10 @@ async function loadQuotas() {
 function applyReferenceScope() {
   const reference = selectedReference.value
   if (!reference) return
-  form.quotaProvince = reference.properties.administrative_code?.slice(0, 2) ?? ''
-  form.quotaZone = reference.properties.quota_zone_code ?? ''
+  if (!form.quotaRegionOverride && !form.quotaRecordId) {
+    form.quotaProvince = reference.properties.administrative_code?.slice(0, 2) ?? ''
+    form.quotaZone = reference.properties.quota_zone_code ?? ''
+  }
   if (sampleSelected.value && !form.periodStart && !form.periodEnd) {
     form.name ||= '江夏样区 · 中稻用水'
     form.season = 'middle_rice'
@@ -273,14 +374,63 @@ function applyReferenceScope() {
 
 function updateArea(value: AnalysisAreaSelection | null) {
   const previous = taskDraft.area
-  const scopeChanged = previous?.source_area_id !== value?.source_area_id || previous?.management_unit_id !== value?.management_unit_id
   taskDraft.setArea(value, true)
-  if (scopeChanged) {
-    resetQuota()
+  if (previous?.geometry !== value?.geometry) {
+    scopeRecommendation.value = null
+    form.quotaRegionOverride = false
     form.quotaProvince = ''
     form.quotaZone = ''
+    form.stageConfirmed = false
+    form.seasonConfirmed = false
+    resetQuota()
   }
   applyReferenceScope()
+}
+
+function chooseScope(value: string) {
+  if (value.startsWith('ref:')) chooseReference(value.slice(4))
+  if (value.startsWith('unit:')) chooseUnit(value.slice(5))
+}
+
+function renameScope(event: Event) {
+  const area = taskDraft.area
+  if (!area) return
+  const name = (event.target as HTMLInputElement).value.trim()
+  if (name !== (area.display_name ?? '')) taskDraft.setArea({ ...area, display_name: name || null }, true)
+}
+
+async function importScope(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.item(0)
+  input.value = ''
+  if (!file) return
+  boundaryImportError.value = ''
+  try {
+    if (file.size > 8_000_000) throw new Error('边界文件需小于 8 MB。')
+    const json = JSON.parse(await file.text())
+    const candidate = json.type === 'FeatureCollection' && json.features?.length === 1 ? json.features[0] : json
+    const polygon = candidate.type === 'Feature' ? candidate.geometry : candidate
+    const format = new GeoJSON()
+    if (!['Polygon', 'MultiPolygon'].includes(polygon?.type)) throw new Error('请导入一个 GeoJSON 面或多面边界。')
+    const geometry = format.readGeometry(polygon, { dataProjection: 'EPSG:4326', featureProjection: 'EPSG:4326' })
+    if (!geometry) throw new Error('请导入一个 GeoJSON 面或多面边界。')
+    const [west, south, east, north] = geometry.getExtent()
+    const area = getArea(geometry, { projection: 'EPSG:4326' })
+    if (!(west >= -180 && east <= 180 && south >= -90 && north <= 90 && Number.isFinite(area) && area > 0)) {
+      throw new Error('请使用有效的 WGS 84 经纬度边界。')
+    }
+    const title = candidate.properties?.name
+    updateArea({
+      method: 'polygon',
+      geometry: format.writeGeometryObject(geometry, { decimals: 8 }) as AnalysisAreaSelection['geometry'],
+      area_square_metres: area,
+      source_area_id: null,
+      display_name: (typeof title === 'string' ? title.trim() : file.name.replace(/\.(geojson|json)$/i, '')).slice(0, 120) || null,
+    })
+  } catch (error) {
+    boundaryImportError.value = error instanceof SyntaxError ? '文件不是有效的 GeoJSON。'
+      : error instanceof Error ? error.message : '读取边界失败。'
+  }
 }
 
 function chooseReference(id: string) {
@@ -402,10 +552,12 @@ async function openEditor(load: () => void, message = '') {
   manifestName.value = ''
   manifestError.value = ''
   step.value = 0
-  ++agronomyRequest
-  agronomy.value = null
-  agronomyError.value = ''
-  loadingAgronomy.value = false
+  scopeRequest?.abort()
+  scopeRecommendation.value = null
+  editingBoundary.value = false
+  boundaryImportError.value = ''
+  scopeError.value = ''
+  scopeLoading.value = false
   savedMessage.value = message
   submitError.value = ''
   changeReason.value = ''
@@ -416,7 +568,7 @@ async function openEditor(load: () => void, message = '') {
   editorKey.value++
   await nextTick()
   restoring.value = false
-  void loadAgronomyRecommendation()
+  void recommendScope()
   void loadQuotas()
 }
 
@@ -461,7 +613,9 @@ async function registerDraft() {
       quota_source: quotaSource.value,
       quota_scope: form.quotaScope,
       quota_record_id: recordId,
+      quota_region_override: !!form.quotaRegionOverride,
       area: {
+        display_name: selectionName.value,
         method: taskDraft.area.method,
         source_area_id: taskDraft.area.source_area_id,
         geometry: taskDraft.area.geometry,
@@ -494,21 +648,21 @@ async function registerDraft() {
 watch(form, () => {
   if (!restoring.value) taskDraft.invalidateRegistration()
 }, { deep: true })
-watch(() => [form.periodStart, form.season, form.quotaScope, taskDraft.area?.management_unit_id], () => {
-  if (!restoring.value) {
+watch(() => [form.periodStart, form.periodEnd, form.season, form.quotaScope, taskDraft.area?.geometry], () => {
+  if (editing.value && !restoring.value) {
     if (form.periodStart) form.analysisYear = Number(form.periodStart.slice(0, 4))
-    agronomy.value = null
-    agronomyError.value = ''
-    loadingAgronomy.value = false
-    void loadAgronomyRecommendation()
+    void recommendScope()
   }
 })
 watch(() => [editorState.value, manifest.value], () => { runKey = crypto.randomUUID() })
 watch(operationId, () => { if (!operationId.value && !editing.value) void loadOperations() })
-watch(() => [form.periodStart, form.quotaProvince, form.quotaScope, form.growthStage], () => {
+watch(() => [form.periodStart, form.periodEnd, form.season, form.quotaProvince, form.quotaZone, form.quotaScope, form.growthStage], () => {
   if (editing.value && !restoring.value) void loadQuotas()
 })
-onBeforeUnmount(() => quotaRequest?.abort())
+onBeforeUnmount(() => {
+  quotaRequest?.abort()
+  scopeRequest?.abort()
+})
 
 onMounted(async () => {
   void loadOperations()
@@ -622,26 +776,33 @@ onMounted(async () => {
         </ol>
 
         <section v-if="step === 0" class="wizard-scope" aria-label="确认分析范围">
-          <div class="scope-controls">
-            <label class="field-row"><span>已登记分析范围</span><select :value="selectedReference?.properties.area_id ?? ''" :disabled="!collection?.features.length" @change="chooseReference(($event.target as HTMLSelectElement).value)">
-              <option value="" disabled>选择分析范围</option>
-              <option v-for="area in collection?.features" :key="area.id" :value="area.properties.area_id">{{ area.properties.name }}</option>
-            </select></label>
-            <el-select :model-value="selectedUnit?.id" :disabled="!managementUnits.length" filterable placeholder="搜索灌区或灌片" aria-label="按名称选管理单元" @change="chooseUnit">
-              <el-option-group v-for="group in unitGroups" :key="group.type" :label="group.label">
-                <el-option v-for="unit in managementUnits.filter((item) => item.properties.unit_type === group.type)" :key="unit.id" :label="unit.properties.name" :value="unit.id" />
-              </el-option-group>
-            </el-select>
-            <span v-if="unitsLoading" role="status">正在读取管理单元…</span>
-            <span v-else-if="unitsError" role="alert">{{ unitsError }} <button class="save-local" @click="loadUnits">重试</button></span>
+          <div class="scope-controls task-scope-picker">
+            <label class="field-row">
+              <span>查找区县、样区或管理单元</span>
+              <el-select :model-value="scopeSelection" filterable placeholder="输入名称，例如江夏区、海门区" aria-label="搜索分析范围" @change="chooseScope">
+                <el-option-group label="区县与样区">
+                  <el-option v-for="area in collection?.features" :key="area.id" :label="area.properties.name" :value="`ref:${area.properties.area_id}`" />
+                </el-option-group>
+                <el-option-group v-for="group in unitGroups" :key="group.type" :label="group.label">
+                  <el-option v-for="unit in managementUnits.filter((item) => item.properties.unit_type === group.type)" :key="unit.id" :label="unit.properties.name" :value="`unit:${unit.id}`" />
+                </el-option-group>
+              </el-select>
+            </label>
+            <label class="save-local scope-file">导入边界<input type="file" aria-label="导入 GeoJSON 边界" accept=".json,.geojson,application/json,application/geo+json" @change="importScope" /></label>
           </div>
-          <p v-if="loadError" class="submit-error" role="alert">{{ loadError }}</p>
-          <ReferenceAreaMap task-selection :collection="collection" :initial-selection="taskDraft.area" :preferred-area-id="selectedReference?.properties.area_id" @selection="updateArea" />
+          <p v-if="unitsLoading" class="screen-notice" role="status">正在读取管理单元…</p>
+          <p v-else-if="unitsError" class="screen-notice" role="alert">{{ unitsError }} <button class="text-action" @click="loadUnits">重试</button></p>
+          <p v-if="loadError || boundaryImportError" class="submit-error" role="alert">{{ boundaryImportError || loadError }}</p>
+          <ReferenceAreaMap task-selection :collection="collection" :initial-selection="taskDraft.area" :preferred-area-id="selectedReference?.properties.area_id" @selection="updateArea" @editing-change="editingBoundary = $event" />
           <div class="scope-strip" role="status">
-            <strong>{{ selectionName || '尚未选定范围' }}</strong>
+            <strong>{{ selectionName || '选择已有区域、导入边界，或在地图另选一块' }}</strong>
             <span v-if="taskDraft.area?.management_unit_revision">边界版本 {{ taskDraft.area.management_unit_revision }}</span>
             <span v-if="taskDraft.area">{{ areaLabel }}</span>
           </div>
+          <p v-if="selectedReference?.properties.area_type === 'administrative_district'" class="scope-source">
+            区县参考边界 · <a v-if="selectedReference.properties.source_url" :href="selectedReference.properties.source_url" target="_blank" rel="noopener noreferrer">{{ selectedReference.properties.source_title }}</a><span v-else>{{ selectedReference.properties.source_title }}</span>
+          </p>
+          <label v-if="isCustomArea" class="field-row scope-name"><span>范围名称</span><input :value="taskDraft.area?.display_name ?? ''" :placeholder="selectionName || '输入范围名称'" maxlength="120" @change="renameScope" /></label>
         </section>
 
         <section v-else-if="step === 1" class="wizard-parameters" aria-label="配置参数">
@@ -650,20 +811,27 @@ onMounted(async () => {
             <label class="field-row wide-field"><span>任务名称</span><input v-model.trim="form.name" maxlength="80" placeholder="例如：江夏区夏季分析" /></label>
             <label class="field-row"><span>开始日期</span><input v-model="form.periodStart" type="date" /></label>
             <label class="field-row"><span>结束日期</span><input v-model="form.periodEnd" type="date" /></label>
-            <label class="field-row"><span>种植季</span><select v-model="form.season" @change="resetQuota"><option v-for="[code, name] in riceSeasons" :key="code" :value="code">{{ name }}</option></select></label>
+            <label class="field-row"><span>种植季</span><select v-model="form.season" @change="form.seasonConfirmed = true; resetQuota()"><option v-for="[code, name] in riceSeasons" :key="code" :value="code">{{ name }}</option></select></label>
             <label class="field-row"><span>测算时段</span><select v-model="form.quotaScope" @change="resetQuota"><option value="seasonal">整季</option><option value="stage">生育阶段</option></select></label>
-            <label v-if="form.quotaScope === 'stage'" class="field-row"><span>生育阶段</span><select v-model="form.growthStage" @change="resetQuota"><option v-if="!stages.some(([code]) => code === form.growthStage)" :value="form.growthStage" disabled>选择阶段</option><option v-for="stage in stages" :key="stage[0]" :value="stage[0]">{{ stage[1] }}</option></select></label>
+            <label v-if="form.quotaScope === 'stage'" class="field-row"><span>生育阶段</span><select v-model="form.growthStage" @change="form.stageConfirmed = true; resetQuota()"><option v-if="!stages.some(([code]) => code === form.growthStage)" :value="form.growthStage" disabled>选择阶段</option><option v-for="stage in stages" :key="stage[0]" :value="stage[0]">{{ stage[1] }}</option></select></label>
           </div>
-          <div v-if="form.quotaScope === 'stage' && (loadingAgronomy || agronomy?.recommended_stage || agronomyError)" class="scope-strip stage-strip">
-            <span v-if="loadingAgronomy">正在查找适用作物历…</span>
-            <button v-else-if="agronomy?.recommended_stage" type="button" class="save-local" @click="form.growthStage = agronomy.recommended_stage.code; resetQuota()">采用推荐 · {{ agronomy.recommended_stage.name }}</button>
-            <span v-else>{{ agronomyError }}</span>
+          <div v-if="scopeLoading || regionCaption || scopeError" class="scope-strip stage-strip" role="status">
+            <span v-if="scopeLoading">正在匹配位置和分析日期…</span>
+            <template v-else>
+              <span v-if="regionCaption">位置识别 · {{ regionCaption }}</span>
+              <span v-if="stageSuggestion">日期建议 · {{ stageSuggestion.name }}</span>
+              <button v-if="stageSuggestion && (form.quotaScope !== 'stage' || form.growthStage !== stageSuggestion.code || form.stageConfirmed)" type="button" class="save-local" @click="chooseStageSuggestion">采用{{ stageSuggestion.name }}</button>
+              <span v-else-if="!stageSuggestion && (scopeRecommendation?.matching_stages.length ?? 0) > 1">日期跨越 {{ scopeRecommendation?.matching_stages.map((item) => item.name).join('、') }}</span>
+              <span v-else-if="!stageSuggestion && form.quotaScope === 'stage' && form.periodStart && form.periodEnd">请按当地农情选择生育阶段</span>
+              <a v-if="scopeRecommendation?.source_url && stageSuggestion" :href="scopeRecommendation.source_url" target="_blank" rel="noopener noreferrer">区域作物历</a>
+              <span v-if="scopeError">{{ scopeError }}</span>
+            </template>
           </div>
           <div class="parameter-grid">
             <template v-if="!manualQuota">
-              <label class="field-row"><span>定额省份</span><select v-model="form.quotaProvince" :disabled="!!selectedReference?.properties.administrative_code" @change="form.quotaZone = ''; resetQuota()"><option value="">选择省份</option><option v-for="[code, name] in quotaProvinces" :key="code" :value="code">{{ name }}</option></select></label>
-              <label v-if="selectedReference?.properties.quota_zone_name" class="field-row"><span>灌溉分区</span><output>{{ selectedReference.properties.quota_zone_name }}</output></label>
-              <label v-else-if="quotaZones.length" class="field-row"><span>灌溉分区</span><select v-model="form.quotaZone" @change="resetQuota"><option value="">全部分区</option><option v-for="[code, name] in quotaZones" :key="code" :value="code">{{ name }}</option></select></label>
+              <label class="field-row"><span>定额省份</span><select v-model="form.quotaProvince" @change="overrideGeography(true)"><option value="">选择省份</option><option v-for="[code, name] in selectableProvinces" :key="code" :value="code">{{ name }}</option></select></label>
+              <label v-if="form.quotaProvince" class="field-row"><span>灌溉分区</span><select v-model="form.quotaZone" @change="overrideGeography()"><option value="">全部分区</option><option v-for="[code, name] in quotaZones" :key="code" :value="code">{{ name }}</option></select></label>
+              <button v-if="form.quotaRegionOverride && quotaGeo.province" type="button" class="text-action wide-field" @click="applySuggestedGeography">恢复位置推荐</button>
               <label class="field-row wide-field"><span>定额记录</span><select v-model="form.quotaRecordId" :disabled="loadingQuota || !quotas.length">
                 <option value="">{{ loadingQuota ? '正在读取定额库…' : !form.quotaProvince ? '先选择省份' : quotas.length ? '选择定额' : '没有匹配的定额' }}</option>
                 <option v-for="record in quotas" :key="record.id" :value="record.id">{{ quotaText(record) }}</option>
@@ -700,10 +868,11 @@ onMounted(async () => {
             <div><dt>分析范围</dt><dd>{{ selectionName }} · {{ areaLabel }}<template v-if="taskDraft.area?.management_unit_revision"> · 第 {{ taskDraft.area.management_unit_revision }} 版</template></dd><button class="text-action" @click="step = 0">修改</button></div>
             <div><dt>分析时期</dt><dd>{{ form.periodStart }} 至 {{ form.periodEnd }} · {{ riceSeasonName(form.season) }}</dd><button class="text-action" @click="step = 1">修改</button></div>
             <div><dt>测算时段</dt><dd>{{ stageName }}</dd><button class="text-action" @click="step = 1">修改</button></div>
-            <div><dt>灌溉定额</dt><dd>{{ quotaValue }} m³/亩 · {{ quotaSource }}</dd><button class="text-action" @click="step = 1">修改</button></div>
+            <div><dt>灌溉定额</dt><dd>{{ quotaValue != null ? quotaValue + ' m³/亩 · ' + quotaSource : '待选择定额' }}</dd><button class="text-action" @click="step = 1">修改</button></div>
             <div v-if="demand != null"><dt>参考需水试算</dt><dd>{{ showNumber(demand) }} m³</dd><RouterLink class="text-action" to="/results">查看遥感成果</RouterLink></div>
             <div v-if="manifest && canUseLocalPipeline"><dt>本地模型输入</dt><dd>{{ manifest.scene_id }}</dd><button class="text-action" @click="step = 1">修改</button></div>
           </dl>
+          <div v-if="taskDraft.area" class="task-scope-review"><ReferenceAreaMap preview :collection="null" :initial-selection="taskDraft.area" /></div>
           <p v-if="manifest && runBlock" class="screen-notice">{{ runBlock }}</p>
           <label v-if="taskDraft.base && !taskDraft.registered" class="field-row"><span>草稿版本变更原因</span><input v-model.trim="changeReason" maxlength="500" /></label>
         </section>
@@ -715,7 +884,7 @@ onMounted(async () => {
           <button v-if="step > 0" type="button" class="save-local" :disabled="submitting" @click="step--">上一步</button>
           <button type="button" class="save-local" :disabled="submitting" @click="saveDraft">保存草稿</button>
           <button v-if="step === 2" type="button" class="save-draft" :disabled="!validForRegistration || submitting || Boolean(taskDraft.registered)" @click="registerDraft">{{ taskDraft.registered ? '已保存' : '保存任务' }}</button>
-          <button v-if="step < 2" type="button" class="save-draft" :disabled="step === 0 ? !taskDraft.area : !readyForReview" @click="step++">下一步</button>
+          <button v-if="step < 2" type="button" class="save-draft" :disabled="step === 0 ? !taskDraft.area || editingBoundary : !readyForReview" @click="step++">下一步</button>
           <button v-else-if="canUseLocalPipeline && manifest" type="button" class="save-local" :disabled="!readyForReview || Boolean(runBlock) || submitting" @click="submitRun">{{ submitting ? '正在提交…' : '运行本地模型' }}</button>
         </footer>
       </div>

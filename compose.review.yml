@@ -1,6 +1,6 @@
 name: oge-rice-review
 x-review-image: &review-image
-  image: ${OGE_REVIEW_IMAGE:-oge-rice-review:0.1.0-review.3}
+  image: ${OGE_REVIEW_IMAGE:-oge-rice-review:0.1.0-review.4}
   platform: linux/amd64
 x-app-environment: &app-environment
   OGE_DATABASE_URL: "postgresql+psycopg://oge:${OGE_REVIEW_DB_PASSWORD:?Generate a private DB password in .env.review}@db:5432/oge_rice"

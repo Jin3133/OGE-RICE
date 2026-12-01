@@ -2,6 +2,7 @@ export type AnalysisAreaMethod = 'reference_area' | 'management_unit' | 'rectang
 
 export interface AnalysisAreaSelection {
   method: AnalysisAreaMethod
+  display_name?: string | null
   geometry: {
     type: 'Polygon' | 'MultiPolygon'
     coordinates: number[][][] | number[][][][]

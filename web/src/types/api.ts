@@ -84,8 +84,10 @@ export interface AnalysisTaskDraftCreate {
   quota_source: string
   quota_scope?: QuotaScope
   quota_record_id?: string | null
+  quota_region_override?: boolean
   area: {
     method: 'reference_area' | 'management_unit' | 'rectangle' | 'polygon'
+    display_name?: string | null
     source_area_id: string | null
     management_unit_id?: string | null
     management_unit_revision?: number | null
@@ -95,6 +97,28 @@ export interface AnalysisTaskDraftCreate {
     }
   }
   created_by: string
+}
+
+export interface TaskScopeStage {
+  code: string
+  name: string
+  start: string
+  end: string
+  requires_user_confirmation: boolean
+}
+
+export interface TaskScopeRecommendation {
+  region_name: string | null
+  administrative_code: string | null
+  province_code: string | null
+  province_name: string | null
+  zone_code: string | null
+  zone_name: string | null
+  recommended_season?: RiceSeason | null
+  source_url?: string | null
+  recommended_stage: TaskScopeStage | null
+  matching_stages: TaskScopeStage[]
+  recommendation_note: string | null
 }
 
 export interface AnalysisTaskDraftResponse extends AnalysisTaskDraftCreate {

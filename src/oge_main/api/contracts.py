@@ -72,6 +72,7 @@ class TaskDraftGeometry(ApiModel):
 
 class TaskDraftAreaSelection(ApiModel):
     method: Literal["reference_area", "management_unit", "rectangle", "polygon"]
+    display_name: str | None = Field(default=None, min_length=1, max_length=120)
     source_area_id: str | None = None
     management_unit_id: str | None = Field(default=None, min_length=1, max_length=100)
     management_unit_revision: int | None = Field(default=None, ge=1)
@@ -103,6 +104,7 @@ class AnalysisTaskDraftCreate(ApiModel):
     quota_source: str = Field(min_length=2, max_length=500)
     quota_scope: Literal["seasonal", "stage"] = "stage"
     quota_record_id: str | None = Field(default=None, max_length=200)
+    quota_region_override: bool = False
     area: TaskDraftAreaSelection
     created_by: str = Field(min_length=1, max_length=100)
 
@@ -139,6 +141,7 @@ class AnalysisTaskDraftResponse(ApiModel):
     quota_source: str
     quota_scope: Literal["seasonal", "stage"] = "stage"
     quota_record_id: str | None = None
+    quota_region_override: bool = False
     area: TaskDraftAreaSelection
     area_square_metres: float
     created_by: str

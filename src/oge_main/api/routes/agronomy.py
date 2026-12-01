@@ -16,11 +16,15 @@ from oge_main.api.contracts import (
     SeasonalQuotaReference,
 )
 from oge_main.api.errors import ApiProblem
+from oge_main.api.routes.scope_recommendation import ScopeRecommendationResponse, recommend_scope
 from oge_main.application.irrigation_quotas import (
     QuotaLookup, QuotaQueryError, QuotaScope, RiceSeason, lookup_quotas,
 )
 
 router = APIRouter(prefix="/agronomy", tags=["agronomy"])
+router.add_api_route(
+    "/scope-recommendation", recommend_scope, methods=["POST"], response_model=ScopeRecommendationResponse,
+)
 
 
 @router.get("/irrigation-quotas", response_model=QuotaLookup)

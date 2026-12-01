@@ -6,6 +6,7 @@ from datetime import date, datetime
 
 from geoalchemy2 import Geometry
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     Float,
@@ -244,7 +245,9 @@ class AnalysisTaskDraftVersionRow(Base):
     quota_source: Mapped[str] = mapped_column(Text, nullable=False)
     quota_scope: Mapped[str] = mapped_column(String(20), nullable=False, server_default="stage")
     quota_record_id: Mapped[str | None] = mapped_column(String(200))
+    quota_region_override: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     area_method: Mapped[str] = mapped_column(String(30), nullable=False)
+    area_display_name: Mapped[str | None] = mapped_column(String(120))
     source_area_id: Mapped[str | None] = mapped_column(String(100))
     management_unit_id: Mapped[str | None] = mapped_column(String(100))
     management_unit_revision: Mapped[int | None] = mapped_column(Integer)

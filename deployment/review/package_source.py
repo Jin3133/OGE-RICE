@@ -16,6 +16,7 @@ FIXED = (
     "docs/04-development/jiangxia-oge-assessment-workflow.md",
     "docs/04-development/irrigation-quota-catalog.md",
     "docs/04-development/review-workbench-2026-12-01.md",
+    "docs/04-development/task-scope-and-calendar.md",
     "deployment/oge/native_stats/jiangxia_candidate_stats_geojson_v6.py",
 )
 DIRECTORIES = {

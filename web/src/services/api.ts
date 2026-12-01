@@ -21,7 +21,10 @@ import type {
   OgeLiveOperation,
   OgeLiveStatus,
   ReferenceAreaFeatureCollection,
+  RiceSeason,
+  TaskScopeRecommendation,
 } from '@/types/api'
+import type { AnalysisAreaSelection } from '@/types/map'
 
 export class ApiRequestError extends Error {
   constructor(
@@ -106,6 +109,17 @@ export const api = {
     ),
   irrigationQuotas: (query: Record<string, string>, signal?: AbortSignal) =>
     request<IrrigationQuotaLookup>('/api/v1/agronomy/irrigation-quotas?' + new URLSearchParams(query), { signal }),
+  scopeRecommendation: (payload: {
+    geometry: AnalysisAreaSelection['geometry']
+    start_date: string | null
+    end_date: string | null
+    season: RiceSeason
+  }, signal: AbortSignal) => request<TaskScopeRecommendation>('/api/v1/agronomy/scope-recommendation', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    signal,
+  }),
   agronomyRecommendation: (analysisDate: string, administrativeCode = '320614') =>
     request<AgronomyRecommendationResponse>(
       `/api/v1/agronomy/recommendation?analysis_date=${encodeURIComponent(analysisDate)}&administrative_code=${encodeURIComponent(administrativeCode)}`,

@@ -53,8 +53,10 @@ def test_task_draft_pins_boundary_and_quota():
                         "analysis_start": "2025-08-16", "analysis_end": "2025-10-05",
                         "quota_value_m3_per_mu": 313, "quota_scope": "seasonal",
                         "quota_source": "灌溉定额库", "quota_record_id": quota["id"],
+                        "quota_region_override": True,
                         "area": {
                             "method": "management_unit", "geometry": stored["geometry"],
+                            "display_name": "北部样方",
                             "management_unit_id": stored["properties"]["unit_id"],
                             "management_unit_revision": stored["properties"]["revision"],
                         },
@@ -67,6 +69,8 @@ def test_task_draft_pins_boundary_and_quota():
                     record = created.json()
                     assert record["area"]["management_unit_revision"] == 1
                     assert record["area"]["geometry"] == stored["geometry"]
+                    assert record["area"]["display_name"] == "北部样方"
+                    assert record["quota_region_override"]
                     assert record["quota_record_id"] == quota["id"]
                     assert record["quota_value_m3_per_mu"] == 313
                     assert client.post(url, json=payload, headers=headers).json() == record

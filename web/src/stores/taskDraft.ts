@@ -8,10 +8,12 @@ export interface TaskConfiguration {
   name: string
   analysisYear: number
   season: RiceSeason
+  seasonConfirmed?: boolean
   quotaScope: QuotaScope
   quotaRecordId: string
   quotaProvince: string
   quotaZone: string
+  quotaRegionOverride?: boolean
   growthStage: string
   periodStart: string
   periodEnd: string
@@ -39,11 +41,13 @@ function defaultConfiguration(): TaskConfiguration {
     name: '',
     analysisYear: new Date().getFullYear(),
     season: 'single_season_rice',
+    seasonConfirmed: false,
     quotaScope: 'seasonal',
     quotaRecordId: '',
     quotaProvince: '',
     quotaZone: '',
-    growthStage: 'tillering',
+    quotaRegionOverride: false,
+    growthStage: '',
     periodStart: '',
     periodEnd: '',
     quotaM3PerMu: null,
@@ -182,6 +186,7 @@ export const useTaskDraftStore = defineStore('taskDraft', () => {
   function restoreFromBackend(value: AnalysisTaskDraftResponse) {
     area.value = {
       method: value.area.method,
+      display_name: value.area.display_name,
       geometry: value.area.geometry,
       area_square_metres: value.area_square_metres,
       source_area_id: value.area.source_area_id,
@@ -193,9 +198,12 @@ export const useTaskDraftStore = defineStore('taskDraft', () => {
       name: value.name,
       analysisYear: value.analysis_year,
       season: value.season,
+      seasonConfirmed: true,
       quotaScope: value.quota_scope ?? 'stage',
       quotaRecordId: value.quota_record_id ?? '',
+      quotaRegionOverride: value.quota_region_override ?? false,
       growthStage: value.growth_stage_code,
+      stageConfirmed: value.quota_scope !== 'seasonal',
       periodStart: value.analysis_start,
       periodEnd: value.analysis_end,
       quotaM3PerMu: value.quota_value_m3_per_mu,

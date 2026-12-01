@@ -57,8 +57,10 @@ def _response(row: AnalysisTaskDraftVersionRow, geometry: dict) -> AnalysisTaskD
         quota_source=row.quota_source,
         quota_scope=row.quota_scope,
         quota_record_id=row.quota_record_id,
+        quota_region_override=row.quota_region_override,
         area=TaskDraftAreaSelection(
             method=row.area_method,
+            display_name=row.area_display_name,
             source_area_id=row.source_area_id,
             management_unit_id=row.management_unit_id,
             management_unit_revision=row.management_unit_revision,
@@ -90,8 +92,9 @@ def _quota_source(payload: AnalysisTaskDraftCreate, area: ReferenceAreaVersionRo
         ))
         or not standard.applies(payload.analysis_start)
         or not standard.applies(payload.analysis_end)
-        or (known_zone is not None and entry.zone_code != known_zone)
-        or (area and area.administrative_code and standard.province_code != area.administrative_code[:2])
+        or (not payload.quota_region_override and known_zone is not None and entry.zone_code != known_zone)
+        or (not payload.quota_region_override and area and area.administrative_code
+            and standard.province_code != area.administrative_code[:2])
         or not isclose(payload.quota_value_m3_per_mu, float(entry.original_value / divisor),
                        rel_tol=0, abs_tol=1e-8)
     ):
@@ -101,6 +104,10 @@ def _quota_source(payload: AnalysisTaskDraftCreate, area: ReferenceAreaVersionRo
 
 def _request_hash(payload: AnalysisTaskDraftCreate, *, legacy: bool = False) -> str:
     body = payload.model_dump(mode="json")
+    if payload.area.display_name is None:
+        del body["area"]["display_name"]
+    if not payload.quota_region_override:
+        del body["quota_region_override"]
     if payload.area.method != "management_unit":
         # Keep existing idempotency hashes valid for previously supported selections.
         del body["area"]["management_unit_id"], body["area"]["management_unit_revision"]
@@ -235,7 +242,9 @@ def create_task_draft(
         quota_source=quota_source,
         quota_scope=payload.quota_scope,
         quota_record_id=payload.quota_record_id,
+        quota_region_override=payload.quota_region_override,
         area_method=payload.area.method,
+        area_display_name=payload.area.display_name,
         source_area_id=payload.area.source_area_id,
         management_unit_id=payload.area.management_unit_id,
         management_unit_revision=payload.area.management_unit_revision,
@@ -404,7 +413,9 @@ def create_task_draft_revision(
         quota_source=quota_source,
         quota_scope=payload.quota_scope,
         quota_record_id=payload.quota_record_id,
+        quota_region_override=payload.quota_region_override,
         area_method=payload.area.method,
+        area_display_name=payload.area.display_name,
         source_area_id=payload.area.source_area_id,
         management_unit_id=payload.area.management_unit_id,
         management_unit_revision=payload.area.management_unit_revision,

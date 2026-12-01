@@ -109,6 +109,18 @@ body, body:has(.task-page) { min-width: 0; }
 .parameter-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; margin-top: 16px; }
 .wide-field { grid-column: 1 / -1; }
 .stage-strip { margin: 4px 0 18px; }
+.task-scope-picker { justify-content: flex-start; align-items: end; }
+.task-scope-picker .field-row { margin: 0; min-width: min(350px, 100%); }
+.task-scope-picker .el-select { width: 100%; }
+.scope-file { position: relative; cursor: pointer; }
+.scope-file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.scope-file:focus-within { outline: 2px solid var(--green-600); outline-offset: 2px; }
+.scope-name { margin-top: 12px; max-width: 440px; }
+.scope-source { margin: 8px 0; color: var(--muted); font-size: 12px; }
+.scope-source a { text-decoration: underline; }
+.task-scope-review { margin-top: 18px; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; }
+.task-scope-review .reference-map { height: 260px; background: #dce7dd; }
+.stage-strip a { text-decoration: underline; color: var(--green-800); }
 .pipeline-input { margin-top: 20px; }
 .wizard-review h2 { margin: 0 0 10px; }
 .review-list { margin: 0; }
