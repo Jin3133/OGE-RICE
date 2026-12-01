@@ -82,3 +82,66 @@ def test_task_draft_pins_boundary_and_quota():
             transaction.rollback()
     finally:
         engine.dispose()
+
+
+def test_published_haimen_boundary_round_trips_on_save_and_revision():
+    engine = create_engine(DATABASE_URL)
+    try:
+        with engine.connect() as connection, connection.begin() as transaction:
+            with Session(bind=connection, join_transaction_mode="create_savepoint") as session:
+                app = create_app()
+                app.dependency_overrides[get_database_session] = lambda: session
+                with TestClient(app) as client:
+                    features = client.get("/api/v1/reference-areas").json()["features"]
+                    haimen = next(
+                        feature for feature in features
+                        if feature["properties"]["area_id"] == "admin.320614"
+                    )
+                    jiangxia = next(
+                        feature for feature in features
+                        if feature["properties"]["area_id"] == "admin.420115"
+                    )
+                    record = {
+                        "name": "海门区用水分析",
+                        "analysis_year": 2025,
+                        "season": "single_season_rice",
+                        "growth_stage_code": "full_season",
+                        "growth_stage_name": "整季",
+                        "analysis_start": "2025-08-16",
+                        "analysis_end": "2025-10-05",
+                        "quota_value_m3_per_mu": 460,
+                        "quota_source": "江苏灌溉定额库",
+                        "quota_scope": "seasonal",
+                        "quota_record_id": "jiangsu-sushuijie-2025-2.tongnan_yangtze_plain.rice.general.p50",
+                        "area": {
+                            "method": "reference_area",
+                            "source_area_id": haimen["properties"]["area_id"],
+                            "display_name": haimen["properties"]["name"],
+                            "geometry": haimen["geometry"],
+                        },
+                        "created_by": "workspace.integration",
+                    }
+                    url = "/api/v1/analysis-task-drafts"
+                    created = client.post(url, json=record, headers={"Idempotency-Key": "haimen-create-test"})
+                    assert created.status_code == 201, created.text
+                    saved = created.json()
+                    assert saved["area"]["geometry"] == haimen["geometry"]
+                    assert saved["quota_record_id"] == record["quota_record_id"]
+                    revised = client.post(
+                        f"{url}/{saved['draft_id']}/versions",
+                        json={
+                            **record, "expected_revision": 1, "change_reason": "试验更新任务版本",
+                        },
+                        headers={"Idempotency-Key": "haimen-revise-test"},
+                    )
+                    assert revised.status_code == 201, revised.text
+                    assert revised.json()["revision"] == 2
+                    assert revised.json()["area"]["geometry"] == haimen["geometry"]
+
+                    record["area"]["geometry"] = jiangxia["geometry"]
+                    mismatch = client.post(url, json=record, headers={"Idempotency-Key": "haimen-wrong-area"})
+                    assert mismatch.status_code == 422
+                    assert mismatch.json()["error"]["code"] == "REFERENCE_AREA_GEOMETRY_MISMATCH"
+            transaction.rollback()
+    finally:
+        engine.dispose()

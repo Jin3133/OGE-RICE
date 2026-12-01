@@ -142,6 +142,47 @@ def _management_unit_boundary(session: Session, area: TaskDraftAreaSelection):
     return result[0], json.loads(result[1])
 
 
+def _resolve_draft_boundary(session: Session, area: TaskDraftAreaSelection):
+    if area.method == "management_unit":
+        geometry, published = _management_unit_boundary(session, area)
+        return func.ST_Multi(geometry), published, None
+
+    submitted = area.geometry.model_dump(mode="json")
+    geometry = func.ST_Multi(func.ST_SetSRID(func.ST_GeomFromGeoJSON(json.dumps(submitted)), 4326))
+    if area.method != "reference_area":
+        return geometry, submitted, None
+
+    result = session.execute(
+        select(ReferenceAreaVersionRow, func.ST_AsGeoJSON(ReferenceAreaVersionRow.geom))
+        .where(
+            ReferenceAreaVersionRow.area_id == area.source_area_id,
+            ReferenceAreaVersionRow.status == "active",
+        )
+    ).first()
+    if result is None:
+        raise ApiProblem(422, "REFERENCE_AREA_NOT_FOUND", "该参考范围已不可用，请重新选择分析范围。")
+    reference, published_json = result
+    published = json.loads(published_json)
+    if submitted != published:
+        # Compare against the exact published boundary first. An older client
+        # may also normalize the coordinates before returning the same area.
+        published_geometry = func.ST_SetSRID(func.ST_GeomFromGeoJSON(published_json), 4326)
+        matches = session.scalar(select(
+            func.ST_Equals(geometry, published_geometry)
+            | func.ST_Equals(
+                func.ST_SnapToGrid(geometry, 1e-8),
+                func.ST_SnapToGrid(reference.geom, 1e-8),
+            )
+        ))
+        if not matches:
+            raise ApiProblem(
+                422,
+                "REFERENCE_AREA_GEOMETRY_MISMATCH",
+                "参考边界有变化，请返回「确认范围」重新选择。若需要保留自己画的边界，请在地图上应用自定义范围。",
+            )
+    return func.ST_Multi(reference.geom), published, reference
+
+
 @router.get("", response_model=AnalysisTaskDraftCollection)
 def list_task_drafts(session: DatabaseSession) -> AnalysisTaskDraftCollection:
     statement = (
@@ -184,33 +225,7 @@ def create_task_draft(
             return AnalysisTaskDraftResponse.model_validate(existing.response_body)
         raise ApiProblem(409, "REQUEST_IN_PROGRESS", "matching request is still processing")
 
-    source_area = None
-    geometry = payload.area.geometry.model_dump(mode="json")
-    raw_geometry = func.ST_SetSRID(func.ST_GeomFromGeoJSON(json.dumps(geometry)), 4326)
-    if payload.area.method == "management_unit":
-        raw_geometry, geometry = _management_unit_boundary(session, payload.area)
-    normalized_geometry = func.ST_Multi(raw_geometry)
-
-    if payload.area.method == "reference_area":
-        source_area = session.scalars(
-            select(ReferenceAreaVersionRow).where(
-                ReferenceAreaVersionRow.area_id == payload.area.source_area_id,
-                ReferenceAreaVersionRow.status == "active",
-            )
-        ).first()
-        if source_area is None:
-            raise ApiProblem(422, "REFERENCE_AREA_NOT_FOUND", "reference area is not active")
-        # GeoJSON is serialized to nine decimals. Compare both sides on a
-        # common grid so the published boundary survives a browser round-trip.
-        if not session.scalar(func.ST_Equals(
-            func.ST_SnapToGrid(normalized_geometry, 1e-8), func.ST_SnapToGrid(source_area.geom, 1e-8)
-        )):
-            raise ApiProblem(
-                422,
-                "REFERENCE_AREA_GEOMETRY_MISMATCH",
-                "submitted geometry does not match the reference area",
-            )
-
+    normalized_geometry, geometry, source_area = _resolve_draft_boundary(session, payload.area)
     quota_source = _quota_source(payload, source_area)
     geometry_check = session.execute(
         select(
@@ -357,31 +372,7 @@ def create_task_draft_revision(
     if previous is None or previous.status != "draft":
         raise ApiProblem(409, "DRAFT_NOT_EDITABLE", "analysis task draft is not editable")
 
-    source_area = None
-    geometry = payload.area.geometry.model_dump(mode="json")
-    raw_geometry = func.ST_SetSRID(func.ST_GeomFromGeoJSON(json.dumps(geometry)), 4326)
-    if payload.area.method == "management_unit":
-        raw_geometry, geometry = _management_unit_boundary(session, payload.area)
-    normalized_geometry = func.ST_Multi(raw_geometry)
-    if payload.area.method == "reference_area":
-        source_area = session.scalars(
-            select(ReferenceAreaVersionRow).where(
-                ReferenceAreaVersionRow.area_id == payload.area.source_area_id,
-                ReferenceAreaVersionRow.status == "active",
-            )
-        ).first()
-        if source_area is None:
-            raise ApiProblem(422, "REFERENCE_AREA_NOT_FOUND", "reference area is not active")
-        # GeoJSON is serialized to nine decimals. Compare both sides on a
-        # common grid so the published boundary survives a browser round-trip.
-        if not session.scalar(func.ST_Equals(
-            func.ST_SnapToGrid(normalized_geometry, 1e-8), func.ST_SnapToGrid(source_area.geom, 1e-8)
-        )):
-            raise ApiProblem(
-                422,
-                "REFERENCE_AREA_GEOMETRY_MISMATCH",
-                "submitted geometry does not match the reference area",
-            )
+    normalized_geometry, geometry, source_area = _resolve_draft_boundary(session, payload.area)
     quota_source = _quota_source(payload, source_area)
     geometry_check = session.execute(
         select(

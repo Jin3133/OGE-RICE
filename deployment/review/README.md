@@ -22,7 +22,7 @@ docker compose --env-file .env.review -f compose.review.yml up --build -d --wait
 已有打包镜像时可以省去构建：
 
 ```sh
-docker load -i oge-rice-review-amd64-0.1.0-review.4.tar
+docker load -i oge-rice-review-amd64-0.1.0-review.5.tar
 docker compose --env-file .env.review -f compose.review.yml up --no-build -d --wait
 python3 deployment/review/smoke.py
 ```
