@@ -1,0 +1,48 @@
+include:
+  - compose.postgis.yml
+
+services:
+  api:
+    build:
+      context: .
+      target: api
+    depends_on:
+      postgis:
+        condition: service_healthy
+    environment:
+      OGE_DATABASE_URL: postgresql+psycopg://oge:oge_dev_password@postgis:5432/oge_rice
+      OGE_BUSINESS_RESULTS_DIR: /results
+    volumes:
+      - results:/results
+    command: ["sh", "-c", "alembic upgrade head && exec uvicorn oge_main.api.app:app --host 0.0.0.0 --port 8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/management-units', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  worker:
+    build:
+      context: .
+      target: api
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      OGE_DATABASE_URL: postgresql+psycopg://oge:oge_dev_password@postgis:5432/oge_rice
+      OGE_BUSINESS_RESULTS_DIR: /results
+      OGE_PIPELINE_ALLOWED_ROOTS: /inputs
+    volumes:
+      - results:/results
+    command: ["python", "tools/run_model_pipeline_worker.py"]
+  web:
+    build:
+      context: .
+      target: web
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "80:80"
+
+volumes:
+  results:

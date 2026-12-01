@@ -7,11 +7,13 @@ import Feature from 'ol/Feature'
 import GeoJSON from 'ol/format/GeoJSON'
 import Draw, { createBox } from 'ol/interaction/Draw'
 import Map from 'ol/Map'
+import { fromLonLat } from 'ol/proj'
 import { getArea } from 'ol/sphere'
 import View from 'ol/View'
 import TileLayer from 'ol/layer/Tile'
 import VectorLayer from 'ol/layer/Vector'
 import OSM from 'ol/source/OSM'
+import XYZ from 'ol/source/XYZ'
 import VectorSource from 'ol/source/Vector'
 import { Fill, Stroke, Style } from 'ol/style'
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -22,19 +24,28 @@ import type { AnalysisAreaMethod, AnalysisAreaSelection } from '@/types/map'
 const props = defineProps<{
   collection: ReferenceAreaFeatureCollection | null
   initialSelection?: AnalysisAreaSelection | null
+  taskSelection?: boolean
 }>()
 const emit = defineEmits<{ selection: [value: AnalysisAreaSelection | null] }>()
 
 const mapElement = ref<HTMLDivElement | null>(null)
 const coordinateElement = ref<HTMLDivElement | null>(null)
 const boundaryVisible = ref(true)
-const basemapVisible = ref(true)
+const satelliteVisible = ref(!props.taskSelection)
 const activeDrawing = ref<AnalysisAreaMethod | null>(null)
 let map: Map | undefined
 let drawInteraction: Draw | undefined
 const areaSource = new VectorSource()
 const selectionSource = new VectorSource()
-const basemapLayer = new TileLayer({ source: new OSM() })
+const streetLayer = new TileLayer({ source: new OSM(), visible: !satelliteVisible.value })
+const satelliteLayer = new TileLayer({
+  visible: satelliteVisible.value,
+  source: new XYZ({
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    attributions: 'Tiles © Esri',
+    crossOrigin: 'anonymous',
+  }),
+})
 const boundaryLayer = new VectorLayer({
   source: areaSource,
   style: new Style({
@@ -50,19 +61,20 @@ const selectionLayer = new VectorLayer({
   }),
 })
 
-function publishSelection(method: AnalysisAreaMethod, feature: Feature) {
+function publishSelection(method: 'rectangle' | 'polygon', feature: Feature) {
   const geometry = feature.getGeometry()
   if (!geometry) return
+  const area = Math.round(getArea(geometry, { projection: 'EPSG:3857' }))
+  if (area <= 0) return
+  selectionSource.clear()
+  selectionSource.addFeature(feature)
   const wgs84Geometry = geometry.clone().transform('EPSG:3857', 'EPSG:4326')
   const geojson = new GeoJSON().writeGeometryObject(wgs84Geometry) as AnalysisAreaSelection['geometry']
   emit('selection', {
     method,
     geometry: geojson,
-    area_square_metres:
-      method === 'reference_area' && props.collection?.features[0]
-        ? props.collection.features[0].properties.area_square_metres
-        : Math.round(getArea(geometry, { projection: 'EPSG:3857' })),
-    source_area_id: method === 'reference_area' ? (props.collection?.features[0]?.properties.area_id ?? null) : null,
+    area_square_metres: area,
+    source_area_id: null,
   })
 }
 
@@ -76,6 +88,15 @@ function renderInitialSelection(selection: AnalysisAreaSelection | null | undefi
   selectionSource.addFeature(feature)
 }
 
+function fitSelection() {
+  if (!map || selectionSource.isEmpty()) return
+  map.getView().fit(selectionSource.getExtent()!, {
+    padding: [64, 54, 64, 54],
+    duration: 350,
+    maxZoom: 15,
+  })
+}
+
 function renderAreas(collection: ReferenceAreaFeatureCollection | null) {
   areaSource.clear()
   if (!collection?.features.length) return
@@ -84,6 +105,7 @@ function renderAreas(collection: ReferenceAreaFeatureCollection | null) {
     featureProjection: 'EPSG:3857',
   })
   areaSource.addFeatures(features)
+  if (props.initialSelection) return
   map?.getView().fit(areaSource.getExtent()!, {
     padding: [54, 54, 54, 54],
     duration: 450,
@@ -92,6 +114,10 @@ function renderAreas(collection: ReferenceAreaFeatureCollection | null) {
 }
 
 function fitReferenceArea() {
+  if (props.taskSelection && !selectionSource.isEmpty()) {
+    fitSelection()
+    return
+  }
   if (!map || areaSource.isEmpty()) return
   map.getView().fit(areaSource.getExtent()!, {
     padding: [54, 54, 54, 54],
@@ -106,8 +132,9 @@ function toggleBoundary() {
 }
 
 function toggleBasemap() {
-  basemapVisible.value = !basemapVisible.value
-  basemapLayer.setVisible(basemapVisible.value)
+  satelliteVisible.value = !satelliteVisible.value
+  satelliteLayer.setVisible(satelliteVisible.value)
+  streetLayer.setVisible(!satelliteVisible.value)
 }
 
 function stopDrawing() {
@@ -138,12 +165,9 @@ function selectReferenceArea() {
 function startDrawing(method: 'rectangle' | 'polygon') {
   if (!map) return
   stopDrawing()
-  selectionSource.clear()
-  emit('selection', null)
   activeDrawing.value = method
   drawInteraction = new Draw({
-    source: selectionSource,
-    type: 'Polygon',
+    type: method === 'rectangle' ? 'Circle' : 'Polygon',
     geometryFunction: method === 'rectangle' ? createBox() : undefined,
   })
   drawInteraction.on('drawend', (event) => {
@@ -162,8 +186,8 @@ function clearSelection() {
 onMounted(() => {
   map = new Map({
     target: mapElement.value!,
-    layers: [basemapLayer, boundaryLayer, selectionLayer],
-    view: new View({ center: [0, 0], zoom: 2 }),
+    layers: [streetLayer, satelliteLayer, boundaryLayer, selectionLayer],
+    view: new View({ center: fromLonLat([114.32, 30.32]), zoom: 10 }),
     controls: defaultControls({ rotate: false }).extend([
       new ZoomSlider(),
       new ScaleLine({ units: 'metric', bar: true, steps: 4, text: true }),
@@ -178,28 +202,34 @@ onMounted(() => {
   })
   renderAreas(props.collection)
   renderInitialSelection(props.initialSelection)
+  if (props.taskSelection) fitSelection()
 })
 
 watch(() => props.collection, renderAreas, { deep: true })
-watch(() => props.initialSelection, renderInitialSelection, { deep: true })
+watch(() => props.initialSelection, (selection) => {
+  stopDrawing()
+  renderInitialSelection(selection)
+  if (selection?.method === 'management_unit') fitSelection()
+})
 onBeforeUnmount(() => map?.setTarget(undefined))
 </script>
 
 <template>
-  <div ref="mapElement" class="reference-map" aria-label="江夏区真实地图参考范围">
+  <div ref="mapElement" class="reference-map" :aria-label="taskSelection ? '任务选区地图' : '江夏区真实地图参考范围'">
     <div class="map-toolbar" aria-label="地图工具">
-      <button type="button" title="缩放至参考区域" @click="fitReferenceArea">⌖<span>适配范围</span></button>
-      <button type="button" :class="{ 'is-muted': !basemapVisible }" @click="toggleBasemap">▦<span>街道底图</span></button>
+      <button type="button" title="缩放至当前范围" @click="fitReferenceArea">⌖<span>适配范围</span></button>
+      <button type="button" @click="toggleBasemap">▦<span>{{ satelliteVisible ? '切换街道图' : '切换卫星图' }}</span></button>
       <button type="button" :class="{ 'is-muted': !boundaryVisible }" @click="toggleBoundary">◇<span>参考边界</span></button>
     </div>
     <div class="analysis-toolbar" aria-label="分析范围工具">
-      <span>分析范围</span>
-      <button type="button" @click="selectReferenceArea">采用江夏区</button>
+      <span>{{ taskSelection ? '地图绘制' : '分析范围' }}</span>
+      <button v-if="!taskSelection" type="button" @click="selectReferenceArea">采用江夏区</button>
       <button type="button" :class="{ 'is-active': activeDrawing === 'rectangle' }" @click="startDrawing('rectangle')">矩形框选</button>
-      <button type="button" :class="{ 'is-active': activeDrawing === 'polygon' }" @click="startDrawing('polygon')">多边形</button>
-      <button type="button" class="is-light" @click="clearSelection">清除</button>
+      <button type="button" :class="{ 'is-active': activeDrawing === 'polygon' }" @click="startDrawing('polygon')">绘制多边形</button>
+      <button v-if="activeDrawing" type="button" class="is-light" @click="stopDrawing">取消绘制</button>
+      <button v-else type="button" class="is-light" @click="clearSelection">清除选区</button>
     </div>
     <div ref="coordinateElement" class="map-coordinate" />
-    <div class="map-help">滚轮缩放 · 拖拽平移 · 双击放大<span v-if="activeDrawing"> · 正在绘制，双击结束</span></div>
+    <div class="map-help">{{ activeDrawing === 'rectangle' ? '点击地图上的两个对角点完成框选' : activeDrawing === 'polygon' ? '依次点击边界顶点，双击结束' : '滚轮缩放 · 拖拽平移 · 双击放大' }}</div>
   </div>
 </template>

@@ -53,3 +53,22 @@ def get_business_result(task_id: str) -> BusinessResultResponse:
         if item.task_id == task_id:
             return item
     raise ApiProblem(404, "BUSINESS_RESULT_NOT_FOUND", "business result was not found")
+
+
+@router.get("/{task_id}/versions", response_model=BusinessResultCollection)
+def list_business_result_versions(task_id: str) -> BusinessResultCollection:
+    for path in _result_root().glob("*/demand-result.json"):
+        try:
+            current = BusinessResultResponse.model_validate_json(path.read_text(encoding="utf-8"))
+            if current.task_id != task_id:
+                continue
+            versions = {current.result_version: current}
+            for artifact in (path.parent / "versions").glob("revision-*.json"):
+                version = BusinessResultResponse.model_validate_json(artifact.read_text(encoding="utf-8"))
+                if version.task_id == task_id:
+                    versions.setdefault(version.result_version, version)
+            items = sorted(versions.values(), key=lambda item: item.result_version, reverse=True)
+            return BusinessResultCollection(items=items, total=len(items))
+        except (OSError, ValidationError) as error:
+            raise ApiProblem(500, "INVALID_BUSINESS_RESULT_ARTIFACT", "business result version could not be read") from error
+    raise ApiProblem(404, "BUSINESS_RESULT_NOT_FOUND", "business result was not found")

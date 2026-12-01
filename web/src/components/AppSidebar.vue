@@ -4,7 +4,7 @@ import { Aim, DataAnalysis, Files, MapLocation, Promotion } from '@element-plus/
 const navigation = [
   { to: '/', label: '系统总览', icon: DataAnalysis },
   { to: '/tasks', label: '分析任务', icon: Promotion },
-  { to: '/resources', label: '业务数据', icon: Files },
+  { to: '/resources', label: '空间数据', icon: Files },
   { to: '/georeferencing', label: '影像配准', icon: Aim },
   { to: '/results', label: '成果研判', icon: MapLocation },
 ]
@@ -27,9 +27,5 @@ const navigation = [
       </router-link>
     </nav>
 
-    <div class="sidebar-foot">
-      <span class="version-chip">V0.1 工程基础</span>
-      <p>遥感面积与灌溉参数应用原型</p>
-    </div>
   </aside>
 </template>

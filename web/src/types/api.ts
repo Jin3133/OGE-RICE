@@ -57,8 +57,10 @@ export interface AnalysisTaskDraftCreate {
   quota_value_m3_per_mu: number
   quota_source: string
   area: {
-    method: 'reference_area' | 'rectangle' | 'polygon'
+    method: 'reference_area' | 'management_unit' | 'rectangle' | 'polygon'
     source_area_id: string | null
+    management_unit_id?: string | null
+    management_unit_revision?: number | null
     geometry: {
       type: 'Polygon' | 'MultiPolygon'
       coordinates: number[][][] | number[][][][]
@@ -141,6 +143,8 @@ export interface BusinessUnitResult {
 export interface BusinessResultResponse {
   task_id: string
   result_version: number
+  parent_result_version?: number | null
+  feedback?: unknown
   generated_at: string
   status: 'completed' | 'parameter_pending'
   business_scope: string
@@ -177,6 +181,8 @@ export interface ModelPipelineUnitInput {
 }
 
 export interface ModelPipelineCreate {
+  task_name?: string
+  quota_version?: string
   scene_id: string
   result_id: string
   source_image_path: string
@@ -195,6 +201,13 @@ export interface ModelPipelineCreate {
 }
 
 export interface ModelPipelineOperationResponse {
+  task_name?: string | null
+  scene_id?: string | null
+  observation_start?: string | null
+  observation_end?: string | null
+  growth_stage?: string | null
+  unit_ids?: string[]
+  quota_version?: string | null
   operation_id: string
   status: 'queued' | 'running' | 'succeeded' | 'failed'
   submitted_by: string

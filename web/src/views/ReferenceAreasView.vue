@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import ReferenceAreaMap from '@/components/ReferenceAreaMap.vue'
+import BusinessResultMap from '@/components/BusinessResultMap.vue'
 import { ApiRequestError, api } from '@/services/api'
 import { useTaskDraftStore } from '@/stores/taskDraft'
 import type { BusinessResultResponse, ManagementUnitFeature, ManagementUnitType, ReferenceAreaFeatureCollection } from '@/types/api'
@@ -15,6 +16,14 @@ const loading = ref(true)
 const error = ref('')
 const selection = ref<AnalysisAreaSelection | null>(null)
 const units = ref<ManagementUnitFeature[]>([])
+const unitSearch = ref('')
+const unitFilter = ref('')
+const selectedUnitId = ref<string | null>(null)
+const filteredUnits = computed(() => units.value.filter((unit) =>
+  (!unitFilter.value || unit.properties.unit_type === unitFilter.value) &&
+  unit.properties.name.toLocaleLowerCase().includes(unitSearch.value.trim().toLocaleLowerCase()),
+))
+const selectedUnit = computed(() => filteredUnits.value.find((unit) => unit.properties.unit_id === selectedUnitId.value) ?? filteredUnits.value[0])
 const businessResults = ref<BusinessResultResponse[]>([])
 const importing = ref(false)
 const importError = ref('')
@@ -34,7 +43,7 @@ const unitForm = reactive({
 })
 const area = computed(() => collection.value?.features[0]?.properties)
 const selectionMethod = computed(() => {
-  const labels = { reference_area: '采用参考区域', rectangle: '矩形框选', polygon: '多边形绘制' }
+  const labels = { reference_area: '采用参考区域', management_unit: '采用管理单元', rectangle: '矩形框选', polygon: '多边形绘制' }
   return selection.value ? labels[selection.value.method] : '尚未选择'
 })
 const selectionArea = computed(() => {
@@ -126,7 +135,7 @@ async function importUnit() {
 function configureTask() {
   if (!selection.value) return
   taskDraft.setArea(selection.value)
-  router.push('/tasks')
+  router.push({ path: '/tasks', query: { scope: 'selected' } })
 }
 
 function configureUnitTask(unit: ManagementUnitFeature) {
@@ -134,7 +143,7 @@ function configureUnitTask(unit: ManagementUnitFeature) {
     .flatMap((result) => result.units)
     .find((item) => item.unit_id === unit.properties.unit_id)
   taskDraft.setArea({
-    method: 'polygon',
+    method: unit.properties.status === 'active' ? 'management_unit' : 'polygon',
     geometry: unit.geometry,
     area_square_metres: unit.properties.area_square_metres,
     source_area_id: null,
@@ -142,7 +151,7 @@ function configureUnitTask(unit: ManagementUnitFeature) {
     management_unit_revision: unit.properties.revision,
     candidate_area_square_metres: unitResult?.candidate_area_m2 ?? null,
   })
-  router.push('/tasks')
+  router.push({ path: '/tasks', query: { scope: 'selected' } })
 }
 
 onMounted(async () => {
@@ -160,12 +169,41 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section class="reference-area-page">
+  <section class="screen spatial-screen">
+    <header class="screen-heading"><div><h1>空间数据</h1><p>查询灌区、灌片和边界版本</p></div></header>
+    <div class="list-toolbar">
+      <div class="filter-pills" aria-label="管理单元类型">
+        <button :aria-pressed="!unitFilter" @click="unitFilter = ''">全部</button>
+        <button :aria-pressed="unitFilter === 'irrigation_district'" @click="unitFilter = 'irrigation_district'">灌区</button>
+        <button :aria-pressed="unitFilter === 'management_zone'" @click="unitFilter = 'management_zone'">灌片</button>
+        <button :aria-pressed="unitFilter === 'custom'" @click="unitFilter = 'custom'">自定义</button>
+      </div>
+      <input v-model="unitSearch" type="search" aria-label="搜索管理单元" placeholder="搜索灌区或灌片名称" />
+    </div>
+    <div class="spatial-browser">
+      <section class="spatial-unit-list" aria-label="管理单元列表">
+        <h2>管理单元</h2>
+        <p v-if="loading" role="status">正在读取边界…</p>
+        <p v-else-if="error" role="alert">{{ error }}</p>
+        <p v-else-if="!filteredUnits.length">{{ units.length ? '没有符合筛选条件的管理单元。' : '暂无已登记的管理单元。' }}</p>
+        <button v-for="unit in filteredUnits" :key="unit.id" class="result-unit-row" :aria-pressed="selectedUnit?.id === unit.id" @click="selectedUnitId = unit.properties.unit_id">
+          <span><strong>{{ unit.properties.name }}</strong><small>{{ unitTypeLabel(unit.properties.unit_type) }} · 第 {{ unit.properties.revision }} 版</small></span>
+          <span aria-hidden="true">›</span>
+        </button>
+      </section>
+      <BusinessResultMap :units="filteredUnits" :selected-id="selectedUnit?.properties.unit_id" satellite @select="selectedUnitId = $event" />
+    </div>
+    <section v-if="selectedUnit" class="scope-strip spatial-selected" aria-label="管理单元详情">
+      <div><strong>{{ selectedUnit.properties.name }}</strong><p>{{ selectedUnit.properties.source_title }} · 第 {{ selectedUnit.properties.revision }} 版 · {{ selectedUnit.properties.valid_start }} 至 {{ selectedUnit.properties.valid_end }}</p></div>
+      <button class="save-draft" type="button" @click="configureUnitTask(selectedUnit)">用于新建任务</button>
+    </section>
+  </section>
+  <details class="screen spatial-secondary">
+    <summary>行政参考范围与手绘选区</summary>
     <div class="map-intro">
       <div>
-        <span class="section-tag">REAL GEOSPATIAL DATA</span>
         <h2>真实地图参考范围</h2>
-        <p>底图来自 OpenStreetMap，边界由业务后台从 PostGIS 实时读取。当前用于建立第一条可复现的空间分析链路。</p>
+        <p>可在 Esri 卫星图和 OpenStreetMap 街道图之间切换。边界由业务后台从 PostGIS 实时读取。</p>
       </div>
       <span class="reference-badge">参考范围 · 非灌区边界</span>
     </div>
@@ -211,29 +249,9 @@ onMounted(async () => {
         <a v-if="area.source_url" :href="area.source_url" target="_blank" rel="noreferrer">查看公开数据来源 ↗</a>
       </aside>
     </div>
-  </section>
-
-  <section class="management-unit-panel">
-    <div class="map-intro">
-      <div>
-        <span class="section-tag">VERSIONED BUSINESS DATA</span>
-        <h2>管理单元</h2>
-        <p>导入真实灌区、灌片或自定义管理边界。每次导入均形成不可变版本及审计记录。</p>
-      </div>
-      <span class="reference-badge">{{ units.length }} 个管理单元</span>
-    </div>
-
-    <div class="management-unit-grid">
-      <div class="unit-list-card">
-        <h3>已登记边界</h3>
-        <p v-if="!units.length" class="history-empty">暂无正式管理单元。江夏区行政边界不会自动转换为灌区。</p>
-        <article v-for="unit in units" :key="unit.id" class="unit-list-item">
-          <div><strong>{{ unit.properties.name }}</strong><span>{{ unitTypeLabel(unit.properties.unit_type) }} · 第 {{ unit.properties.revision }} 版</span></div>
-          <div><em>{{ unit.properties.status === 'active' ? '已启用' : '草稿' }}</em><span>{{ (unit.properties.area_square_metres / 1_000_000).toFixed(2) }} km²</span></div>
-          <button type="button" @click="configureUnitTask(unit)">用于分析</button>
-        </article>
-      </div>
-
+  </details>
+  <details class="screen spatial-secondary">
+    <summary>导入管理单元</summary>
       <form class="unit-import-card" @submit.prevent="importUnit">
         <h3>导入 GeoJSON 边界</h3>
         <label><span>单元名称</span><input v-model.trim="unitForm.name" placeholder="例如：某灌区" /></label>
@@ -252,6 +270,5 @@ onMounted(async () => {
         <p v-if="importMessage" class="saved-message">{{ importMessage }}</p>
         <p v-if="importError" class="submit-error">{{ importError }}</p>
       </form>
-    </div>
-  </section>
+  </details>
 </template>

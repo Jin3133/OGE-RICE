@@ -117,3 +117,32 @@ python tools/run_model_pipeline_worker.py --poll-seconds 2
 
 提交接口为`POST /api/v1/model-pipeline-operations`，必须携带`Idempotency-Key`；查询接口为`GET /api/v1/model-pipeline-operations/{operation_id}`。Worker成功后会自动登记遥感成果新版本、按管理单元生成面积统计新版本，并刷新版本化业务结果。模型候选成果始终保持待复核状态，不会因流程自动化而提升为核定面积。
 
+
+## Web 本地联调与 Docker 启动
+
+本地建议使用 Python 3.12、Node.js 24 和支持 Linux 容器的 Docker Desktop。
+先运行 `docker compose -f compose.postgis.yml up -d`。在 PowerShell 中创建虚拟环境并启动 API：
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e '.[dev]'
+$env:OGE_DATABASE_URL = 'postgresql+psycopg://oge:oge_dev_password@127.0.0.1:55432/oge_rice'
+.\.venv\Scripts\alembic.exe upgrade head
+.\.venv\Scripts\python.exe -m uvicorn oge_main.api.app:app --port 8000
+```
+
+另开终端，在 `web` 目录执行 `npm ci`、`$env:OGE_WEB_API_TARGET='http://127.0.0.1:8000'` 和 `npm run dev`。
+网页在 http://localhost:5173，Swagger 在 http://localhost:8000/api/v1/docs。
+
+Docker 联调可以从仓库根目录运行 `docker compose up --build`。
+首页为 http://localhost，Swagger 为 http://localhost/api/v1/docs。
+API 启动会迁移数据库，管理单元接口通过健康检查后再启动 Web 和 Worker。
+数据库和成果使用持久卷。此 Compose 供本地联调，使用演示数据库凭据。
+### 本轮 Web 交接
+
+- 按定稿统一总览、任务、空间数据、影像配准和成果页面的导航与样式。任务创建分为确认范围、配置参数、核对提交。历史任务和草稿分别查看。
+- 支持选择已登记管理单元、矩形框选或绘制多边形。迁移 `20261201_01` 为后台草稿增加管理单元版本关联，已有草稿兼容。
+- 任务历史读取本地模型队列。提交本地模型需导入符合 `POST /api/v1/model-pipeline-operations` 的输入配置，并匹配管理单元版本与分析时段。详情显示后台真实状态。草稿登记、模型执行与业务结果各自独立。
+- 成果页面支持地图点选、计算依据和已有成果版本对比；反馈表单提供修改预览。反馈写入、重算与真实 OGE 调用仍待联调。
+- 已检查前端构建、核心导航、草稿恢复和地图操作。完整提交验证需要一套可在 Worker 内读取的真实影像、配准结果、模型权重和观测掩膜；成果联调还需一份包含管理单元、候选面积及已核验定额的样例。
+

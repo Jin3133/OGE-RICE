@@ -1,4 +1,4 @@
-export type AnalysisAreaMethod = 'reference_area' | 'rectangle' | 'polygon'
+export type AnalysisAreaMethod = 'reference_area' | 'management_unit' | 'rectangle' | 'polygon'
 
 export interface AnalysisAreaSelection {
   method: AnalysisAreaMethod

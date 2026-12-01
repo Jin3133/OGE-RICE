@@ -234,6 +234,8 @@ class AnalysisTaskDraftVersionRow(Base):
     quota_source: Mapped[str] = mapped_column(Text, nullable=False)
     area_method: Mapped[str] = mapped_column(String(30), nullable=False)
     source_area_id: Mapped[str | None] = mapped_column(String(100))
+    management_unit_id: Mapped[str | None] = mapped_column(String(100))
+    management_unit_revision: Mapped[int | None] = mapped_column(Integer)
     geom: Mapped[object] = mapped_column(
         Geometry("MULTIPOLYGON", srid=4326, spatial_index=False), nullable=False
     )
@@ -263,13 +265,23 @@ class AnalysisTaskDraftVersionRow(Base):
         CheckConstraint("analysis_start <= analysis_end", name="analysis_period_ordered"),
         CheckConstraint("quota_value_m3_per_mu > 0", name="quota_positive"),
         CheckConstraint(
-            "area_method IN ('reference_area', 'rectangle', 'polygon')",
+            "area_method IN ('reference_area', 'management_unit', 'rectangle', 'polygon')",
             name="area_method_allowed",
         ),
         CheckConstraint(
             "(area_method = 'reference_area' AND source_area_id IS NOT NULL) OR "
             "(area_method <> 'reference_area' AND source_area_id IS NULL)",
             name="source_area_consistent",
+        ),
+        ForeignKeyConstraint(
+            ["management_unit_id", "management_unit_revision"],
+            ["management_unit_versions.unit_id", "management_unit_versions.revision"],
+            name="fk_task_draft_management_unit_revision",
+        ),
+        CheckConstraint(
+            "(area_method = 'management_unit' AND management_unit_id IS NOT NULL AND management_unit_revision IS NOT NULL) OR "
+            "(area_method <> 'management_unit' AND management_unit_id IS NULL AND management_unit_revision IS NULL)",
+            name="management_unit_consistent",
         ),
         CheckConstraint("ST_SRID(geom) = 4326", name="geom_srid_4326"),
         CheckConstraint("NOT ST_IsEmpty(geom)", name="geom_not_empty"),

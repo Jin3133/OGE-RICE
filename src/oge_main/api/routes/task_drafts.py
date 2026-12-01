@@ -28,6 +28,7 @@ from oge_main.infrastructure.database.models import (
     AnalysisTaskDraftVersionRow,
     AuditEventRow,
     IdempotencyRecordRow,
+    ManagementUnitVersionRow,
     ReferenceAreaVersionRow,
     ResourceHeadRow,
 )
@@ -55,6 +56,8 @@ def _response(row: AnalysisTaskDraftVersionRow, geometry: dict) -> AnalysisTaskD
         area=TaskDraftAreaSelection(
             method=row.area_method,
             source_area_id=row.source_area_id,
+            management_unit_id=row.management_unit_id,
+            management_unit_revision=row.management_unit_revision,
             geometry=TaskDraftGeometry.model_validate(geometry),
         ),
         area_square_metres=row.area_square_metres,
@@ -63,6 +66,29 @@ def _response(row: AnalysisTaskDraftVersionRow, geometry: dict) -> AnalysisTaskD
         changed_at=row.changed_at,
         change_reason=row.change_reason,
     )
+
+
+def _request_hash(payload: AnalysisTaskDraftCreate) -> str:
+    body = payload.model_dump(mode="json")
+    if payload.area.method != "management_unit":
+        # Keep existing idempotency hashes valid for previously supported selections.
+        del body["area"]["management_unit_id"], body["area"]["management_unit_revision"]
+    return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def _management_unit_boundary(session: Session, area: TaskDraftAreaSelection):
+    unit_id, revision = area.management_unit_id, area.management_unit_revision
+    result = session.execute(
+        select(ManagementUnitVersionRow.geom, func.ST_AsGeoJSON(ManagementUnitVersionRow.geom))
+        .where(
+            ManagementUnitVersionRow.unit_id == unit_id,
+            ManagementUnitVersionRow.revision == revision,
+            ManagementUnitVersionRow.status.in_(("active", "superseded")),
+        )
+    ).one_or_none()
+    if result is None:
+        raise ApiProblem(422, "MANAGEMENT_UNIT_NOT_AVAILABLE", "management unit version cannot be selected")
+    return result[0], json.loads(result[1])
 
 
 @router.get("", response_model=AnalysisTaskDraftCollection)
@@ -97,10 +123,7 @@ def create_task_draft(
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=8, max_length=100)],
 ) -> AnalysisTaskDraftResponse:
     actor = payload.created_by
-    request_body = payload.model_dump(mode="json")
-    request_hash = hashlib.sha256(
-        json.dumps(request_body, sort_keys=True, separators=(",", ":")).encode()
-    ).hexdigest()
+    request_hash = _request_hash(payload)
     existing = session.get(IdempotencyRecordRow, (actor, idempotency_key))
     if existing:
         if existing.request_hash != request_hash:
@@ -110,8 +133,10 @@ def create_task_draft(
             return AnalysisTaskDraftResponse.model_validate(existing.response_body)
         raise ApiProblem(409, "REQUEST_IN_PROGRESS", "matching request is still processing")
 
-    geometry_json = json.dumps(payload.area.geometry.model_dump(mode="json"))
-    raw_geometry = func.ST_SetSRID(func.ST_GeomFromGeoJSON(geometry_json), 4326)
+    geometry = payload.area.geometry.model_dump(mode="json")
+    raw_geometry = func.ST_SetSRID(func.ST_GeomFromGeoJSON(json.dumps(geometry)), 4326)
+    if payload.area.method == "management_unit":
+        raw_geometry, geometry = _management_unit_boundary(session, payload.area)
     normalized_geometry = func.ST_Multi(raw_geometry)
 
     if payload.area.method == "reference_area":
@@ -160,6 +185,8 @@ def create_task_draft(
         quota_source=payload.quota_source,
         area_method=payload.area.method,
         source_area_id=payload.area.source_area_id,
+        management_unit_id=payload.area.management_unit_id,
+        management_unit_revision=payload.area.management_unit_revision,
         geom=normalized_geometry,
         area_square_metres=geometry_check.area_m2,
         status="draft",
@@ -192,7 +219,7 @@ def create_task_draft(
             summary={"name": payload.name, "result_mode": payload.result_mode},
         )
     )
-    result = _response(row, payload.area.geometry.model_dump(mode="json"))
+    result = _response(row, geometry)
     session.add(
         IdempotencyRecordRow(
             actor_id=actor,
@@ -235,10 +262,7 @@ def create_task_draft_revision(
     idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=8, max_length=100)],
 ) -> AnalysisTaskDraftResponse:
     actor = payload.created_by
-    request_body = payload.model_dump(mode="json")
-    request_hash = hashlib.sha256(
-        json.dumps(request_body, sort_keys=True, separators=(",", ":")).encode()
-    ).hexdigest()
+    request_hash = _request_hash(payload)
     existing = session.get(IdempotencyRecordRow, (actor, idempotency_key))
     if existing:
         if existing.request_hash != request_hash:
@@ -272,8 +296,10 @@ def create_task_draft_revision(
     if previous is None or previous.status != "draft":
         raise ApiProblem(409, "DRAFT_NOT_EDITABLE", "analysis task draft is not editable")
 
-    geometry_json = json.dumps(payload.area.geometry.model_dump(mode="json"))
-    raw_geometry = func.ST_SetSRID(func.ST_GeomFromGeoJSON(geometry_json), 4326)
+    geometry = payload.area.geometry.model_dump(mode="json")
+    raw_geometry = func.ST_SetSRID(func.ST_GeomFromGeoJSON(json.dumps(geometry)), 4326)
+    if payload.area.method == "management_unit":
+        raw_geometry, geometry = _management_unit_boundary(session, payload.area)
     normalized_geometry = func.ST_Multi(raw_geometry)
     if payload.area.method == "reference_area":
         source_area = session.scalars(
@@ -320,6 +346,8 @@ def create_task_draft_revision(
         quota_source=payload.quota_source,
         area_method=payload.area.method,
         source_area_id=payload.area.source_area_id,
+        management_unit_id=payload.area.management_unit_id,
+        management_unit_revision=payload.area.management_unit_revision,
         geom=normalized_geometry,
         area_square_metres=geometry_check.area_m2,
         status="draft",
@@ -349,7 +377,7 @@ def create_task_draft_revision(
             },
         )
     )
-    result = _response(row, payload.area.geometry.model_dump(mode="json"))
+    result = _response(row, geometry)
     session.add(
         IdempotencyRecordRow(
             actor_id=actor,

@@ -1,76 +1,65 @@
 <script setup lang="ts">
-import { Connection, DataLine, MapLocation } from '@element-plus/icons-vue'
+import { computed, onMounted, ref } from 'vue'
 
-const capabilities = [
-  {
-    icon: MapLocation,
-    title: '管理单元',
-    value: '版本化边界',
-    description: '灌区、灌片与自定义单元统一管理',
-  },
-  {
-    icon: DataLine,
-    title: '阶段需水',
-    value: 'W = A × M',
-    description: '面积版本与分阶段定额明确关联',
-  },
-  {
-    icon: Connection,
-    title: '数据底座',
-    value: 'PostGIS',
-    description: '空间边界、版本引用与审计可追溯',
-  },
-]
+import BusinessResultMap from '@/components/BusinessResultMap.vue'
+import { api } from '@/services/api'
+import { dateTime, operationLabels, stageLabel } from '@/services/taskLabels'
+import type { ManagementUnitFeature, ModelPipelineOperationResponse } from '@/types/api'
+
+const tasks = ref<ModelPipelineOperationResponse[]>([])
+const units = ref<ManagementUnitFeature[]>([])
+const selected = ref<ModelPipelineOperationResponse | null>(null)
+const loading = ref(true)
+const error = ref('')
+const counts = computed(() => (['queued', 'running', 'succeeded'] as const).map((status) => ({
+  label: operationLabels[status], value: tasks.value.filter((task) => task.status === status).length,
+})))
+const mapUnit = computed(() => units.value.find((unit) => selected.value?.unit_ids?.includes(unit.properties.unit_id)) ?? units.value[0])
+
+async function load() {
+  loading.value = true
+  error.value = ''
+  const [history, areas] = await Promise.allSettled([api.modelPipelineOperations(), api.managementUnits()])
+  if (history.status === 'fulfilled') tasks.value = history.value.items
+  else error.value = '任务记录读取失败。'
+  if (areas.status === 'fulfilled') units.value = areas.value.features.filter((unit) => unit.properties.status === 'active')
+  loading.value = false
+}
+
+onMounted(load)
 </script>
 
 <template>
-  <section class="overview">
-    <div class="hero-panel">
-      <div class="hero-copy">
-        <span class="section-tag">工程基础已建立</span>
-        <h2>从遥感候选区面积<br />到分阶段参考需水</h2>
-        <p>
-          将管理单元、面积统计版本与灌溉定额组织为可查询、可复算的业务链路，
-          为后续任务配置、地图研判和反馈修正提供统一底座。
-        </p>
-        <div class="hero-actions">
-          <router-link class="primary-action" to="/tasks">创建分析任务</router-link>
-          <router-link class="secondary-action" to="/resources">查看业务数据</router-link>
-        </div>
-      </div>
-      <div class="hero-visual" aria-hidden="true">
-        <div class="field field-a" />
-        <div class="field field-b" />
-        <div class="field field-c" />
-        <div class="water-line" />
-        <div class="metric-float">
-          <span>当前主线</span>
-          <strong>面积 × 阶段定额</strong>
-        </div>
-      </div>
+  <section class="screen overview-screen">
+    <header class="screen-heading">
+      <div><h1>系统总览</h1><p>水稻种植监测与分阶段参考需水</p></div>
+      <RouterLink class="save-draft" :to="{ path: '/tasks', query: { new: '1' } }">＋ 新建任务</RouterLink>
+    </header>
+    <div class="overview-counts" aria-label="最近任务状态">
+      <div v-for="item in counts" :key="item.label"><span>{{ item.label }}</span><strong>{{ loading || error ? '—' : item.value }}</strong></div>
     </div>
-
-    <div class="capability-grid">
-      <article v-for="item in capabilities" :key="item.title" class="capability-card">
-        <div class="capability-icon"><el-icon><component :is="item.icon" /></el-icon></div>
-        <div>
-          <span>{{ item.title }}</span>
-          <strong>{{ item.value }}</strong>
-          <p>{{ item.description }}</p>
+    <div class="overview-split">
+      <section>
+        <header class="inline-heading"><h2>管理单元区域</h2><RouterLink to="/resources">空间数据 ›</RouterLink></header>
+        <BusinessResultMap v-if="mapUnit" :key="mapUnit.id" :unit="mapUnit" />
+        <div v-else class="map-state">{{ loading ? '正在读取管理单元…' : '暂无可展示的已启用管理单元' }}</div>
+      </section>
+      <section>
+        <header class="inline-heading"><h2>最近任务</h2><RouterLink to="/tasks">全部任务 ›</RouterLink></header>
+        <p v-if="error" role="alert" class="screen-notice">{{ error }} <button class="save-local" @click="load">重试</button></p>
+        <p v-else-if="loading || !tasks.length" class="screen-notice">{{ loading ? '正在读取任务…' : '暂无已提交的分析任务。' }}</p>
+        <div v-for="task in tasks.slice(0, 5)" v-else :key="task.operation_id" class="recent-task" :class="{ selected: selected?.operation_id === task.operation_id }">
+          <button type="button" :aria-expanded="selected?.operation_id === task.operation_id" @click="selected = selected?.operation_id === task.operation_id ? null : task">
+            <span><strong>{{ task.task_name || task.scene_id || task.operation_id }}</strong><small>{{ dateTime(task.submitted_at) }}</small></span>
+            <span class="status-pill" :data-status="task.status">{{ operationLabels[task.status] }}</span>
+          </button>
+          <div v-if="selected?.operation_id === task.operation_id" class="recent-detail">
+            <p>生育阶段：{{ stageLabel(task.growth_stage) }}</p>
+            <RouterLink class="save-local" :to="{ path: '/tasks', query: { operation: task.operation_id } }">查看进度</RouterLink>
+            <RouterLink v-if="task.business_result_task_id" class="save-draft" :to="{ path: '/results', query: { task: task.business_result_task_id } }">查看成果</RouterLink>
+          </div>
         </div>
-      </article>
+      </section>
     </div>
-
-    <section class="next-step-panel">
-      <div>
-        <span class="section-tag">下一条真实链路</span>
-        <h3>管理单元地图与参考需水试算</h3>
-      </div>
-      <ol>
-        <li><span>01</span>选择明确版本的管理单元</li>
-        <li><span>02</span>读取遥感面积与阶段定额</li>
-        <li><span>03</span>输出可追溯的参考需水结果</li>
-      </ol>
-    </section>
   </section>
 </template>

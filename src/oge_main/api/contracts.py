@@ -68,14 +68,21 @@ class TaskDraftGeometry(ApiModel):
 
 
 class TaskDraftAreaSelection(ApiModel):
-    method: Literal["reference_area", "rectangle", "polygon"]
+    method: Literal["reference_area", "management_unit", "rectangle", "polygon"]
     source_area_id: str | None = None
+    management_unit_id: str | None = Field(default=None, min_length=1, max_length=100)
+    management_unit_revision: int | None = Field(default=None, ge=1)
     geometry: TaskDraftGeometry
 
     @model_validator(mode="after")
     def validate_source(self) -> Self:
         if (self.method == "reference_area") != (self.source_area_id is not None):
             raise ValueError("source_area_id is required only for reference_area selections")
+        selecting_unit = self.method == "management_unit"
+        if selecting_unit != (self.management_unit_id is not None) or selecting_unit != (
+            self.management_unit_revision is not None
+        ):
+            raise ValueError("management_unit selections require a unit ID and revision")
         return self
 
 
@@ -248,6 +255,8 @@ class ModelPipelineUnitInput(ApiModel):
 
 
 class ModelPipelineCreate(ApiModel):
+    task_name: str | None = Field(default=None, max_length=80)
+    quota_version: str | None = Field(default=None, max_length=100)
     scene_id: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
     result_id: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._:-]*$")
     source_image_path: str = Field(min_length=1)
@@ -287,6 +296,17 @@ class ModelPipelineOperationResponse(ApiModel):
     business_result_task_id: str | None = None
     error_code: str | None = None
     error_message: str | None = None
+    task_name: str | None = None
+    scene_id: str | None = None
+    observation_start: date | None = None
+    observation_end: date | None = None
+    growth_stage: str | None = None
+    unit_ids: list[str] = Field(default_factory=list)
+    quota_version: str | None = None
+
+
+class ModelPipelineOperationCollection(ApiModel):
+    items: list[ModelPipelineOperationResponse]
 
 
 class GrowthStageRecommendation(ApiModel):

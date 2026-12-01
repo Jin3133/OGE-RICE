@@ -1,71 +1,163 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 
 import BusinessResultMap from '@/components/BusinessResultMap.vue'
-import { api } from '@/services/api'
+import ResultFeedback from '@/components/ResultFeedback.vue'
+import { ApiRequestError, api } from '@/services/api'
+import { stageLabel } from '@/services/taskLabels'
 import type { BusinessResultResponse, ManagementUnitFeature } from '@/types/api'
 
-const result = ref<BusinessResultResponse | null>(null)
-const unit = ref<ManagementUnitFeature | null>(null)
+const route = useRoute()
+const results = ref<BusinessResultResponse[]>([])
+const units = ref<ManagementUnitFeature[]>([])
+const selectedTask = ref('')
+const selectedId = ref<string | null>(null)
 const loading = ref(true)
 const error = ref('')
+const boundaryError = ref('')
+const satellite = ref(true)
+const boundaries = ref(true)
+const feedbackOpen = ref(false)
+const versionsOpen = ref(false)
+const versions = ref<BusinessResultResponse[]>([])
+const versionMessage = ref('')
+const compareVersion = ref<number | null>(null)
+let versionRequest = 0
 
-const firstUnit = computed(() => result.value?.units[0] ?? null)
-const isModelCandidate = computed(() => firstUnit.value?.area_source === 'model_candidate_mask')
-const areaLabel = computed(() => isModelCandidate.value ? '模型候选面积' : '人工标注面积')
-const areaSourceLabel = computed(() => isModelCandidate.value ? '模型候选掩膜' : '已有人工标注')
-const modelEvidence = computed(() => firstUnit.value?.remote_sensing_evidence ?? {})
-const stageLabel = computed(() => ({
-  reviving: '返青期',
-  tillering: '分蘖期',
-  jointing_booting: '拔节孕穗期',
-  heading_flowering: '抽穗开花期',
-  filling_maturity: '灌浆成熟期',
-}[result.value?.growth_stage ?? ''] ?? result.value?.growth_stage ?? '—'))
+const result = computed(() => results.value.find((item) => item.task_id === selectedTask.value))
+const resultUnits = computed(() => units.value.filter((unit) => result.value?.units.some((item) => item.unit_id === unit.properties.unit_id)))
+const selected = computed(() => result.value?.units.find((item) => item.unit_id === selectedId.value))
+const selectedUnit = computed(() => resultUnits.value.find((unit) => unit.properties.unit_id === selectedId.value))
+const parent = computed(() => units.value.find((unit) => unit.properties.unit_id === selectedUnit.value?.properties.parent_unit_id))
+const quotas = computed(() => [...new Set(result.value?.units.map((unit) => unit.irrigation_quota_m3_per_mu))])
+const comparison = computed(() => versions.value.find((item) => item.result_version === compareVersion.value))
+const numberLabel = (value?: number | null, unit = '') => value == null ? '—' : value.toLocaleString('zh-CN', { maximumFractionDigits: 2 }) + unit
+const areaTitle = computed(() => result.value?.model_target === 'rice_field_candidate' ? '水稻候选区' : '耕地候选区')
+const attentionLabel = (value: string) => ({ high: '高', medium: '中', low: '低', pending: '待评估' })[value] ?? value
 
-onMounted(async () => {
-  try {
-    const [results, units] = await Promise.all([api.businessResults(), api.managementUnits()])
-    result.value = results.items[0] ?? null
-    const unitId = result.value?.units[0]?.unit_id
-    unit.value = units.features.find((item) => item.properties.unit_id === unitId) ?? null
-  } catch (reason) {
-    error.value = reason instanceof Error ? reason.message : '成果数据读取失败'
-  } finally {
-    loading.value = false
+function selectTask() {
+  const requested = typeof route.query.task === 'string' ? route.query.task : ''
+  selectedTask.value = results.value.some((item) => item.task_id === requested) ? requested : results.value[0]?.task_id ?? ''
+}
+
+async function load() {
+  loading.value = true
+  error.value = ''
+  boundaryError.value = ''
+  const [catalog, areas] = await Promise.allSettled([api.businessResults(), api.managementUnits()])
+  if (catalog.status === 'fulfilled') {
+    results.value = catalog.value.items
+    selectTask()
+  } else {
+    error.value = '成果数据读取失败。'
   }
+  if (areas.status === 'fulfilled') units.value = areas.value.features
+  else boundaryError.value = '管理单元边界读取失败。'
+  loading.value = false
+}
+
+async function openVersions() {
+  if (!result.value) return
+  const request = ++versionRequest
+  versionsOpen.value = true
+  versionMessage.value = '正在读取成果版本…'
+  try {
+    const response = await api.businessResultVersions(result.value.task_id)
+    if (request !== versionRequest) return
+    versions.value = response.items
+    compareVersion.value = versions.value.find((item) => item.result_version !== result.value?.result_version)?.result_version ?? null
+    versionMessage.value = compareVersion.value === null ? '当前成果暂无可对比的历史版本。' : ''
+  } catch (reason) {
+    if (request !== versionRequest) return
+    versionMessage.value = reason instanceof ApiRequestError && [404, 405].includes(reason.status)
+      ? '当前服务暂未提供该成果的版本记录。'
+      : '成果版本读取失败，请重试。'
+  }
+}
+
+watch(selectedTask, () => {
+  selectedId.value = null
+  feedbackOpen.value = false
+  versionsOpen.value = false
+  versions.value = []
+  compareVersion.value = null
+  versionRequest++
 })
+watch(() => route.query.task, selectTask)
+onMounted(load)
 </script>
 
 <template>
-  <section class="result-page">
-    <div class="map-intro">
-      <div><span class="section-tag">VERSIONED BUSINESS RESULT</span><h2>成果研判</h2><p>展示已经完成的面积统计与分阶段参考灌溉需水结果，并保留管理单元、参数和质量说明。</p></div>
-      <span v-if="result" class="reference-badge">第 {{ result.result_version }} 版 · {{ result.status === 'completed' ? '计算完成' : '阶段参数待确认' }}</span>
-    </div>
-    <div v-if="loading" class="map-state">正在读取业务成果…</div>
-    <div v-else-if="error" class="map-state is-error">{{ error }}</div>
-    <div v-else-if="!result" class="map-state">尚无已完成的业务成果。</div>
-    <template v-else>
-      <div class="result-metrics">
-        <article><span>{{ areaLabel }}</span><strong>{{ result.total_candidate_area_mu.toLocaleString() }}</strong><small>亩 · {{ isModelCandidate ? '待复核' : '参考成果' }}</small></article>
-        <article><span>当前生育阶段</span><strong>{{ stageLabel }}</strong><small>区域作物历建议，待确认</small></article>
-        <article><span>阶段灌溉定额</span><strong>{{ firstUnit?.irrigation_quota_m3_per_mu?.toLocaleString() ?? '待确认' }}</strong><small>{{ firstUnit?.irrigation_quota_m3_per_mu ? 'm³/亩' : '尚无正式来源' }}</small></article>
-        <article class="is-primary"><span>阶段参考需水量</span><strong>{{ result.total_reference_irrigation_demand_m3?.toLocaleString() ?? '暂不计算' }}</strong><small>{{ result.total_reference_irrigation_demand_m3 !== null ? 'm³' : '避免使用演示参数' }}</small></article>
+  <section class="screen result-screen">
+    <header class="screen-heading">
+      <div><h1>成果研判</h1><p v-if="result">{{ result.business_scope }} · 第 {{ result.result_version }} 版</p></div>
+      <div v-if="result" class="task-entry-actions">
+        <label v-if="results.length > 1" class="result-switch"><span>成果</span><select v-model="selectedTask"><option v-for="item in results" :key="item.task_id" :value="item.task_id">{{ item.business_scope }}</option></select></label>
+        <button class="save-local" type="button" @click="openVersions">版本对比</button>
       </div>
-      <div class="result-layout">
-        <BusinessResultMap v-if="unit" :unit="unit" />
-        <div v-else class="map-state">结果关联的管理单元尚未找到。</div>
-        <aside class="result-detail">
-          <span class="detail-kicker">计算对象</span><h3>{{ firstUnit?.unit_name }}</h3>
-          <dl><div><dt>任务编号</dt><dd>{{ result.task_id }}</dd></div><div><dt>面积来源</dt><dd>{{ areaSourceLabel }}</dd></div><div><dt>计算公式</dt><dd>W = A × M</dd></div><div><dt>质量状态</dt><dd>{{ isModelCandidate ? '模型候选待复核' : (result.status === 'completed' ? '计算完成' : '阶段参数待确认') }}</dd></div><div v-if="isModelCandidate"><dt>模型阈值</dt><dd>{{ modelEvidence.threshold ?? '—' }}</dd></div><div v-if="isModelCandidate"><dt>成果版本</dt><dd>{{ modelEvidence.area_statistic_revision ?? result.result_version }}</dd></div></dl>
-          <div v-if="result.parameter_basis?.seasonal_quota_source && result.parameter_basis.seasonal_quota_m3_per_mu && result.parameter_basis.seasonal_reference_demand_m3" class="quality-note official-basis"><strong>官方全季基准（不代替阶段定额）</strong><p>{{ result.parameter_basis.seasonal_quota_source }}：P=50%通用值 {{ result.parameter_basis.seasonal_quota_m3_per_mu }} m³/亩，对应当前候选面积的全季参考量 {{ result.parameter_basis.seasonal_reference_demand_m3.toLocaleString() }} m³。</p></div>
-          <div v-else-if="result.parameter_basis" class="quality-note official-basis"><strong>参数状态</strong><p>{{ result.parameter_basis.statement }}</p></div>
-          <div class="quality-note"><strong>质量说明</strong><p>{{ firstUnit?.quality_statement }}</p></div>
-          <div class="result-links"><RouterLink to="/resources">查看空间数据</RouterLink><RouterLink to="/tasks">返回分析任务</RouterLink></div>
+    </header>
+    <div v-if="loading" class="screen-notice" role="status">正在读取成果…</div>
+    <div v-else-if="error" class="screen-notice" role="alert">{{ error }} <button class="save-local" type="button" @click="load">重试</button></div>
+    <template v-else>
+      <div v-if="result" class="result-overview-strip">
+        <div><span>{{ areaTitle }}</span><strong>{{ numberLabel(result.total_candidate_area_mu, ' 亩') }}</strong></div>
+        <div><span>阶段定额</span><strong>{{ quotas.length === 1 ? numberLabel(quotas[0], ' m³/亩') : '各区域定额不同' }}</strong></div>
+        <div><span>参考需水</span><strong>{{ numberLabel(result.total_reference_irrigation_demand_m3, ' m³') }}</strong></div>
+        <span class="status-pill">演示性情景测算</span>
+      </div>
+      <p v-if="boundaryError" class="screen-notice" role="alert">{{ boundaryError }}</p>
+      <p v-if="!result" class="screen-notice">暂无已完成的分析成果。<RouterLink class="text-action" to="/tasks">查看分析任务</RouterLink></p>
+      <div class="result-map-workspace">
+        <BusinessResultMap :units="resultUnits" :selected-id="selectedId" :satellite="satellite" :boundaries="boundaries" @select="selectedId = $event" />
+        <div class="result-map-controls" aria-label="图层控制">
+          <label><input v-model="satellite" type="checkbox" />卫星影像</label>
+          <label><input v-model="boundaries" type="checkbox" />管理单元边界</label>
+        </div>
+        <aside v-if="result && selected" class="floating-result" aria-label="区域详情">
+          <header><h2>区域详情</h2><button type="button" aria-label="关闭区域详情" @click="selectedId = null">×</button></header>
+          <div class="floating-result-body">
+            <h3>{{ selected.unit_name }}</h3>
+            <dl class="review-list">
+              <div><dt>区域编号</dt><dd>{{ selected.unit_id }}</dd></div>
+              <div v-if="parent"><dt>上级单元</dt><dd>{{ parent.properties.name }}</dd></div>
+              <div><dt>生育阶段</dt><dd>{{ stageLabel(selected.growth_stage) }}</dd></div>
+              <div><dt>{{ areaTitle }}</dt><dd>{{ numberLabel(selected.candidate_area_mu, ' 亩') }}</dd></div>
+              <div><dt>阶段定额</dt><dd>{{ numberLabel(selected.irrigation_quota_m3_per_mu, ' m³/亩') }}</dd></div>
+              <div><dt>参考需水</dt><dd>{{ numberLabel(selected.reference_irrigation_demand_m3, ' m³') }}</dd></div>
+              <div><dt>面积统计版本</dt><dd>{{ selected.remote_sensing_evidence.area_statistic_revision ?? '—' }}</dd></div>
+              <div v-if="selected.remote_sensing_evidence.checkpoint_sha256"><dt>模型校验值</dt><dd><code>{{ selected.remote_sensing_evidence.checkpoint_sha256 }}</code></dd></div>
+            </dl>
+            <div class="scope-strip formula">W = A × M</div>
+            <p>{{ selected.quality_statement }}</p>
+            <p v-if="result.parameter_basis?.statement">{{ result.parameter_basis.statement }}</p>
+            <button type="button" class="save-draft" @click="feedbackOpen = true">填写反馈</button>
+          </div>
+        </aside>
+        <aside v-else-if="result" class="floating-result result-units" aria-label="区域列表">
+          <header><h2>区域列表</h2></header>
+          <div class="floating-result-body">
+            <p v-if="!result.units.length">该成果尚无区域统计。</p>
+            <button v-for="unit in result.units" :key="unit.unit_id" type="button" class="result-unit-row" @click="selectedId = unit.unit_id">
+              <span><strong>{{ unit.unit_name }}</strong><small>需水占比 {{ unit.demand_share == null ? '—' : numberLabel(unit.demand_share * 100, '%') }}</small></span>
+              <span class="status-pill">{{ attentionLabel(unit.attention_level) }}</span>
+            </button>
+          </div>
         </aside>
       </div>
+      <section v-if="result && versionsOpen" class="result-version-section">
+        <header class="inline-heading"><h2>成果版本对比</h2><button type="button" class="save-local" @click="versionsOpen = false">关闭</button></header>
+        <p v-if="versionMessage" class="screen-notice" role="status">{{ versionMessage }}</p>
+        <template v-if="comparison">
+          <label class="result-switch"><span>对比版本</span><select v-model="compareVersion"><option v-for="item in versions.filter((version) => version.result_version !== result?.result_version)" :key="item.result_version" :value="item.result_version">第 {{ item.result_version }} 版</option></select></label>
+          <div class="table-scroll"><table class="line-table"><thead><tr><th>指标</th><th>第 {{ comparison.result_version }} 版</th><th>第 {{ result.result_version }} 版</th></tr></thead><tbody>
+            <tr><th>生育阶段</th><td>{{ stageLabel(comparison.growth_stage) }}</td><td>{{ stageLabel(result.growth_stage) }}</td></tr>
+            <tr><th>候选面积</th><td>{{ numberLabel(comparison.total_candidate_area_mu, ' 亩') }}</td><td>{{ numberLabel(result.total_candidate_area_mu, ' 亩') }}</td></tr>
+            <tr><th>参考需水</th><td>{{ numberLabel(comparison.total_reference_irrigation_demand_m3, ' m³') }}</td><td>{{ numberLabel(result.total_reference_irrigation_demand_m3, ' m³') }}</td></tr>
+          </tbody></table></div>
+        </template>
+      </section>
+      <ResultFeedback v-if="feedbackOpen && selected" :key="selected.unit_id" :unit="selected" @close="feedbackOpen = false" />
     </template>
   </section>
 </template>

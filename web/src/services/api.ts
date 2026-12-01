@@ -68,6 +68,8 @@ export const api = {
   taskDrafts: () => request<AnalysisTaskDraftCollection>('/api/v1/analysis-task-drafts'),
   managementUnits: () => request<ManagementUnitFeatureCollection>('/api/v1/management-units'),
   businessResults: () => request<BusinessResultCollection>('/api/v1/business-results'),
+  businessResultVersions: (taskId: string) => request<BusinessResultCollection>(`/api/v1/business-results/${encodeURIComponent(taskId)}/versions`),
+  modelPipelineOperations: () => request<{ items: ModelPipelineOperationResponse[] }>('/api/v1/model-pipeline-operations'),
   createModelPipelineOperation: (payload: ModelPipelineCreate, idempotencyKey: string) =>
     request<ModelPipelineOperationResponse>('/api/v1/model-pipeline-operations', {
       method: 'POST',
