@@ -35,6 +35,16 @@ class ResourceHeadRow(Base):
     __table_args__ = (CheckConstraint("current_revision >= 1", name="current_revision_positive"),)
 
 
+class OgeAssessmentVersionRow(Base):
+    __tablename__ = "oge_assessment_versions"
+
+    assessment_id: Mapped[str] = mapped_column(String(100), primary_key=True)
+    revision: Mapped[int] = mapped_column(Integer, primary_key=True)
+    snapshot: Mapped[dict] = mapped_column(JSONB, nullable=False)
+
+    __table_args__ = (CheckConstraint("revision >= 1", name="revision_positive"),)
+
+
 class OperationRow(Base):
     __tablename__ = "operations"
 
@@ -232,6 +242,8 @@ class AnalysisTaskDraftVersionRow(Base):
     analysis_end: Mapped[date] = mapped_column(nullable=False)
     quota_value_m3_per_mu: Mapped[float] = mapped_column(Float, nullable=False)
     quota_source: Mapped[str] = mapped_column(Text, nullable=False)
+    quota_scope: Mapped[str] = mapped_column(String(20), nullable=False, server_default="stage")
+    quota_record_id: Mapped[str | None] = mapped_column(String(200))
     area_method: Mapped[str] = mapped_column(String(30), nullable=False)
     source_area_id: Mapped[str | None] = mapped_column(String(100))
     geom: Mapped[object] = mapped_column(
@@ -257,11 +269,12 @@ class AnalysisTaskDraftVersionRow(Base):
         CheckConstraint("crop_code = 'rice'", name="crop_code_supported"),
         CheckConstraint("analysis_year BETWEEN 2020 AND 2100", name="analysis_year_valid"),
         CheckConstraint(
-            "season IN ('single_season_rice', 'early_rice', 'late_rice')",
+            "season IN ('single_season_rice', 'early_rice', 'middle_rice', 'late_rice')",
             name="season_allowed",
         ),
         CheckConstraint("analysis_start <= analysis_end", name="analysis_period_ordered"),
         CheckConstraint("quota_value_m3_per_mu > 0", name="quota_positive"),
+        CheckConstraint("quota_scope IN ('seasonal','stage')", name="quota_scope_allowed"),
         CheckConstraint(
             "area_method IN ('reference_area', 'rectangle', 'polygon')",
             name="area_method_allowed",

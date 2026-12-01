@@ -1,0 +1,1467 @@
+{
+  "nodes": [
+    {
+      "id": "augustCoverageID",
+      "type": "PARAMETER",
+      "position": {
+        "x": 70,
+        "y": 90
+      },
+      "data": {
+        "nodeType": "PARAMETER",
+        "label": "augustCoverageID",
+        "parameterConfig": {
+          "name": "augustCoverageID",
+          "type": "String",
+          "defaultValue": "T50RKU_20250816T025529",
+          "isExternal": true
+        }
+      }
+    },
+    {
+      "id": "octoberCoverageID",
+      "type": "PARAMETER",
+      "position": {
+        "x": 70,
+        "y": 730
+      },
+      "data": {
+        "nodeType": "PARAMETER",
+        "label": "octoberCoverageID",
+        "parameterConfig": {
+          "name": "octoberCoverageID",
+          "type": "String",
+          "defaultValue": "T50RKU_20251005T025529",
+          "isExternal": true
+        }
+      }
+    },
+    {
+      "id": "jiangxia_aoi",
+      "type": "MODEL",
+      "position": {
+        "x": 70,
+        "y": 410
+      },
+      "data": {
+        "nodeType": "MODEL",
+        "label": "江夏 1 km 统计边界（UTM 50N）",
+        "modelConfig": {
+          "modelId": 1689,
+          "name": "Geometry.MultiPolygon",
+          "alias": "构建多面几何体",
+          "aliasEn": "Create MultiPolygon",
+          "args": [
+            {
+              "name": "coordinates",
+              "type": "List[Any]",
+              "alias": "坐标",
+              "aliasEn": "coordinates",
+              "optional": "true"
+            },
+            {
+              "name": "crs",
+              "type": "String",
+              "alias": "坐标系",
+              "aliasEn": "crs",
+              "default": "EPSG:4326",
+              "optional": "true"
+            },
+            {
+              "name": "geodesic",
+              "type": "Boolean",
+              "alias": "大地测量",
+              "aliasEn": "geodesic",
+              "default": "true",
+              "optional": "true"
+            }
+          ],
+          "output": {
+            "name": "output",
+            "type": "Geometry",
+            "alias": "几何对象",
+            "format": "geojson",
+            "aliasEn": "output"
+          },
+          "paramsValue": {
+            "coordinates": [
+              [
+                [
+                  [
+                    230000.0,
+                    3345000.0
+                  ],
+                  [
+                    231000.0,
+                    3345000.0
+                  ],
+                  [
+                    231000.0,
+                    3346000.0
+                  ],
+                  [
+                    230000.0,
+                    3346000.0
+                  ],
+                  [
+                    230000.0,
+                    3345000.0
+                  ]
+                ]
+              ]
+            ],
+            "crs": "EPSG:32650",
+            "geodesic": false
+          }
+        }
+      }
+    },
+    {
+      "id": "august_scene",
+      "type": "MODEL",
+      "position": {
+        "x": 425,
+        "y": 90
+      },
+      "data": {
+        "nodeType": "MODEL",
+        "label": "8 月 Sentinel-2 地表反射率",
+        "modelConfig": {
+          "modelId": 213,
+          "name": "Service.getCoverage",
+          "alias": "获取单景栅格数据",
+          "aliasEn": "Get Coverage",
+          "args": [
+            {
+              "name": "productID",
+              "type": "String",
+              "alias": "栅格所属的产品分类标识",
+              "aliasEn": "productID",
+              "optional": "true"
+            },
+            {
+              "name": "coverageID",
+              "type": "String",
+              "alias": "栅格数据集的唯一标识",
+              "aliasEn": "coverageID",
+              "optional": "true"
+            }
+          ],
+          "output": {
+            "name": "output",
+            "type": "Coverage",
+            "alias": "拉取到的目标栅格数据集",
+            "aliasEn": "output"
+          },
+          "paramsValue": {
+            "productID": "S2_MSIL2A"
+          }
+        }
+      }
+    },
+    {
+      "id": "august_clip",
+      "type": "MODEL",
+      "position": {
+        "x": 780,
+        "y": 90
+      },
+      "data": {
+        "nodeType": "MODEL",
+        "label": "8 月 裁剪",
+        "modelConfig": {
+          "modelId": 329,
+          "name": "Coverage.clip",
+          "alias": "裁剪",
+          "aliasEn": "Clip Raster",
+          "args": [
+            {
+              "name": "coverage",
+              "type": "Coverage",
+              "alias": "栅格数据",
+              "aliasEn": "coverage"
+            },
+            {
+              "name": "geom",
+              "type": "Geometry",
+              "alias": "剪裁几何",
+              "aliasEn": "geom"
+            }
+          ],
+          "output": {
+            "name": "output",
+            "type": "Coverage",
+            "alias": "栅格数据",
+            "aliasEn": "output"
+          },
+          "paramsValue": {}
+        }
+      }
+    },
+    {
+      "id": "august_float",
+      "type": "MODEL",
+      "position": {
+        "x": 1135,
+        "y": 90
+      },
+      "data": {
+        "nodeType": "MODEL",
+        "label": "8 月 浮点转换",
+        "modelConfig": {
+          "modelId": 364,
+          "name": "Coverage.toFloat",
+          "alias": "将单景栅格像元类型转换为单精度浮点型",
+          "aliasEn": "Convert To Float",
+          "args": [
+            {
+              "name": "coverage",
+              "type": "Coverage",
+              "alias": "栅格数据",
+              "aliasEn": "coverage"
+            }
+          ],
+          "output": {
+            "name": "output",
+            "type": "Coverage",
+            "alias": "栅格数据",
+            "aliasEn": "output"
+          },
+          "paramsValue": {}
+        }
+      }
+    },
+    {
+      "id": "august_ndvi",
+      "type": "MODEL",
+      "position": {
+        "x": 1490,
+        "y": 90
+      },
+      "data": {
+        "nodeType": "MODEL",
+        "label": "8 月 NDVI",
+        "modelConfig": {
+          "modelId": 219,
+          "name": "Coverage.normalizedDifference",
+          "alias": "通用归一化差值计算",
+          "aliasEn": "Normalized Difference",
+          "args": [
+            {
+              "name": "coverage",
+              "type": "Coverage",
+              "alias": "栅格数据",
+              "aliasEn": "coverage",
+              "optional": "true"
+            },
+            {
+              "name": "bandNames",
+              "type": "List[String]",
+              "alias": "计算波段名称数组",
+              "aliasEn": "bandNames",
+              "default": "None",
+              "optional": "true"
+            }
+          ],
+          "output": {
+            "name": "output",
+            "type": "Coverage",
+            "alias": "栅格数据",
+            "format": "TIF",
+            "aliasEn": "output"
+          },
+          "paramsValue": {
+            "bandNames": [
+              "B08",
+              "B04"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "october_scene",
+      "type": "MODEL",
+      "position": {
+        "x": 425,
+        "y": 730
+      },
+      "data": {
+        "nodeType": "MODEL",
+        "label": "10 月 Sentinel-2 地表反射率",
+        "modelConfig": {
+          "modelId": 213,
+          "name": "Service.getCoverage",
+          "alias": "获取单景栅格数据",
+          "aliasEn": "Get Coverage",
+          "args": [
+            {
+              "name": "productID",
+              "type": "String",
+              "alias": "栅格所属的产品分类标识",
+              "aliasEn": "productID",
+              "optional": "true"
+            },
+            {
+              "name": "coverageID",
+              "type": "String",
+              "alias": "栅格数据集的唯一标识",
+              "aliasEn": "coverageID",
+              "optional": "true"
+            }
+          ],
+          "output": {
+            "name": "output",
+            "type": "Coverage",
+            "alias": "拉取到的目标栅格数据集",
+            "aliasEn": "output"
+          },
+          "paramsValue": {
+            "productID": "S2_MSIL2A"
+          }
+        }
+      }
+    },
+    {
+      "id": "october_clip",
+      "type": "MODEL",
+      "position": {
+        "x": 780,
+        "y": 730
+      },
+      "data": {
+        "nodeType": "MODEL",
+        "label": "10 月 裁剪",
+        "modelConfig": {
+          "modelId": 329,
+          "name": "Coverage.clip",
+          "alias": "裁剪",
+          "aliasEn": "Clip Raster",
+          "args": [
+            {
+              "name": "coverage",
+              "type": "Coverage",
+              "alias": "栅格数据",
+              "aliasEn": "coverage"
+            },
+            {
+              "name": "geom",
+              "type": "Geometry",
+              "alias": "剪裁几何",
+              "aliasEn": "geom"
+            }
+          ],
+          "output": {
+            "name": "output",
+            "type": "Coverage",
+            "alias": "栅格数据",
+            "aliasEn": "output"
+          },
+          "paramsValue": {}
+        }
+      }
+    },
+    {
+      "id": "october_float",
+      "type": "MODEL",
+      "position": {
+        "x": 1135,
+        "y": 730
+      },
+      "data": {
+        "nodeType": "MODEL",
+        "label": "10 月 浮点转换",
+        "modelConfig": {
+          "modelId": 364,
+          "name": "Coverage.toFloat",
+          "alias": "将单景栅格像元类型转换为单精度浮点型",
+          "aliasEn": "Convert To Float",
+          "args": [
+            {
+              "name": "coverage",
+              "type": "Coverage",
+              "alias": "栅格数据",
+              "aliasEn": "coverage"
+            }
+          ],
+          "output": {
+            "name": "output",
+            "type": "Coverage",
+            "alias": "栅格数据",
+            "aliasEn": "output"
+          },
+          "paramsValue": {}
+        }
+      }
+    },
+    {
+      "id": "october_ndvi",
+      "type": "MODEL",
+      "position": {
+        "x": 1490,
+        "y": 730
+      },
+      "data": {
+        "nodeType": "MODEL",
+        "label": "10 月 NDVI",
+        "modelConfig": {
+          "modelId": 219,
+          "name": "Coverage.normalizedDifference",
+          "alias": "通用归一化差值计算",
+          "aliasEn": "Normalized Difference",
+          "args": [
+            {
+              "name": "coverage",
+              "type": "Coverage",
+              "alias": "栅格数据",
+              "aliasEn": "coverage",
+              "optional": "true"
+            },
+            {
+              "name": "bandNames",
+              "type": "List[String]",
+              "alias": "计算波段名称数组",
+              "aliasEn": "bandNames",
+              "default": "None",
+              "optional": "true"
+            }
+          ],
+          "output": {
+            "name": "output",
+            "type": "Coverage",
+            "alias": "栅格数据",
+            "format": "TIF",
+            "aliasEn": "output"
+          },
+          "paramsValue": {
+            "bandNames": [
+              "B08",
+              "B04"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "ndvi_delta",
+      "type": "MODEL",
+      "position": {
+        "x": 1845,
+        "y": 730
+      },
+      "data": {
+        "nodeType": "MODEL",
+        "label": "计算 NDVI 下降幅度",
+        "modelConfig": {
+          "modelId": 109,
+          "name": "Coverage.subtract",
+          "alias": "减法运算",
+          "aliasEn": "Subtract Rasters",
+          "args": [
+            {
+              "name": "coverage1",
+              "type": "Coverage",
+              "alias": "栅格数据(输入1)",
+              "aliasEn": "coverage1"
+            },
+            {
+              "name": "coverage2",
+              "type": "Coverage",
+              "alias": "栅格数据(输入2)",
+              "aliasEn": "coverage2"
+            }
+          ],
+          "output": {
+            "name": "output",
+            "type": "Coverage",
+            "alias": "栅格数据",
+            "aliasEn": "output"
+          },
+          "paramsValue": {}
+        }
+      }
+    },
+    {
+      "id": "zero_reference",
+      "type": "MODEL",
+      "position": {
+        "x": 1845,
+        "y": 90
+      },
+      "data": {
+        "nodeType": "MODEL",
+        "label": "同网格零值基准",
+        "modelConfig": {
+          "modelId": 348,
+          "name": "Coverage.multiplyNum",
+          "alias": "乘常数运算",
+          "aliasEn": "Multiply Constant",
+          "args": [
+            {
+              "name": "coverage",
+              "type": "Coverage",
+              "alias": "栅格数据",
+              "aliasEn": "coverage"
+            },
+            {
+              "name": "i",
+              "type": "Double",
+              "alias": "数值常量",
+              "aliasEn": "i"
+            }
+          ],
+          "output": {
+            "name": "output",
+            "type": "Coverage",
+            "alias": "栅格数据",
+            "aliasEn": "output"
+          },
+          "paramsValue": {
+            "i": 0.0
+          }
+        }
+      }
+    },
+    {
+      "id": "vegetation_threshold",
+      "type": "MODEL",
+      "position": {
+        "x": 2200,
+        "y": 90
+      },
+      "data": {
+        "nodeType": "MODEL",
+        "label": "8 月 NDVI 大于 0.25的阈值栅格",
+        "modelConfig": {
+          "modelId": 360,
+          "name": "Coverage.subtractNum",
+          "alias": "减常数运算",
+          "aliasEn": "Subtract Constant",
+          "args": [
+            {
+              "name": "coverage",
+              "type": "Coverage",
+              "alias": "栅格数据",
+              "aliasEn": "coverage"
+            },
+            {
+              "name": "i",
+              "type": "Double",
+              "alias": "数值常量",
+              "aliasEn": "i"
+            }
+          ],
+          "output": {
+            "name": "output",
+            "type": "Coverage",
+            "alias": "栅格数据",
+            "aliasEn": "output"
+          },
+          "paramsValue": {
+            "i": -0.25
+          }
+        }
+      }
+    },
+    {
+      "id": "vegetation",
+      "type": "MODEL",
+      "position": {
+        "x": 2555,
+        "y": 90
+      },
+      "data": {
+        "nodeType": "MODEL",
+        "label": "8 月 NDVI 大于 0.25",
+        "modelConfig": {
+          "modelId": 151,
+          "name": "Coverage.gt",
+          "alias": "大于比较",
+          "aliasEn": "Greater Than Comparison",
+          "args": [
+            {
+              "name": "coverage1",
+              "type": "Coverage",
+              "alias": "第一张输入栅格数据集",
+              "aliasEn": "coverage1"
+            },
+            {
+              "name": "coverage2",
+              "type": "Coverage",
+              "alias": "第二张输入栅格数据集",
+              "aliasEn": "coverage2"
+            }
+          ],
+          "output": {
+            "name": "output",
+            "type": "Coverage",
+            "alias": "逻辑判断后的二值栅格数据集",
+            "aliasEn": "output"
+          },
+          "paramsValue": {}
+        }
+      }
+    },
+    {
+      "id": "decline_threshold",
+      "type": "MODEL",
+      "position": {
+        "x": 2200,
+        "y": 730
+      },
+      "data": {
+        "nodeType": "MODEL",
+        "label": "NDVI 下降大于 0.10的阈值栅格",
+        "modelConfig": {
+          "modelId": 360,
+          "name": "Coverage.subtractNum",
+          "alias": "减常数运算",
+          "aliasEn": "Subtract Constant",
+          "args": [
+            {
+              "name": "coverage",
+              "type": "Coverage",
+              "alias": "栅格数据",
+              "aliasEn": "coverage"
+            },
+            {
+              "name": "i",
+              "type": "Double",
+              "alias": "数值常量",
+              "aliasEn": "i"
+            }
+          ],
+          "output": {
+            "name": "output",
+            "type": "Coverage",
+            "alias": "栅格数据",
+            "aliasEn": "output"
+          },
+          "paramsValue": {
+            "i": -0.1
+          }
+        }
+      }
+    },
+    {
+      "id": "decline",
+      "type": "MODEL",
+      "position": {
+        "x": 2555,
+        "y": 730
+      },
+      "data": {
+        "nodeType": "MODEL",
+        "label": "NDVI 下降大于 0.10",
+        "modelConfig": {
+          "modelId": 151,
+          "name": "Coverage.gt",
+          "alias": "大于比较",
+          "aliasEn": "Greater Than Comparison",
+          "args": [
+            {
+              "name": "coverage1",
+              "type": "Coverage",
+              "alias": "第一张输入栅格数据集",
+              "aliasEn": "coverage1"
+            },
+            {
+              "name": "coverage2",
+              "type": "Coverage",
+              "alias": "第二张输入栅格数据集",
+              "aliasEn": "coverage2"
+            }
+          ],
+          "output": {
+            "name": "output",
+            "type": "Coverage",
+            "alias": "逻辑判断后的二值栅格数据集",
+            "aliasEn": "output"
+          },
+          "paramsValue": {}
+        }
+      }
+    },
+    {
+      "id": "candidate_mask",
+      "type": "MODEL",
+      "position": {
+        "x": 2910,
+        "y": 410
+      },
+      "data": {
+        "nodeType": "MODEL",
+        "label": "双条件交集：候选像元掩膜",
+        "modelConfig": {
+          "modelId": 1433,
+          "name": "Coverage.multiply",
+          "alias": "乘法运算",
+          "aliasEn": "Multiply Rasters",
+          "args": [
+            {
+              "name": "coverage1",
+              "type": "Coverage",
+              "alias": "栅格数据(输入1)",
+              "aliasEn": "coverage1"
+            },
+            {
+              "name": "coverage2",
+              "type": "Coverage",
+              "alias": "coverage2"
+            }
+          ],
+          "output": {
+            "name": "output",
+            "type": "Coverage",
+            "alias": "栅格数据",
+            "aliasEn": "output"
+          },
+          "paramsValue": {}
+        }
+      }
+    },
+    {
+      "id": "pixel_area",
+      "type": "MODEL",
+      "position": {
+        "x": 3265,
+        "y": 730
+      },
+      "data": {
+        "nodeType": "MODEL",
+        "label": "候选像元按 100 平方米计",
+        "modelConfig": {
+          "modelId": 348,
+          "name": "Coverage.multiplyNum",
+          "alias": "乘常数运算",
+          "aliasEn": "Multiply Constant",
+          "args": [
+            {
+              "name": "coverage",
+              "type": "Coverage",
+              "alias": "栅格数据",
+              "aliasEn": "coverage"
+            },
+            {
+              "name": "i",
+              "type": "Double",
+              "alias": "数值常量",
+              "aliasEn": "i"
+            }
+          ],
+          "output": {
+            "name": "output",
+            "type": "Coverage",
+            "alias": "栅格数据",
+            "aliasEn": "output"
+          },
+          "paramsValue": {
+            "i": 100.0
+          }
+        }
+      }
+    },
+    {
+      "id": "pixel_count",
+      "type": "MODEL",
+      "position": {
+        "x": 3620,
+        "y": 90
+      },
+      "data": {
+        "nodeType": "MODEL",
+        "label": "求和：正类像元数",
+        "modelConfig": {
+          "modelId": 1563,
+          "name": "Coverage.reduceRegion",
+          "alias": "按区域栅格统计运算",
+          "aliasEn": "Reduce Region",
+          "args": [
+            {
+              "name": "coverage",
+              "type": "Coverage",
+              "alias": "栅格数据",
+              "aliasEn": "coverage",
+              "optional": "False"
+            },
+            {
+              "name": "reducer",
+              "type": "String",
+              "alias": "聚合统计函数名称:",
+              "aliasEn": "reducer",
+              "optional": "False"
+            },
+            {
+              "name": "bandIndex",
+              "type": "Integer",
+              "alias": "参与统计的波段索引",
+              "aliasEn": "bandIndex",
+              "default": "0",
+              "optional": "true"
+            },
+            {
+              "name": "geometry",
+              "type": "Geometry",
+              "alias": "geometry",
+              "optional": "true"
+            },
+            {
+              "name": "scale",
+              "type": "Float",
+              "alias": "scale",
+              "default": 1000
+            },
+            {
+              "name": "maxPixels",
+              "type": "Long",
+              "alias": "maxPixels",
+              "default": 100000000
+            },
+            {
+              "name": "crs",
+              "type": "String",
+              "alias": "crs",
+              "optional": "true"
+            }
+          ],
+          "output": {
+            "name": "output",
+            "type": "Double",
+            "alias": "聚合统计计算结果",
+            "aliasEn": "output"
+          },
+          "paramsValue": {
+            "reducer": "sum",
+            "bandIndex": 0,
+            "scale": 10.0,
+            "maxPixels": 100000,
+            "crs": "EPSG:32650"
+          }
+        }
+      }
+    },
+    {
+      "id": "area_sum",
+      "type": "MODEL",
+      "position": {
+        "x": 3620,
+        "y": 730
+      },
+      "data": {
+        "nodeType": "MODEL",
+        "label": "求和：候选面积（平方米）",
+        "modelConfig": {
+          "modelId": 1563,
+          "name": "Coverage.reduceRegion",
+          "alias": "按区域栅格统计运算",
+          "aliasEn": "Reduce Region",
+          "args": [
+            {
+              "name": "coverage",
+              "type": "Coverage",
+              "alias": "栅格数据",
+              "aliasEn": "coverage",
+              "optional": "False"
+            },
+            {
+              "name": "reducer",
+              "type": "String",
+              "alias": "聚合统计函数名称:",
+              "aliasEn": "reducer",
+              "optional": "False"
+            },
+            {
+              "name": "bandIndex",
+              "type": "Integer",
+              "alias": "参与统计的波段索引",
+              "aliasEn": "bandIndex",
+              "default": "0",
+              "optional": "true"
+            },
+            {
+              "name": "geometry",
+              "type": "Geometry",
+              "alias": "geometry",
+              "optional": "true"
+            },
+            {
+              "name": "scale",
+              "type": "Float",
+              "alias": "scale",
+              "default": 1000
+            },
+            {
+              "name": "maxPixels",
+              "type": "Long",
+              "alias": "maxPixels",
+              "default": 100000000
+            },
+            {
+              "name": "crs",
+              "type": "String",
+              "alias": "crs",
+              "optional": "true"
+            }
+          ],
+          "output": {
+            "name": "output",
+            "type": "Double",
+            "alias": "聚合统计计算结果",
+            "aliasEn": "output"
+          },
+          "paramsValue": {
+            "reducer": "sum",
+            "bandIndex": 0,
+            "scale": 10.0,
+            "maxPixels": 100000,
+            "crs": "EPSG:32650"
+          }
+        }
+      }
+    },
+    {
+      "id": "geojson_geometry",
+      "type": "MODEL",
+      "position": {
+        "x": 2910,
+        "y": 1050
+      },
+      "data": {
+        "nodeType": "MODEL",
+        "label": "边界转换至 WGS84（GeoJSON）",
+        "modelConfig": {
+          "modelId": 1819,
+          "name": "Geometry.reproject",
+          "alias": "几何体重投影",
+          "aliasEn": "Reproject Geometry",
+          "args": [
+            {
+              "name": "geometry",
+              "type": "Geometry",
+              "alias": "几何对象"
+            },
+            {
+              "name": "crs",
+              "type": "String",
+              "alias": "坐标系"
+            }
+          ],
+          "output": {
+            "name": "output",
+            "type": "Geometry",
+            "alias": "几何对象"
+          },
+          "paramsValue": {
+            "crs": "EPSG:4326"
+          }
+        }
+      }
+    },
+    {
+      "id": "result_feature",
+      "type": "MODEL",
+      "position": {
+        "x": 3265,
+        "y": 410
+      },
+      "data": {
+        "nodeType": "MODEL",
+        "label": "构造统计单元要素",
+        "modelConfig": {
+          "modelId": 665,
+          "name": "Feature.loadFromGeometry",
+          "alias": "根据几何构造要素",
+          "aliasEn": "Create feature using Geometry",
+          "args": [
+            {
+              "name": "geometry",
+              "type": "Geometry",
+              "alias": "几何对象",
+              "aliasEn": "geometry",
+              "optional": "true"
+            },
+            {
+              "name": "metadata",
+              "type": "String",
+              "alias": "要素属性",
+              "aliasEn": "metadata",
+              "optional": "true"
+            }
+          ],
+          "output": {
+            "name": "output",
+            "type": "Feature",
+            "alias": "矢量要素",
+            "format": "geojson",
+            "aliasEn": "output"
+          },
+          "paramsValue": {
+            "metadata": "{\"unit_id\":\"JX1K_R07C05_SW\"}"
+          }
+        }
+      }
+    },
+    {
+      "id": "result_collection",
+      "type": "MODEL",
+      "position": {
+        "x": 3620,
+        "y": 410
+      },
+      "data": {
+        "nodeType": "MODEL",
+        "label": "构造真实要素集合",
+        "modelConfig": {
+          "modelId": 1885,
+          "name": "FeatureCollection.createFromFeature",
+          "alias": "从矢量要素构建矢量要素类",
+          "aliasEn": "Create From Feature",
+          "args": [
+            {
+              "name": "feature",
+              "type": "Feature",
+              "alias": "feature",
+              "aliasEn": "feature",
+              "optional": "true"
+            }
+          ],
+          "output": {
+            "name": "FeatureCollection",
+            "type": "FeatureCollection",
+            "alias": "输出",
+            "format": "geojson",
+            "aliasEn": "output"
+          },
+          "paramsValue": {}
+        }
+      }
+    },
+    {
+      "id": "set_pixel_count",
+      "type": "MODEL",
+      "position": {
+        "x": 3975,
+        "y": 314.0
+      },
+      "data": {
+        "nodeType": "MODEL",
+        "label": "写入 positive_pixels",
+        "modelConfig": {
+          "modelId": 727,
+          "name": "FeatureCollection.propertySet",
+          "alias": "设置属性值",
+          "aliasEn": "Set Property Value",
+          "args": [
+            {
+              "name": "collection",
+              "type": "FeatureCollection",
+              "alias": "矢量要素集",
+              "aliasEn": "collection"
+            },
+            {
+              "name": "columnName",
+              "type": "String",
+              "alias": "字段名",
+              "aliasEn": "columnName"
+            },
+            {
+              "name": "newContent",
+              "type": "Any",
+              "alias": "字段值",
+              "aliasEn": "newContent"
+            }
+          ],
+          "output": {
+            "name": "output",
+            "type": "FeatureCollection",
+            "alias": "矢量要素集",
+            "aliasEn": "output"
+          },
+          "paramsValue": {
+            "columnName": "positive_pixels"
+          }
+        }
+      }
+    },
+    {
+      "id": "set_area_m2",
+      "type": "MODEL",
+      "position": {
+        "x": 4330,
+        "y": 570.0
+      },
+      "data": {
+        "nodeType": "MODEL",
+        "label": "写入 candidate_area_m2",
+        "modelConfig": {
+          "modelId": 727,
+          "name": "FeatureCollection.propertySet",
+          "alias": "设置属性值",
+          "aliasEn": "Set Property Value",
+          "args": [
+            {
+              "name": "collection",
+              "type": "FeatureCollection",
+              "alias": "矢量要素集",
+              "aliasEn": "collection"
+            },
+            {
+              "name": "columnName",
+              "type": "String",
+              "alias": "字段名",
+              "aliasEn": "columnName"
+            },
+            {
+              "name": "newContent",
+              "type": "Any",
+              "alias": "字段值",
+              "aliasEn": "newContent"
+            }
+          ],
+          "output": {
+            "name": "output",
+            "type": "FeatureCollection",
+            "alias": "矢量要素集",
+            "aliasEn": "output"
+          },
+          "paramsValue": {
+            "columnName": "candidate_area_m2"
+          }
+        }
+      }
+    },
+    {
+      "id": "stats_geojson",
+      "type": "OUTPUT",
+      "position": {
+        "x": 4685,
+        "y": 570.0
+      },
+      "data": {
+        "nodeType": "OUTPUT",
+        "label": "江夏候选像元数和面积（GeoJSON）",
+        "outputConfig": {
+          "resultType": "FeatureCollection",
+          "saveBatchResult": true,
+          "batchResultFormat": "geojson",
+          "mapDisplayType": "none",
+          "locateToLayer": false,
+          "locateToCoords": false
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge_augustCoverageID_august_scene_coverageID",
+      "source": "augustCoverageID",
+      "target": "august_scene",
+      "sourceHandle": "output-param",
+      "targetHandle": "param-coverageID",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_august_scene_august_clip_coverage",
+      "source": "august_scene",
+      "target": "august_clip",
+      "sourceHandle": "output-output",
+      "targetHandle": "data-coverage",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_jiangxia_aoi_august_clip_geom",
+      "source": "jiangxia_aoi",
+      "target": "august_clip",
+      "sourceHandle": "output-output",
+      "targetHandle": "param-geom",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_august_clip_august_float_coverage",
+      "source": "august_clip",
+      "target": "august_float",
+      "sourceHandle": "output-output",
+      "targetHandle": "data-coverage",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_august_float_august_ndvi_coverage",
+      "source": "august_float",
+      "target": "august_ndvi",
+      "sourceHandle": "output-output",
+      "targetHandle": "data-coverage",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_octoberCoverageID_october_scene_coverageID",
+      "source": "octoberCoverageID",
+      "target": "october_scene",
+      "sourceHandle": "output-param",
+      "targetHandle": "param-coverageID",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_october_scene_october_clip_coverage",
+      "source": "october_scene",
+      "target": "october_clip",
+      "sourceHandle": "output-output",
+      "targetHandle": "data-coverage",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_jiangxia_aoi_october_clip_geom",
+      "source": "jiangxia_aoi",
+      "target": "october_clip",
+      "sourceHandle": "output-output",
+      "targetHandle": "param-geom",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_october_clip_october_float_coverage",
+      "source": "october_clip",
+      "target": "october_float",
+      "sourceHandle": "output-output",
+      "targetHandle": "data-coverage",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_october_float_october_ndvi_coverage",
+      "source": "october_float",
+      "target": "october_ndvi",
+      "sourceHandle": "output-output",
+      "targetHandle": "data-coverage",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_august_ndvi_ndvi_delta_coverage1",
+      "source": "august_ndvi",
+      "target": "ndvi_delta",
+      "sourceHandle": "output-output",
+      "targetHandle": "data-coverage1",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_october_ndvi_ndvi_delta_coverage2",
+      "source": "october_ndvi",
+      "target": "ndvi_delta",
+      "sourceHandle": "output-output",
+      "targetHandle": "data-coverage2",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_august_ndvi_zero_reference_coverage",
+      "source": "august_ndvi",
+      "target": "zero_reference",
+      "sourceHandle": "output-output",
+      "targetHandle": "data-coverage",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_zero_reference_vegetation_threshold_coverage",
+      "source": "zero_reference",
+      "target": "vegetation_threshold",
+      "sourceHandle": "output-output",
+      "targetHandle": "data-coverage",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_august_ndvi_vegetation_coverage1",
+      "source": "august_ndvi",
+      "target": "vegetation",
+      "sourceHandle": "output-output",
+      "targetHandle": "data-coverage1",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_vegetation_threshold_vegetation_coverage2",
+      "source": "vegetation_threshold",
+      "target": "vegetation",
+      "sourceHandle": "output-output",
+      "targetHandle": "data-coverage2",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_zero_reference_decline_threshold_coverage",
+      "source": "zero_reference",
+      "target": "decline_threshold",
+      "sourceHandle": "output-output",
+      "targetHandle": "data-coverage",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_ndvi_delta_decline_coverage1",
+      "source": "ndvi_delta",
+      "target": "decline",
+      "sourceHandle": "output-output",
+      "targetHandle": "data-coverage1",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_decline_threshold_decline_coverage2",
+      "source": "decline_threshold",
+      "target": "decline",
+      "sourceHandle": "output-output",
+      "targetHandle": "data-coverage2",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_vegetation_candidate_mask_coverage1",
+      "source": "vegetation",
+      "target": "candidate_mask",
+      "sourceHandle": "output-output",
+      "targetHandle": "data-coverage1",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_decline_candidate_mask_coverage2",
+      "source": "decline",
+      "target": "candidate_mask",
+      "sourceHandle": "output-output",
+      "targetHandle": "data-coverage2",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_candidate_mask_pixel_area_coverage",
+      "source": "candidate_mask",
+      "target": "pixel_area",
+      "sourceHandle": "output-output",
+      "targetHandle": "data-coverage",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_candidate_mask_pixel_count_coverage",
+      "source": "candidate_mask",
+      "target": "pixel_count",
+      "sourceHandle": "output-output",
+      "targetHandle": "data-coverage",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_jiangxia_aoi_pixel_count_geometry",
+      "source": "jiangxia_aoi",
+      "target": "pixel_count",
+      "sourceHandle": "output-output",
+      "targetHandle": "param-geometry",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_pixel_area_area_sum_coverage",
+      "source": "pixel_area",
+      "target": "area_sum",
+      "sourceHandle": "output-output",
+      "targetHandle": "data-coverage",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_jiangxia_aoi_area_sum_geometry",
+      "source": "jiangxia_aoi",
+      "target": "area_sum",
+      "sourceHandle": "output-output",
+      "targetHandle": "param-geometry",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_jiangxia_aoi_geojson_geometry_geometry",
+      "source": "jiangxia_aoi",
+      "target": "geojson_geometry",
+      "sourceHandle": "output-output",
+      "targetHandle": "param-geometry",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_geojson_geometry_result_feature_geometry",
+      "source": "geojson_geometry",
+      "target": "result_feature",
+      "sourceHandle": "output-output",
+      "targetHandle": "param-geometry",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_result_feature_result_collection_feature",
+      "source": "result_feature",
+      "target": "result_collection",
+      "sourceHandle": "output-output",
+      "targetHandle": "data-feature",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_result_collection_set_pixel_count_collection",
+      "source": "result_collection",
+      "target": "set_pixel_count",
+      "sourceHandle": "output-FeatureCollection",
+      "targetHandle": "data-collection",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_pixel_count_set_pixel_count_newContent",
+      "source": "pixel_count",
+      "target": "set_pixel_count",
+      "sourceHandle": "output-output",
+      "targetHandle": "param-newContent",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_set_pixel_count_set_area_m2_collection",
+      "source": "set_pixel_count",
+      "target": "set_area_m2",
+      "sourceHandle": "output-output",
+      "targetHandle": "data-collection",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_area_sum_set_area_m2_newContent",
+      "source": "area_sum",
+      "target": "set_area_m2",
+      "sourceHandle": "output-output",
+      "targetHandle": "param-newContent",
+      "type": "smart",
+      "animated": false
+    },
+    {
+      "id": "edge_set_area_m2_stats_geojson_output",
+      "source": "set_area_m2",
+      "target": "stats_geojson",
+      "sourceHandle": "output-output",
+      "targetHandle": "input-data",
+      "type": "smart",
+      "animated": false
+    }
+  ],
+  "viewport": {
+    "x": 10,
+    "y": 20,
+    "zoom": 0.26
+  }
+}

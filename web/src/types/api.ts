@@ -26,6 +26,9 @@ export interface ReferenceAreaProperties {
   quality_statement: string
   source_title: string
   source_url: string | null
+  quota_zone_code?: string | null
+  quota_zone_name?: string | null
+  oge_unit_id?: string | null
   boundary_role: 'reference_only'
 }
 
@@ -44,18 +47,43 @@ export interface ReferenceAreaFeatureCollection {
   features: ReferenceAreaFeature[]
 }
 
+export type RiceSeason = 'single_season_rice' | 'early_rice' | 'middle_rice' | 'late_rice'
+export type QuotaScope = 'seasonal' | 'stage'
+
+export interface IrrigationQuotaRecord {
+  id: string
+  zone_code: string
+  zone_name: string
+  season: RiceSeason | 'unspecified'
+  scope: QuotaScope
+  stage_code: string | null
+  method: string
+  assurance_pct: number
+  value_m3_per_mu: number
+  source_locator: string
+  standard: { reference: string; source_url: string; province_code: string; effective_from: string; effective_to: string | null }
+}
+
+export interface IrrigationQuotaLookup {
+  catalog_version: string
+  records: IrrigationQuotaRecord[]
+  standards: Array<IrrigationQuotaRecord['standard'] & { status: 'verified_rows' | 'pending_extraction' }>
+}
+
 export interface AnalysisTaskDraftCreate {
   name: string
   result_mode: 'illustrative'
   crop_code: 'rice'
   analysis_year: number
-  season: 'single_season_rice' | 'early_rice' | 'late_rice'
+  season: RiceSeason
   growth_stage_code: string
   growth_stage_name: string
   analysis_start: string
   analysis_end: string
   quota_value_m3_per_mu: number
   quota_source: string
+  quota_scope?: QuotaScope
+  quota_record_id?: string | null
   area: {
     method: 'reference_area' | 'rectangle' | 'polygon'
     source_area_id: string | null
@@ -151,12 +179,14 @@ export interface BusinessResultResponse {
   total_candidate_area_mu: number
   total_reference_irrigation_demand_m3: number | null
   parameter_basis: {
+    calculation_scope?: 'full_season_scenario'
     region?: string
     irrigation_zone?: string
     seasonal_quota_m3_per_mu?: number
     seasonal_quota_assurance_probability?: string
     seasonal_quota_level?: string
     seasonal_quota_source?: string
+    seasonal_quota_source_url?: string
     seasonal_reference_demand_m3?: number
     stage_quota_status: string
     statement: string
@@ -311,4 +341,76 @@ export interface GeoreferencingFitResponse {
     geometry: PixelBoundaryGeometry
     properties: Record<string, unknown>
   } | null
+}
+export type OgeStageCode =
+  | 'reviving' | 'tillering' | 'jointing_booting' | 'heading_flowering' | 'filling_maturity'
+
+export interface OgeCropContext {
+  status: 'rice' | 'mixed' | 'no_rice'
+  evidence: string
+}
+
+export interface OgeAssessmentInputs {
+  rice_review: { area_m2: number; evidence: string } | null
+  crop_context: OgeCropContext | null
+  stage_review: { code: OgeStageCode; start_date: string; end_date: string; evidence: string } | null
+  quota_review: { value_m3_per_mu: number; stage_code: OgeStageCode; basis: 'net' | 'gross'; source: string } | null
+}
+
+export interface OgeAssessmentConfirmation extends OgeAssessmentInputs {
+  expected_revision: number
+  reviewed_by: string
+  reason: string
+}
+
+export interface OgeAssessment extends OgeAssessmentInputs {
+  assessment_id: 'jiangxia-v3'
+  revision: number
+  previous_revision: number | null
+  updated_at: string
+  reviewed_by: string | null
+  reason: string
+  source: {
+    unit_id: string
+    mask_version: string
+    positive_pixels: number
+    candidate_area_m2: number
+    candidate_type: 'seasonal_vegetation_candidate' | 'cropland_candidate'
+  } & (
+    { result_mode: 'verified_batch'; batch_task_name: string } |
+    { result_mode: 'live_service'; operation_id: string; process_id: string | null; service_name?: string | null }
+  )
+  candidate_area_mu: number
+  rice_area_basis: { kind: 'remote_cropland' | 'remote_planting' | 'manual_override'; area_m2: number } | null
+  status: 'confirmation_pending' | 'calculated' | 'not_applicable'
+  pending: Array<'rice_area' | 'cropland_area' | 'rice_extent' | 'growth_stage' | 'stage_quota'>
+  reference_demand_m3: number | null
+  candidate_scenario: {
+    kind: 'all_candidates_as_rice'
+    candidate_area_m2: number
+    reference_demand_m3: number
+    quota_m3_per_mu: number
+    quota_basis: 'net'
+    quota_standard: string
+    quota_source_url: string
+    quota_reference: string
+    quota_scope: string
+    analysis_year: 2025
+    quota_record_id?: string | null
+  } | null
+}
+
+export interface OgeLiveOperation {
+  operation_id: string
+  status: 'queued' | 'running' | 'succeeded' | 'failed'
+  process_id: string | null
+  service_name: string | null
+  assessment_revision: number | null
+  error_code: string | null
+  error_message: string | null
+}
+
+export interface OgeLiveStatus {
+  enabled: boolean
+  latest: OgeLiveOperation | null
 }

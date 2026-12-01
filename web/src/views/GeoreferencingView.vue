@@ -301,7 +301,7 @@ onBeforeUnmount(() => {
       <div>
         <span class="section-tag">CONTROL POINT GEOREFERENCING</span>
         <h2>无坐标影像配准工作台</h2>
-        <p>在源影像与卫星地图中依次选择同一稳定地物，使用投影坐标进行仿射最小二乘拟合。结果先作为未核验草稿，不直接写入正式管理单元。</p>
+        <p>在源影像和卫星地图上选择同一地物，计算位置并导出配准成果。</p>
       </div>
       <span class="reference-badge">仿射模型 · EPSG:32651</span>
     </div>

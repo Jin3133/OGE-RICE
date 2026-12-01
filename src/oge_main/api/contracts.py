@@ -47,6 +47,9 @@ class ReferenceAreaProperties(ApiModel):
     quality_statement: str
     source_title: str
     source_url: str | None
+    quota_zone_code: str | None = None
+    quota_zone_name: str | None = None
+    oge_unit_id: str | None = None
     boundary_role: Literal["reference_only"]
 
 
@@ -84,18 +87,22 @@ class AnalysisTaskDraftCreate(ApiModel):
     result_mode: Literal["illustrative"] = "illustrative"
     crop_code: Literal["rice"] = "rice"
     analysis_year: int = Field(ge=2020, le=2100)
-    season: Literal["single_season_rice", "early_rice", "late_rice"]
+    season: Literal["single_season_rice", "early_rice", "middle_rice", "late_rice"]
     growth_stage_code: str = Field(min_length=1, max_length=50)
     growth_stage_name: str = Field(min_length=1, max_length=100)
     analysis_start: date
     analysis_end: date
     quota_value_m3_per_mu: float = Field(gt=0)
     quota_source: str = Field(min_length=2, max_length=500)
+    quota_scope: Literal["seasonal", "stage"] = "stage"
+    quota_record_id: str | None = Field(default=None, max_length=200)
     area: TaskDraftAreaSelection
     created_by: str = Field(min_length=1, max_length=100)
 
     @model_validator(mode="after")
     def validate_period(self) -> Self:
+        if (self.quota_scope == "seasonal") != (self.growth_stage_code == "full_season"):
+            raise ValueError("quota scope must match the selected calculation period")
         if self.analysis_start > self.analysis_end:
             raise ValueError("analysis_start must not be after analysis_end")
         if self.analysis_start.year != self.analysis_year:
@@ -116,13 +123,15 @@ class AnalysisTaskDraftResponse(ApiModel):
     result_mode: Literal["illustrative"]
     crop_code: Literal["rice"]
     analysis_year: int
-    season: Literal["single_season_rice", "early_rice", "late_rice"]
+    season: Literal["single_season_rice", "early_rice", "middle_rice", "late_rice"]
     growth_stage_code: str
     growth_stage_name: str
     analysis_start: date
     analysis_end: date
     quota_value_m3_per_mu: float
     quota_source: str
+    quota_scope: Literal["seasonal", "stage"] = "stage"
+    quota_record_id: str | None = None
     area: TaskDraftAreaSelection
     area_square_metres: float
     created_by: str

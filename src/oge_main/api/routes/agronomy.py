@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Query
+from pydantic import ValidationError
 
 from oge_main.api.contracts import (
     AgronomyRecommendationResponse,
@@ -15,8 +16,33 @@ from oge_main.api.contracts import (
     SeasonalQuotaReference,
 )
 from oge_main.api.errors import ApiProblem
+from oge_main.application.irrigation_quotas import (
+    QuotaLookup, QuotaQueryError, QuotaScope, RiceSeason, lookup_quotas,
+)
 
 router = APIRouter(prefix="/agronomy", tags=["agronomy"])
+
+
+@router.get("/irrigation-quotas", response_model=QuotaLookup)
+def irrigation_quotas(
+    province_code: Annotated[str, Query(pattern=r"^\d{2}$")],
+    analysis_date: Annotated[date, Query()],
+    scope: QuotaScope = "seasonal",
+    zone_code: str | None = None,
+    season: RiceSeason | None = None,
+    stage_code: str | None = None,
+    method: str | None = None,
+    assurance_pct: Annotated[int | None, Query(gt=0, le=100)] = None,
+) -> QuotaLookup:
+    try:
+        return lookup_quotas(
+            province_code=province_code, analysis_date=analysis_date, scope=scope, zone_code=zone_code,
+            season=season, stage_code=stage_code, method=method, assurance_pct=assurance_pct,
+        )
+    except (OSError, ValidationError) as error:
+        raise ApiProblem(500, "IRRIGATION_QUOTA_CATALOG_UNAVAILABLE", "灌溉定额资源库无法读取") from error
+    except QuotaQueryError as error:
+        raise ApiProblem(422, "IRRIGATION_QUOTA_QUERY_INVALID", "请检查种植季和生育阶段筛选条件") from error
 
 
 def _parameter_file() -> Path:

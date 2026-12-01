@@ -2,12 +2,16 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 
 import type { AnalysisAreaSelection } from '@/types/map'
-import type { AnalysisTaskDraftResponse } from '@/types/api'
+import type { AnalysisTaskDraftResponse, QuotaScope, RiceSeason } from '@/types/api'
 
 export interface TaskConfiguration {
   name: string
   analysisYear: number
-  season: 'single_season_rice' | 'early_rice' | 'late_rice'
+  season: RiceSeason
+  quotaScope: QuotaScope
+  quotaRecordId: string
+  quotaProvince: string
+  quotaZone: string
   growthStage: string
   periodStart: string
   periodEnd: string
@@ -31,10 +35,14 @@ function defaultConfiguration(): TaskConfiguration {
   return {
     name: '',
     analysisYear: 2025,
-    season: 'single_season_rice',
+    season: 'middle_rice',
+    quotaScope: 'seasonal',
+    quotaRecordId: '',
+    quotaProvince: '42',
+    quotaZone: 'jianghan_plain',
     growthStage: 'tillering',
-    periodStart: '',
-    periodEnd: '',
+    periodStart: '2025-08-16',
+    periodEnd: '2025-10-05',
     quotaM3PerMu: null,
     quotaSource: '',
     quotaConfirmed: false,
@@ -69,7 +77,7 @@ function loadDraft(): StoredTaskDraft {
 export const useTaskDraftStore = defineStore('taskDraft', () => {
   const stored = loadDraft()
   const area = ref<AnalysisAreaSelection | null>(stored.area)
-  const configuration = ref<TaskConfiguration>(stored.configuration)
+  const configuration = ref<TaskConfiguration>({ ...defaultConfiguration(), ...stored.configuration })
   const savedAt = ref<Date | null>(null)
   const submissionKey = ref(stored.submissionKey || crypto.randomUUID())
   const registered = ref(stored.registered ?? null)
@@ -77,7 +85,7 @@ export const useTaskDraftStore = defineStore('taskDraft', () => {
 
   const areaMu = computed(() => {
     if (!area.value) return null
-    return (area.value.candidate_area_square_metres ?? area.value.area_square_metres) * 0.0015
+    return area.value.candidate_area_square_metres == null ? null : area.value.candidate_area_square_metres * 0.0015
   })
   const estimatedDemandM3 = computed(() => {
     if (areaMu.value === null || configuration.value.quotaM3PerMu === null) return null
@@ -131,7 +139,12 @@ export const useTaskDraftStore = defineStore('taskDraft', () => {
       source_area_id: value.area.source_area_id,
     }
     configuration.value = {
+      ...defaultConfiguration(),
       name: value.name,
+      quotaScope: value.quota_scope ?? "stage",
+      quotaRecordId: value.quota_record_id ?? "",
+      quotaProvince: "",
+      quotaZone: "",
       analysisYear: value.analysis_year,
       season: value.season,
       growthStage: value.growth_stage_code,
@@ -139,7 +152,7 @@ export const useTaskDraftStore = defineStore('taskDraft', () => {
       periodEnd: value.analysis_end,
       quotaM3PerMu: value.quota_value_m3_per_mu,
       quotaSource: value.quota_source,
-      quotaConfirmed: false,
+      quotaConfirmed: true,
     }
     registered.value = { draftId: value.draft_id, revision: value.revision }
     base.value = { draftId: value.draft_id, revision: value.revision }

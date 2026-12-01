@@ -7,6 +7,7 @@ import type {
   AgronomyRecommendationResponse,
   BusinessResultCollection,
   HealthResponse,
+  IrrigationQuotaLookup,
   GeoreferencingFitRequest,
   GeoreferencingFitResponse,
   GeoreferencingSuggestionResponse,
@@ -15,6 +16,10 @@ import type {
   ManagementUnitFeatureCollection,
   ModelPipelineCreate,
   ModelPipelineOperationResponse,
+  OgeAssessment,
+  OgeAssessmentConfirmation,
+  OgeLiveOperation,
+  OgeLiveStatus,
   ReferenceAreaFeatureCollection,
 } from '@/types/api'
 
@@ -52,6 +57,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T
 }
 
+const ogeAssessmentPath = '/api/v1/oge/assessments/jiangxia-v3'
+
 export const api = {
   health: () => request<HealthResponse>('/api/v1/health/ready'),
   referenceAreas: () =>
@@ -68,6 +75,20 @@ export const api = {
   taskDrafts: () => request<AnalysisTaskDraftCollection>('/api/v1/analysis-task-drafts'),
   managementUnits: () => request<ManagementUnitFeatureCollection>('/api/v1/management-units'),
   businessResults: () => request<BusinessResultCollection>('/api/v1/business-results'),
+  ogeAssessment: () => request<OgeAssessment | null>(ogeAssessmentPath),
+  importOgeAssessment: () => request<OgeAssessment>(`${ogeAssessmentPath}/import`, { method: 'POST' }),
+  confirmOgeAssessment: (payload: OgeAssessmentConfirmation) =>
+    request<OgeAssessment>(ogeAssessmentPath, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }),
+  ogeAssessmentVersions: () => request<OgeAssessment[]>(`${ogeAssessmentPath}/versions`),
+  ogeLiveStatus: () => request<OgeLiveStatus>(`${ogeAssessmentPath}/runs/latest`),
+  launchOgeLiveRun: (key: string) => request<OgeLiveOperation>(`${ogeAssessmentPath}/runs`, {
+    method: 'POST',
+    headers: { 'Idempotency-Key': key },
+  }),
   createModelPipelineOperation: (payload: ModelPipelineCreate, idempotencyKey: string) =>
     request<ModelPipelineOperationResponse>('/api/v1/model-pipeline-operations', {
       method: 'POST',
@@ -81,6 +102,8 @@ export const api = {
     request<ModelPipelineOperationResponse>(
       `/api/v1/model-pipeline-operations/${encodeURIComponent(operationId)}`,
     ),
+  irrigationQuotas: (query: Record<string, string>, signal?: AbortSignal) =>
+    request<IrrigationQuotaLookup>('/api/v1/agronomy/irrigation-quotas?' + new URLSearchParams(query), { signal }),
   agronomyRecommendation: (analysisDate: string, administrativeCode = '320614') =>
     request<AgronomyRecommendationResponse>(
       `/api/v1/agronomy/recommendation?analysis_date=${encodeURIComponent(analysisDate)}&administrative_code=${encodeURIComponent(administrativeCode)}`,

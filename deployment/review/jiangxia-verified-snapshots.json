@@ -1,0 +1,160 @@
+[
+  {
+    "rice_review": null,
+    "crop_context": null,
+    "stage_review": null,
+    "quota_review": null,
+    "assessment_id": "jiangxia-v3",
+    "revision": 1,
+    "previous_revision": null,
+    "updated_at": "2026-11-29T15:43:56.436882Z",
+    "reviewed_by": null,
+    "reason": "导入已核验的 OGE 云端候选区统计",
+    "source": {
+      "unit_id": "JX1K_R07C05_SW",
+      "positive_pixels": 37,
+      "candidate_area_m2": 3700.0,
+      "source": "oge_native",
+      "mask_version": "v3",
+      "candidate_type": "seasonal_vegetation_candidate",
+      "result_mode": "verified_batch",
+      "batch_task_name": "task_2026_11_28_23_56_22"
+    },
+    "candidate_area_mu": 5.55,
+    "rice_area_basis": null,
+    "status": "confirmation_pending",
+    "pending": [
+      "rice_area",
+      "growth_stage",
+      "stage_quota"
+    ],
+    "reference_demand_m3": null,
+    "candidate_scenario": null,
+    "attention_status": "not_ranked_single_unit"
+  },
+  {
+    "rice_review": null,
+    "crop_context": null,
+    "stage_review": null,
+    "quota_review": null,
+    "assessment_id": "jiangxia-v3",
+    "revision": 2,
+    "previous_revision": 1,
+    "updated_at": "2026-11-29T15:44:11.683732Z",
+    "reviewed_by": "系统联调",
+    "reason": "核对 OGE 已完成批处理的候选区成果；水稻归属、实际生育阶段与适用阶段定额尚无可复核资料，暂不计算。",
+    "source": {
+      "unit_id": "JX1K_R07C05_SW",
+      "positive_pixels": 37,
+      "candidate_area_m2": 3700.0,
+      "source": "oge_native",
+      "mask_version": "v3",
+      "candidate_type": "seasonal_vegetation_candidate",
+      "result_mode": "verified_batch",
+      "batch_task_name": "task_2026_11_28_23_56_22"
+    },
+    "candidate_area_mu": 5.55,
+    "rice_area_basis": null,
+    "status": "confirmation_pending",
+    "pending": [
+      "rice_area",
+      "growth_stage",
+      "stage_quota"
+    ],
+    "reference_demand_m3": null,
+    "candidate_scenario": null,
+    "attention_status": "not_ranked_single_unit"
+  },
+  {
+    "rice_review": null,
+    "crop_context": null,
+    "stage_review": null,
+    "quota_review": null,
+    "assessment_id": "jiangxia-v3",
+    "revision": 3,
+    "previous_revision": 2,
+    "updated_at": "2026-11-30T01:47:01.428299Z",
+    "reviewed_by": "系统联调",
+    "reason": "核对 OGE 已完成批处理的候选区成果；水稻归属、实际生育阶段与适用阶段定额尚无可复核资料，暂不计算。",
+    "source": {
+      "unit_id": "JX1K_R07C05_SW",
+      "positive_pixels": 37,
+      "candidate_area_m2": 3700.0,
+      "source": "oge_native",
+      "mask_version": "v3",
+      "candidate_type": "seasonal_vegetation_candidate",
+      "result_mode": "verified_batch",
+      "batch_task_name": "task_2026_11_28_23_56_22"
+    },
+    "candidate_area_mu": 5.55,
+    "rice_area_basis": null,
+    "status": "confirmation_pending",
+    "pending": [
+      "rice_area",
+      "growth_stage",
+      "stage_quota"
+    ],
+    "reference_demand_m3": null,
+    "candidate_scenario": {
+      "kind": "all_candidates_as_rice",
+      "candidate_area_m2": 3700.0,
+      "reference_demand_m3": 1803.75,
+      "quota_m3_per_mu": 325.0,
+      "quota_basis": "net",
+      "quota_standard": "DB42/T 1528.1—2019",
+      "quota_source_url": "https://slt.hubei.gov.cn/fbjd/xxgkml/qtzdgknr/hybz/202011/P020201112415449601917.pdf",
+      "quota_reference": "表5及表A.1 · 江汉平原区（Ⅶ区）· 中稻 · 淹灌 · P=50%",
+      "quota_scope": "泡田期及本田生育期；不含秧田期",
+      "analysis_year": 2025,
+      "quota_record_id": null
+    },
+    "attention_status": "not_ranked_single_unit"
+  },
+  {
+    "rice_review": null,
+    "crop_context": null,
+    "stage_review": null,
+    "quota_review": null,
+    "assessment_id": "jiangxia-v3",
+    "revision": 4,
+    "previous_revision": 3,
+    "updated_at": "2026-12-01T01:35:39.017887Z",
+    "reviewed_by": null,
+    "reason": "自动登记本次 OGE 新任务统计；旧版复核信息不会沿用",
+    "source": {
+      "unit_id": "JX1K_R07C05_SW",
+      "positive_pixels": 37,
+      "candidate_area_m2": 3700.0,
+      "source": "oge_native",
+      "mask_version": "v3",
+      "candidate_type": "seasonal_vegetation_candidate",
+      "result_mode": "live_service",
+      "operation_id": "oge_jx_845502cecbdecaaae02082d83139a511",
+      "process_id": "job-c302fa69-ae48-42f9-a0ae-04e0f05d1dcc",
+      "service_name": "jiangxia_candidate_stats_geojson_v6"
+    },
+    "candidate_area_mu": 5.55,
+    "rice_area_basis": null,
+    "status": "confirmation_pending",
+    "pending": [
+      "rice_area",
+      "growth_stage",
+      "stage_quota"
+    ],
+    "reference_demand_m3": null,
+    "candidate_scenario": {
+      "kind": "all_candidates_as_rice",
+      "candidate_area_m2": 3700.0,
+      "reference_demand_m3": 1803.75,
+      "quota_m3_per_mu": 325.0,
+      "quota_basis": "net",
+      "quota_standard": "DB42/T 1528.1—2019",
+      "quota_source_url": "https://slt.hubei.gov.cn/fbjd/xxgkml/qtzdgknr/hybz/202011/P020201112415449601917.pdf",
+      "quota_reference": "表5及表A.1 · 江汉平原区（Ⅶ区）· 中稻 · 淹灌 · P=50%",
+      "quota_scope": "泡田期及本田生育期；不含秧田期",
+      "analysis_year": 2025,
+      "quota_record_id": null
+    },
+    "attention_status": "not_ranked_single_unit"
+  }
+]

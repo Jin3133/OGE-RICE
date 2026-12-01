@@ -70,6 +70,9 @@ def list_reference_areas(session: DatabaseSession) -> ReferenceAreaFeatureCollec
                     quality_statement=quality["statement"],
                     source_title=source["title"],
                     source_url=source.get("url"),
+                    quota_zone_code=quality.get("quota_zone_code"),
+                    quota_zone_name=quality.get("quota_zone_name"),
+                    oge_unit_id=quality.get("oge_unit_id"),
                     boundary_role="reference_only",
                 ),
             )

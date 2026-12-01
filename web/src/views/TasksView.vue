@@ -1,166 +1,194 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 
 import ReferenceAreaMap from '@/components/ReferenceAreaMap.vue'
-import { ApiRequestError, api } from '@/services/api'
+import { irrigationMethodName, quotaProvinces, riceSeasons, sampleAreaId, showNumber } from '@/lib/analysisData'
+import { api } from '@/services/api'
 import { useTaskDraftStore, type TaskConfiguration } from '@/stores/taskDraft'
-import type { ReferenceAreaFeatureCollection } from '@/types/api'
-import type { AgronomyRecommendationResponse, AnalysisTaskDraftResponse } from '@/types/api'
+import type { AnalysisTaskDraftCreate, AnalysisTaskDraftResponse, IrrigationQuotaRecord, OgeAssessment, ReferenceAreaFeatureCollection } from '@/types/api'
 import type { AnalysisAreaSelection } from '@/types/map'
 
 const taskDraft = useTaskDraftStore()
-const collection = ref<ReferenceAreaFeatureCollection | null>(null)
-const loadError = ref('')
-const historyError = ref('')
-const backendDrafts = ref<AnalysisTaskDraftResponse[]>([])
-const savedMessage = ref('')
-const submitError = ref('')
-const submitting = ref(false)
-const changeReason = ref('')
-const restoring = ref(false)
-const agronomy = ref<AgronomyRecommendationResponse | null>(null)
-const agronomyError = ref('')
-const loadingAgronomy = ref(false)
 const form = reactive<TaskConfiguration>({ ...taskDraft.configuration })
-
+const collection = ref<ReferenceAreaFeatureCollection | null>(null)
+const activeAreaId = ref(taskDraft.area?.source_area_id ?? sampleAreaId)
+const result = ref<OgeAssessment | null>(null)
+const archive = ref<AnalysisTaskDraftResponse[]>([])
+const quotaRows = ref<IrrigationQuotaRecord[]>([])
+const loadError = ref('')
+const quotaError = ref('')
+const submitError = ref('')
+const message = ref('')
+const loadingQuota = ref(false)
+const submitting = ref(false)
+const manual = ref(!form.quotaRecordId && form.quotaM3PerMu != null)
+const changeReason = ref('')
+const hooked = ref(false)
+let request: AbortController | undefined
 const stages = [
-  ['reviving', '返青期'],
-  ['tillering', '分蘖期'],
-  ['jointing_booting', '拔节孕穗期'],
-  ['heading_flowering', '抽穗开花期'],
-  ['filling_maturity', '灌浆成熟期'],
+  ['reviving', '返青期'], ['tillering', '分蘖期'], ['jointing_booting', '拔节孕穗期'],
+  ['heading_flowering', '抽穗开花期'], ['filling_maturity', '灌浆成熟期'],
 ] as const
 
-const validation = computed(() => ({
-  area: taskDraft.area !== null,
-  name: form.name.trim().length >= 2 && form.name.trim().length <= 80,
-  year: form.analysisYear >= 2020 && form.analysisYear <= 2030,
-  period: Boolean(form.periodStart && form.periodEnd && form.periodStart <= form.periodEnd),
-  quota: form.quotaM3PerMu !== null && form.quotaM3PerMu > 0,
-  source: form.quotaSource.trim().length >= 2,
-  quotaConfirmed: form.quotaConfirmed,
-}))
-const valid = computed(() => Object.values(validation.value).every(Boolean))
-const validForRegistration = computed(() => valid.value && (!taskDraft.base || changeReason.value.trim().length >= 2))
-const newerBackendRevision = computed(() => {
-  if (!taskDraft.registered) return null
-  const latest = backendDrafts.value.find((draft) => draft.draft_id === taskDraft.registered?.draftId)
-  return latest && latest.revision > taskDraft.registered.revision ? latest.revision : null
-})
-const calculationAreaM2 = computed(() => taskDraft.area?.candidate_area_square_metres ?? taskDraft.area?.area_square_metres ?? null)
-const areaLabel = computed(() => {
-  if (!taskDraft.area || calculationAreaM2.value === null) return '未选择'
-  if (taskDraft.area.candidate_area_square_metres) return `${(calculationAreaM2.value * 0.0015).toLocaleString(undefined, { maximumFractionDigits: 2 })} 亩候选区`
-  return `${(taskDraft.area.area_square_metres / 1_000_000).toFixed(2)} km²分析范围`
-})
-const demandLabel = computed(() => {
-  if (calculationAreaM2.value === null || form.quotaM3PerMu === null || form.quotaM3PerMu <= 0) return '待填写定额'
-  if (!form.quotaConfirmed) return '待核验定额来源'
-  const areaMu = calculationAreaM2.value * 0.0015
-  return `${Math.round(areaMu * form.quotaM3PerMu).toLocaleString()} m³`
-})
-const p50SeasonalQuota = computed(() => agronomy.value?.seasonal_quotas.find((item) => item.assurance_probability === 'P50' && item.level === 'general') ?? null)
-const seasonalDemandLabel = computed(() => {
-  if (calculationAreaM2.value === null || !p50SeasonalQuota.value) return '选择悦来灌区后计算'
-  return `${Math.round(calculationAreaM2.value * 0.0015 * p50SeasonalQuota.value.value_m3_per_mu).toLocaleString()} m³`
-})
+const publishedArea = computed(() => collection.value?.features.find((f) =>
+  f.properties.area_id === taskDraft.area?.source_area_id,
+))
+const isSample = computed(() => publishedArea.value?.properties.area_id === sampleAreaId)
+const knownArea = computed(() => isSample.value && form.analysisYear === 2025 ? result.value?.source.candidate_area_m2 : undefined)
+const zones = computed(() => [...new Map(quotaRows.value.map((q) => [q.zone_code, q.zone_name]))])
+const quotas = computed(() => quotaRows.value.filter((q) =>
+  (!form.quotaZone || q.zone_code === form.quotaZone)
+  && (q.season === form.season || (q.season === 'unspecified' && form.season === 'single_season_rice'))
+  && (!q.standard.effective_to || form.periodEnd <= q.standard.effective_to),
+))
+const selectedQuota = computed(() => quotas.value.find((q) => q.id === form.quotaRecordId))
+const value = computed(() => manual.value ? form.quotaM3PerMu : selectedQuota.value?.value_m3_per_mu ?? null)
+const demand = computed(() => knownArea.value == null || value.value == null ? null : knownArea.value * .0015 * value.value)
+const validPeriod = computed(() => Boolean(form.periodStart && form.periodEnd && form.periodStart <= form.periodEnd
+  && Number(form.periodStart.slice(0, 4)) === form.analysisYear))
+const canSave = computed(() => taskDraft.area && form.name.trim().length >= 2 && validPeriod.value)
+const canRegister = computed(() => canSave.value && value.value != null && value.value > 0
+  && (manual.value ? form.quotaSource.trim().length >= 2 : !!selectedQuota.value)
+  && (!taskDraft.base || changeReason.value.trim().length >= 2))
 
-async function loadAgronomyRecommendation() {
-  if (!form.periodStart) return
-  loadingAgronomy.value = true
-  agronomyError.value = ''
-  try {
-    const response = await api.agronomyRecommendation(form.periodStart)
-    agronomy.value = response
-    if (response.recommended_stage) form.growthStage = response.recommended_stage.code
-  } catch (reason) {
-    agronomyError.value = reason instanceof Error ? reason.message : '农艺参数读取失败'
-  } finally {
-    loadingAgronomy.value = false
+function quotaText(q: IrrigationQuotaRecord) {
+  return showNumber(q.value_m3_per_mu) + ' m³/亩 · ' + irrigationMethodName(q.method) + ' · P' + q.assurance_pct
+    + (form.quotaZone ? '' : ' · ' + q.zone_name)
+}
+
+function updateArea(area: AnalysisAreaSelection | null) {
+  taskDraft.setArea(area, true)
+  const feature = collection.value?.features.find((f) => f.properties.area_id === area?.source_area_id)
+  if (feature) {
+    activeAreaId.value = feature.properties.area_id
+    form.quotaProvince = feature.properties.administrative_code?.slice(0, 2) ?? ''
+    form.quotaZone = feature.properties.quota_zone_code ?? ''
+    if (feature.properties.area_id === sampleAreaId && !form.name) form.name = '江夏样区 · 中稻用水'
+  } else if (area) {
+    form.quotaZone = ''
   }
 }
 
-function updateArea(value: AnalysisAreaSelection | null) {
-  taskDraft.setArea(value, true)
+function chooseArea(id: string) {
+  const feature = collection.value?.features.find((f) => f.properties.area_id === id)
+  if (!feature) return
+  updateArea({
+    method: 'reference_area',
+    source_area_id: feature.properties.area_id,
+    geometry: feature.geometry,
+    area_square_metres: feature.properties.area_square_metres,
+  })
 }
 
-function saveDraft() {
-  if (!valid.value) return
+async function loadQuotas() {
+  request?.abort()
+  const next = new AbortController()
+  request = next
+  quotaRows.value = []
+  quotaError.value = ''
+  if (!form.quotaProvince || !form.periodStart) { loadingQuota.value = false; return }
+  loadingQuota.value = true
+  try {
+    const query: Record<string, string> = {
+      province_code: form.quotaProvince, analysis_date: form.periodStart, scope: form.quotaScope,
+    }
+    if (form.quotaScope === 'stage') query.stage_code = form.growthStage
+    const data = await api.irrigationQuotas(query, next.signal)
+    if (!next.signal.aborted) quotaRows.value = data.records
+  } catch {
+    if (!next.signal.aborted) quotaError.value = '定额库读取失败'
+  } finally {
+    if (!next.signal.aborted) loadingQuota.value = false
+  }
+}
+
+function resetQuota() {
+  form.quotaRecordId = ''
+  form.quotaM3PerMu = null
+  form.quotaSource = ''
+}
+watch([() => form.quotaProvince, () => form.periodStart, () => form.quotaScope, () => form.growthStage], () => {
+  if (hooked.value) void loadQuotas()
+})
+watch(form, () => { if (hooked.value) taskDraft.invalidateRegistration() }, { deep: true })
+
+function saveLocal() {
+  if (!canSave.value) return
   taskDraft.saveConfiguration({ ...form })
-  savedMessage.value = '任务草稿已保存在当前浏览器会话中，尚未提交运行。'
+  message.value = '草稿已保存到本机'
 }
 
-async function restoreDraft(value: AnalysisTaskDraftResponse) {
-  restoring.value = true
-  taskDraft.restoreFromBackend(value)
+async function restore(draft: AnalysisTaskDraftResponse) {
+  hooked.value = false
+  taskDraft.restoreFromBackend(draft)
   Object.assign(form, taskDraft.configuration)
-  await nextTick()
-  restoring.value = false
-  savedMessage.value = `已恢复后台草稿 ${value.draft_id}`
+  const option = collection.value?.features.find((f) => f.properties.area_id === draft.area.source_area_id)
+  if (option) {
+    activeAreaId.value = option.properties.area_id
+    form.quotaProvince = option.properties.administrative_code?.slice(0, 2) ?? ''
+    form.quotaZone = option.properties.quota_zone_code ?? ''
+  }
+  manual.value = !form.quotaRecordId
   changeReason.value = ''
+  await loadQuotas()
+  hooked.value = true
+  message.value = '已打开第 ' + draft.revision + ' 版任务'
 }
 
-async function registerDraft() {
-  if (!validForRegistration.value || !taskDraft.area || form.quotaM3PerMu === null) return
+async function register() {
+  if (!canRegister.value || !taskDraft.area || value.value == null) return
   submitting.value = true
   submitError.value = ''
-  if (JSON.stringify(form) !== JSON.stringify(taskDraft.configuration)) {
-    taskDraft.saveConfiguration({ ...form })
-  }
-  const stageName = stages.find((stage) => stage[0] === form.growthStage)?.[1] ?? form.growthStage
   try {
-    const payload = {
+    const quota = selectedQuota.value
+    const stage = form.quotaScope === 'seasonal' ? 'full_season' : form.growthStage
+    const payload: AnalysisTaskDraftCreate = {
       name: form.name,
       result_mode: 'illustrative',
       crop_code: 'rice',
       analysis_year: form.analysisYear,
       season: form.season,
-      growth_stage_code: form.growthStage,
-      growth_stage_name: stageName,
+      growth_stage_code: stage,
+      growth_stage_name: stage === 'full_season' ? '整季' : stages.find(([code]) => code === stage)?.[1] ?? stage,
       analysis_start: form.periodStart,
       analysis_end: form.periodEnd,
-      quota_value_m3_per_mu: form.quotaM3PerMu,
-      quota_source: form.quotaSource,
-      area: {
-        method: taskDraft.area.method,
-        source_area_id: taskDraft.area.source_area_id,
-        geometry: taskDraft.area.geometry,
-      },
+      quota_value_m3_per_mu: value.value,
+      quota_source: manual.value ? form.quotaSource : quota!.standard.reference + ' · ' + quota!.source_locator,
+      quota_scope: form.quotaScope,
+      quota_record_id: manual.value ? null : quota!.id,
+      area: { method: taskDraft.area.method, source_area_id: taskDraft.area.source_area_id, geometry: taskDraft.area.geometry },
       created_by: 'local.operator',
-    } as const
-    const result = taskDraft.base
+    }
+    taskDraft.saveConfiguration({ ...form })
+    const saved = taskDraft.base
       ? await api.createTaskDraftRevision(taskDraft.base.draftId, {
-          ...payload,
-          expected_revision: taskDraft.base.revision,
-          change_reason: changeReason.value,
-        }, taskDraft.submissionKey)
+        ...payload, expected_revision: taskDraft.base.revision, change_reason: changeReason.value.trim(),
+      }, taskDraft.submissionKey)
       : await api.createTaskDraft(payload, taskDraft.submissionKey)
-    taskDraft.markRegistered(result.draft_id, result.revision)
-    const drafts = await api.taskDrafts()
-    backendDrafts.value = drafts.items
+    taskDraft.markRegistered(saved.draft_id, saved.revision)
+    archive.value = (await api.taskDrafts()).items
     changeReason.value = ''
-  } catch (reason) {
-    submitError.value = reason instanceof Error ? reason.message : '草稿登记失败'
+    message.value = '任务已保存 · 第 ' + saved.revision + ' 版'
+  } catch (error) {
+    submitError.value = error instanceof Error ? error.message : '任务保存失败'
   } finally {
     submitting.value = false
   }
 }
 
-watch(form, () => {
-  if (!restoring.value) taskDraft.invalidateRegistration()
-}, { deep: true })
-watch(() => form.periodStart, () => { void loadAgronomyRecommendation() })
-
 onMounted(async () => {
-  try {
-    const [areas, drafts] = await Promise.all([api.referenceAreas(), api.taskDrafts()])
-    collection.value = areas
-    backendDrafts.value = drafts.items
-    await loadAgronomyRecommendation()
-  } catch (reason) {
-    const message = reason instanceof ApiRequestError ? reason.message : '任务数据加载失败'
-    loadError.value = message
-    historyError.value = message
+  const [areas, drafts, assessment] = await Promise.allSettled([api.referenceAreas(), api.taskDrafts(), api.ogeAssessment()])
+  if (areas.status === 'fulfilled') {
+    collection.value = areas.value
+    if (!taskDraft.area) chooseArea(sampleAreaId)
+  } else loadError.value = '分析范围加载失败；可以先在地图上框选。'
+  if (drafts.status === 'fulfilled') archive.value = drafts.value.items
+  if (assessment.status === 'fulfilled') result.value = assessment.value
+  hooked.value = true
+  await loadQuotas()
+  if (!form.quotaRecordId && !manual.value && isSample.value) {
+    form.quotaRecordId = quotas.value.find((q) => q.assurance_pct === 50 && q.method === 'flooding')?.id ?? ''
   }
 })
 </script>
@@ -168,103 +196,66 @@ onMounted(async () => {
 <template>
   <section class="task-page">
     <div class="task-heading">
-      <div>
-        <span class="section-tag">ANALYSIS TASK DRAFT</span>
-        <h2>配置分析任务</h2>
-        <p>先冻结任务范围和阶段参数。当前结果模式固定为演示性耕地候选区情景，不代表已独立识别水稻。</p>
-      </div>
-      <span class="draft-badge">草稿 · 尚未提交</span>
+      <div><span class="section-tag">种植面积与参考需水</span><h2>分析任务</h2><p>选定范围和种植季，从资源库选用定额。</p></div>
+      <RouterLink class="secondary-action" to="/results">查看成果</RouterLink>
     </div>
-
-    <div class="draft-history">
-      <div class="history-heading">
-        <div><strong>后台任务草稿</strong><span>进入页面自动读取数据库中的最新版本</span></div>
-        <em>{{ backendDrafts.length }} 条记录</em>
-      </div>
-      <p v-if="historyError" class="submit-error">{{ historyError }}</p>
-      <div v-else-if="backendDrafts.length" class="history-list">
-        <article v-for="draft in backendDrafts" :key="`${draft.draft_id}@${draft.revision}`" :class="{ active: taskDraft.registered?.draftId === draft.draft_id && taskDraft.registered?.revision === draft.revision }">
-          <div><strong>{{ draft.name }}</strong><span>{{ draft.growth_stage_name }} · {{ draft.analysis_start }} 至 {{ draft.analysis_end }}</span></div>
-          <div class="history-meta"><span>{{ (draft.area_square_metres / 1_000_000).toFixed(2) }} km²</span><code>{{ draft.draft_id.slice(0, 18) }}…</code></div>
-          <button type="button" @click="restoreDraft(draft)">恢复编辑</button>
-        </article>
-      </div>
-      <p v-else class="history-empty">暂无后台草稿。地图选区和本机草稿仍会自动恢复。</p>
-    </div>
-
     <div class="task-workbench">
       <div class="task-map-panel">
-        <ReferenceAreaMap v-if="!loadError" :collection="collection" :initial-selection="taskDraft.area" @selection="updateArea" />
-        <div v-else class="map-state is-error">{{ loadError }}</div>
+        <ReferenceAreaMap :collection="collection" :initial-selection="taskDraft.area" :preferred-area-id="activeAreaId" @selection="updateArea" />
+        <p v-if="loadError" class="map-caption">{{ loadError }}</p>
       </div>
-
-      <form class="task-form" @submit.prevent="saveDraft">
-        <div class="form-section-title"><span>01</span><div><strong>基本信息</strong><small>用于识别和追溯任务</small></div></div>
-        <label class="field-row">
-          <span>任务名称</span>
-          <input v-model.trim="form.name" maxlength="80" placeholder="例如：江夏区2025年分蘖期分析" />
-          <small v-if="form.name && !validation.name">名称需为2—80个字符</small>
-        </label>
+      <form class="task-form" @submit.prevent="register">
+        <div class="form-section-title"><strong>分析范围</strong></div>
+        <label class="field-row"><span>已登记范围</span><select :value="publishedArea?.properties.area_id ?? ''" @change="chooseArea(($event.target as HTMLSelectElement).value)"><option value="" disabled>在地图上选择范围</option><option v-for="f in collection?.features" :key="f.id" :value="f.properties.area_id">{{ f.properties.name }}</option></select></label>
+        <label class="field-row"><span>任务名称</span><input v-model.trim="form.name" maxlength="80" placeholder="输入任务名称" /></label>
         <div class="form-grid">
-          <label><span>分析年度</span><input v-model.number="form.analysisYear" type="number" min="2020" max="2030" /></label>
-          <label><span>种植季</span><select v-model="form.season"><option value="single_season_rice">单季稻</option><option value="early_rice">早稻</option><option value="late_rice">晚稻</option></select></label>
-        </div>
-
-        <div class="form-section-title"><span>02</span><div><strong>生育阶段</strong><small>系统推荐后由管理人员确认</small></div></div>
-        <label class="field-row"><span>当前阶段</span><select v-model="form.growthStage"><option v-for="stage in stages" :key="stage[0]" :value="stage[0]">{{ stage[1] }}</option></select></label>
-        <div class="form-grid">
+          <label><span>分析年度</span><input v-model.number="form.analysisYear" type="number" min="2020" max="2100" /></label>
+          <label><span>稻季</span><select v-model="form.season" @change="resetQuota"><option v-for="[code, name] in riceSeasons" :key="code" :value="code">{{ name }}</option></select></label>
           <label><span>开始日期</span><input v-model="form.periodStart" type="date" /></label>
           <label><span>结束日期</span><input v-model="form.periodEnd" type="date" /></label>
         </div>
-        <div v-if="loadingAgronomy" class="parameter-evidence">正在匹配海门区作物历…</div>
-        <div v-else-if="agronomy?.recommended_stage" class="parameter-evidence">
-          <strong>区域作物历建议：{{ agronomy.recommended_stage.name }}</strong>
-          <p>{{ agronomy.recommended_stage.start }} 至 {{ agronomy.recommended_stage.end }}；该结果用于自动推荐，仍需管理人员结合当年播栽期确认。</p>
+        <div class="form-section-title"><strong>灌溉定额</strong></div>
+        <div class="form-grid">
+          <label><span>定额省份</span><select v-model="form.quotaProvince" :disabled="!!publishedArea?.properties.administrative_code" @change="form.quotaZone = ''; resetQuota()"><option value="">选择省份</option><option v-for="[code, name] in quotaProvinces" :key="code" :value="code">{{ name }}</option></select></label>
+          <label><span>测算时段</span><select v-model="form.quotaScope" @change="resetQuota"><option value="seasonal">整季</option><option value="stage">生育阶段</option></select></label>
         </div>
-        <p v-else-if="agronomyError" class="submit-error">{{ agronomyError }}</p>
-
-        <div class="form-section-title"><span>03</span><div><strong>阶段灌溉定额</strong><small>必须注明来源，不自动填入建议值</small></div></div>
-        <label class="field-row"><span>定额（m³/亩）</span><input v-model.number="form.quotaM3PerMu" type="number" min="0.01" step="0.01" placeholder="请输入经确认的阶段定额" /></label>
-        <label class="field-row"><span>定额来源</span><input v-model.trim="form.quotaSource" placeholder="地方标准、已有项目成果或用户确认依据" /></label>
-        <label class="quota-confirmation">
-          <input v-model="form.quotaConfirmed" type="checkbox" />
-          <span>我已核验该数值确为当前区域、当前生育阶段适用的灌溉定额，并同意将其用于阶段需水计算。</span>
-        </label>
-        <div v-if="agronomy" class="quota-reference-card">
-          <div><strong>已核实的官方全季基准</strong><span>{{ agronomy.region_name }} · {{ agronomy.irrigation_zone }}</span></div>
-          <p v-if="p50SeasonalQuota">P=50% 通用值：{{ p50SeasonalQuota.value_m3_per_mu }} m³/亩；按当前候选面积对应的全季参考量为 {{ seasonalDemandLabel }}。</p>
-          <p class="parameter-warning">{{ agronomy.stage_quota_message }}</p>
-          <a :href="agronomy.sources[0]?.url" target="_blank" rel="noreferrer">查看 DB32/T 3817—2025 来源</a>
-        </div>
-
+        <label v-if="form.quotaScope === 'stage'" class="field-row"><span>生育阶段</span><select v-model="form.growthStage" @change="resetQuota"><option v-for="[code, name] in stages" :key="code" :value="code">{{ name }}</option></select></label>
+        <label v-if="publishedArea?.properties.quota_zone_name" class="field-row"><span>灌溉分区</span><output>{{ publishedArea.properties.quota_zone_name }}</output></label>
+        <label v-else-if="zones.length && !manual" class="field-row"><span>灌溉分区</span><select v-model="form.quotaZone" @change="resetQuota"><option value="">全部分区</option><option v-for="[code, name] in zones" :key="code" :value="code">{{ name }}</option></select></label>
+        <template v-if="!manual">
+          <label class="field-row"><span>定额记录</span><select v-model="form.quotaRecordId" :disabled="loadingQuota || !quotas.length"><option value="">{{ loadingQuota ? '正在读取定额库…' : quotas.length ? '选择定额' : '没有匹配的定额' }}</option><option v-for="q in quotas" :key="q.id" :value="q.id">{{ quotaText(q) }}</option></select></label>
+          <p v-if="selectedQuota" class="provenance">来源：<a :href="selectedQuota.standard.source_url" target="_blank" rel="noopener noreferrer">{{ selectedQuota.standard.reference }}</a></p>
+          <p v-else-if="quotaError" class="submit-error">{{ quotaError }} <button type="button" @click="loadQuotas">重试</button></p>
+          <button v-else-if="!quotas.length && !loadingQuota && form.quotaScope === 'stage'" type="button" class="link-button" @click="form.quotaScope = 'seasonal'; resetQuota()">改用整季定额</button>
+        </template>
+        <template v-else>
+          <label class="field-row"><span>定额（m³/亩）</span><input v-model.number="form.quotaM3PerMu" type="number" min="0.01" step="0.01" /></label>
+          <label class="field-row"><span>来源</span><input v-model.trim="form.quotaSource" /></label>
+        </template>
+        <button type="button" class="link-button" @click="manual = !manual">{{ manual ? '返回定额库' : '自定义定额' }}</button>
         <div class="task-calculation">
-          <div><span>分析范围</span><strong>{{ areaLabel }}</strong></div>
-          <div><span>参考需水</span><strong>{{ demandLabel }}</strong></div>
-          <p>计算采用 W = A × M；面积按 1亩 = 2000/3平方米换算。未核验阶段定额时不生成阶段需水量。</p>
+          <div><span>遥感种植面积</span><strong>{{ knownArea == null ? '待分析' : showNumber(knownArea * .0015) + ' 亩' }}</strong></div>
+          <div><span>{{ form.quotaScope === 'stage' ? '阶段参考需水' : '整季参考需水' }}</span><strong>{{ demand == null ? '—' : showNumber(demand) + ' m³' }}</strong></div>
+          <p v-if="knownArea != null">取自江夏样区 2025 年成果</p>
         </div>
-        <label v-if="taskDraft.base && !taskDraft.registered" class="field-row revision-reason">
-          <span>版本变更原因</span>
-          <input v-model.trim="changeReason" maxlength="500" placeholder="说明为什么修改已登记草稿" />
-          <small v-if="changeReason && changeReason.length < 2">至少输入2个字符</small>
-        </label>
-        <div v-if="taskDraft.base && !taskDraft.registered" class="revision-hint">
-          基于第 {{ taskDraft.base.revision }} 版修改，登记后将创建第 {{ taskDraft.base.revision + 1 }} 版；旧版本不会被覆盖。
-        </div>
+        <label v-if="taskDraft.base && !taskDraft.registered" class="field-row"><span>版本变更说明</span><input v-model.trim="changeReason" maxlength="500" /></label>
         <div class="task-actions">
-          <button class="save-local" type="submit" :disabled="!valid">保存本机草稿</button>
-          <button class="save-draft" type="button" :disabled="!validForRegistration || submitting || Boolean(taskDraft.registered)" @click="registerDraft">
-            {{ submitting ? '正在登记…' : taskDraft.registered ? '已登记后台' : taskDraft.base ? `创建第 ${taskDraft.base.revision + 1} 版` : '登记业务后台' }}
-          </button>
+          <button class="save-local" type="button" :disabled="!canSave" @click="saveLocal">保存本机草稿</button>
+          <button class="save-draft" type="submit" :disabled="!canRegister || submitting || !!taskDraft.registered">{{ submitting ? '保存中…' : taskDraft.registered ? '已保存' : '保存任务' }}</button>
         </div>
-        <p v-if="savedMessage" class="saved-message">{{ savedMessage }}</p>
-        <div v-if="taskDraft.registered" class="registered-draft">
-          <strong>后台草稿登记成功</strong>
-          <span>{{ taskDraft.registered.draftId }} · 第 {{ taskDraft.registered.revision }} 版</span>
-          <p>已持久化并写入审计记录；尚未提升为正式分析任务，也未触发OGE计算。</p>
-        </div>
-        <p v-if="newerBackendRevision" class="version-warning">后台已有第 {{ newerBackendRevision }} 版，请从上方记录恢复最新版本后再修改。</p>
+        <p v-if="message" class="saved-message">{{ message }}</p>
         <p v-if="submitError" class="submit-error">{{ submitError }}</p>
       </form>
     </div>
+    <section class="draft-history">
+      <div class="history-heading"><strong>已保存任务</strong><em>{{ archive.length }} 条记录</em></div>
+      <div v-if="archive.length" class="history-list">
+        <article v-for="draft in archive" :key="draft.draft_id">
+          <div><strong>{{ draft.name }}</strong><span>{{ draft.growth_stage_name }} · {{ showNumber(draft.quota_value_m3_per_mu) }} m³/亩</span></div>
+          <button type="button" @click="restore(draft)">打开任务</button>
+        </article>
+      </div>
+      <p v-else class="history-empty">保存任务后会显示在这里。</p>
+    </section>
   </section>
 </template>

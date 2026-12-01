@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import ReferenceAreaMap from '@/components/ReferenceAreaMap.vue'
-import { ApiRequestError, api } from '@/services/api'
+import { irrigationMethodName, quotaProvinces, riceSeasonName, sampleAreaId, showNumber } from '@/lib/analysisData'
+import { api } from '@/services/api'
 import { useTaskDraftStore } from '@/stores/taskDraft'
-import type { BusinessResultResponse, ManagementUnitFeature, ManagementUnitType, ReferenceAreaFeatureCollection } from '@/types/api'
+import type { BusinessResultResponse, IrrigationQuotaRecord, ReferenceAreaFeature, ManagementUnitFeature, ManagementUnitType, ReferenceAreaFeatureCollection } from '@/types/api'
 import type { AnalysisAreaSelection } from '@/types/map'
 
 const collection = ref<ReferenceAreaFeatureCollection | null>(null)
@@ -32,7 +33,41 @@ const unitForm = reactive({
   qualityStatement: '',
   status: 'draft' as 'draft' | 'active',
 })
-const area = computed(() => collection.value?.features[0]?.properties)
+const activeArea = ref(sampleAreaId)
+const selectedArea = computed(() => collection.value?.features.find((f) => f.properties.area_id === activeArea.value))
+const province = ref('42')
+const catalogDate = ref('2025-08-16')
+const catalogRows = ref<IrrigationQuotaRecord[]>([])
+const catalogError = ref('')
+const loadingCatalog = ref(false)
+let lookup: AbortController | undefined
+
+async function loadCatalog() {
+  lookup?.abort()
+  const signal = new AbortController()
+  lookup = signal
+  catalogRows.value = []
+  catalogError.value = ''
+  if (!catalogDate.value) { loadingCatalog.value = false; return }
+  loadingCatalog.value = true
+  try {
+    const out = await api.irrigationQuotas({ province_code: province.value, analysis_date: catalogDate.value }, signal.signal)
+    if (!signal.signal.aborted) catalogRows.value = out.records
+  } catch {
+    if (!signal.signal.aborted) catalogError.value = '定额库读取失败'
+  } finally {
+    if (!signal.signal.aborted) loadingCatalog.value = false
+  }
+}
+watch([province, catalogDate], loadCatalog)
+
+function selectRange(feature: ReferenceAreaFeature, openTask = false) {
+  activeArea.value = feature.properties.area_id
+  selection.value = { method: 'reference_area', geometry: feature.geometry,
+    source_area_id: feature.properties.area_id, area_square_metres: feature.properties.area_square_metres }
+  if (openTask) configureTask()
+}
+
 const selectionMethod = computed(() => {
   const labels = { reference_area: '采用参考区域', rectangle: '矩形框选', polygon: '多边形绘制' }
   return selection.value ? labels[selection.value.method] : '尚未选择'
@@ -146,87 +181,70 @@ function configureUnitTask(unit: ManagementUnitFeature) {
 }
 
 onMounted(async () => {
-  try {
-    const [areas, managementUnits, results] = await Promise.all([api.referenceAreas(), api.managementUnits(), api.businessResults()])
-    collection.value = areas
-    units.value = managementUnits.features
-    businessResults.value = results.items
-  } catch (reason) {
-    error.value = reason instanceof ApiRequestError ? reason.message : '地图数据加载失败'
-  } finally {
-    loading.value = false
-  }
+  void loadCatalog()
+  const [areas, managementUnits, results] = await Promise.allSettled([api.referenceAreas(), api.managementUnits(), api.businessResults()])
+  if (areas.status === 'fulfilled') {
+    collection.value = areas.value
+    const sample = areas.value.features.find((f) => f.properties.area_id === sampleAreaId) ?? areas.value.features[0]
+    if (sample) selectRange(sample)
+  } else error.value = '分析范围读取失败'
+  if (managementUnits.status === 'fulfilled') units.value = managementUnits.value.features
+  if (results.status === 'fulfilled') businessResults.value = results.value.items
+  loading.value = false
 })
 </script>
 
 <template>
   <section class="reference-area-page">
     <div class="map-intro">
-      <div>
-        <span class="section-tag">REAL GEOSPATIAL DATA</span>
-        <h2>真实地图参考范围</h2>
-        <p>底图来自 OpenStreetMap，边界由业务后台从 PostGIS 实时读取。当前用于建立第一条可复现的空间分析链路。</p>
-      </div>
-      <span class="reference-badge">参考范围 · 非灌区边界</span>
+      <div><span class="section-tag">分析资源</span><h2>业务数据</h2><p>这里管理任务用到的分析范围、灌溉定额和灌区边界。</p></div>
     </div>
+    <section class="resource-card">
+      <div class="resource-title"><h3>分析范围</h3><span>{{ collection?.features.length ?? 0 }} 个可选范围</span></div>
+      <div v-if="error" class="map-state is-error">{{ error }}</div>
+      <div v-else class="map-layout">
+        <div class="map-frame">
+          <ReferenceAreaMap :collection="collection" :initial-selection="selection" :preferred-area-id="activeArea" @selection="selection = $event" />
+        </div>
+        <aside class="area-detail">
+          <p v-if="loading">正在读取范围…</p>
+          <div v-for="item in collection?.features" :key="item.id" class="range-record">
+            <button type="button" class="link-button" @click="selectRange(item)">{{ item.properties.name }}</button>
+            <span>{{ item.properties.area_type === 'technical_study_area' ? '分析样区' : '行政边界' }} · {{ showNumber(item.properties.area_square_metres / 1000000) }} km²</span>
+            <button type="button" class="link-button" @click="selectRange(item, true)">用于分析</button>
+          </div>
+          <div v-if="selection" class="selection-summary has-selection">
+            <div><span>当前范围</span><strong>{{ selectedArea?.properties.name ?? selectionMethod }}</strong></div>
+            <div><span>面积</span><strong>{{ selectionArea }}</strong></div>
+            <button type="button" @click="configureTask">配置分析任务</button>
+          </div>
+        </aside>
+      </div>
+    </section>
 
-    <div v-if="loading" class="map-state">正在读取空间数据…</div>
-    <div v-else-if="error" class="map-state is-error">{{ error }}</div>
-    <div v-else-if="!area" class="map-state">尚未配置参考区域</div>
-    <div v-else class="map-layout">
-      <div class="map-frame">
-        <ReferenceAreaMap :collection="collection" @selection="selection = $event" />
-        <div class="map-caption">真实底图 · WGS 84 边界 · PostGIS 数据源</div>
+    <section class="resource-card">
+      <div class="resource-title"><h3>水稻灌溉定额</h3><span>{{ catalogRows.length }} 条</span></div>
+      <div class="resource-filters">
+        <label>省份<select v-model="province"><option v-for="[code, name] in quotaProvinces" :key="code" :value="code">{{ name }}</option></select></label>
+        <label>适用日期<input v-model="catalogDate" type="date" /></label>
       </div>
-      <aside class="area-detail">
-        <span class="detail-kicker">当前参考区域</span>
-        <h3>{{ area.name }}</h3>
-        <dl>
-          <div><dt>行政区代码</dt><dd>{{ area.administrative_code }}</dd></div>
-          <div><dt>数据类型</dt><dd>行政区参考边界</dd></div>
-          <div><dt>数据版本</dt><dd>第 {{ area.revision }} 版</dd></div>
-          <div><dt>数据来源</dt><dd>{{ area.source_title }}</dd></div>
-        </dl>
-        <div class="selection-summary" :class="{ 'has-selection': selection }">
-          <div>
-            <span>任务分析范围</span>
-            <strong>{{ selectionMethod }}</strong>
-          </div>
-          <div>
-            <span>测算面积</span>
-            <strong>{{ selectionArea }}</strong>
-          </div>
-          <p v-if="selection">已生成标准 WGS 84 GeoJSON，确认任务参数后方可提交保存。</p>
-          <p v-else>请在地图工具中采用江夏区，或绘制一个自定义分析范围。</p>
-          <button type="button" :disabled="!selection" @click="configureTask">配置分析任务</button>
-        </div>
-        <div class="scope-warning">
-          <strong>使用边界</strong>
-          <p>该边界仅用于试验范围定位和地图展示，不代表灌区边界、灌片边界或实际供水服务范围。</p>
-        </div>
-        <div class="quality-note">
-          <strong>质量记录</strong>
-          <p>{{ area.quality_statement }}</p>
-        </div>
-        <a v-if="area.source_url" :href="area.source_url" target="_blank" rel="noreferrer">查看公开数据来源 ↗</a>
-      </aside>
-    </div>
+      <p v-if="loadingCatalog">正在读取定额…</p>
+      <p v-else-if="catalogError" class="submit-error">{{ catalogError }} <button type="button" @click="loadCatalog">重试</button></p>
+      <div v-else-if="catalogRows.length" class="quota-table-scroll">
+        <table class="quota-table"><thead><tr><th>灌溉分区</th><th>稻季</th><th>灌溉方式</th><th>保证率</th><th>整季定额（m³/亩）</th><th>来源</th></tr></thead><tbody>
+          <tr v-for="row in catalogRows" :key="row.id"><td>{{ row.zone_name }}</td><td>{{ riceSeasonName(row.season) }}</td><td>{{ irrigationMethodName(row.method) }}</td><td>P{{ row.assurance_pct }}</td><td><strong>{{ showNumber(row.value_m3_per_mu) }}</strong></td><td><a :href="row.standard.source_url" target="_blank" rel="noopener noreferrer">{{ row.standard.reference }}</a></td></tr>
+        </tbody></table>
+      </div>
+      <p v-else>该省份和日期没有已录入的整季定额。</p>
+    </section>
   </section>
 
-  <section class="management-unit-panel">
-    <div class="map-intro">
-      <div>
-        <span class="section-tag">VERSIONED BUSINESS DATA</span>
-        <h2>管理单元</h2>
-        <p>导入真实灌区、灌片或自定义管理边界。每次导入均形成不可变版本及审计记录。</p>
-      </div>
-      <span class="reference-badge">{{ units.length }} 个管理单元</span>
-    </div>
-
+  <details class="management-unit-panel">
+    <summary><strong>管理边界</strong> · {{ units.length }} 个管理单元</summary>
     <div class="management-unit-grid">
       <div class="unit-list-card">
         <h3>已登记边界</h3>
-        <p v-if="!units.length" class="history-empty">暂无正式管理单元。江夏区行政边界不会自动转换为灌区。</p>
+        <p v-if="!units.length" class="history-empty">导入灌区或灌片边界后，可在这里选择并用于分析。</p>
         <article v-for="unit in units" :key="unit.id" class="unit-list-item">
           <div><strong>{{ unit.properties.name }}</strong><span>{{ unitTypeLabel(unit.properties.unit_type) }} · 第 {{ unit.properties.revision }} 版</span></div>
           <div><em>{{ unit.properties.status === 'active' ? '已启用' : '草稿' }}</em><span>{{ (unit.properties.area_square_metres / 1_000_000).toFixed(2) }} km²</span></div>
@@ -253,5 +271,5 @@ onMounted(async () => {
         <p v-if="importError" class="submit-error">{{ importError }}</p>
       </form>
     </div>
-  </section>
+  </details>
 </template>

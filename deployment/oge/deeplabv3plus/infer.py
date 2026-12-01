@@ -29,9 +29,12 @@ def parse_args() -> argparse.Namespace:
         default=Path(os.getenv("OGE_MODEL_PATH", "/opt/model/model-inference.pt")),
     )
     parser.add_argument("--threshold", type=float, default=0.60)
-    parser.add_argument("--tile-size", "--tile_size", dest="tile_size", type=int, default=512)
-    parser.add_argument("--overlap", type=int, default=128)
-    parser.add_argument("--batch-size", "--batch_size", dest="batch_size", type=int, default=2)
+    # OGE CPU third-party operators have a comparatively short execution
+    # window.  A 256 px tile keeps DeepLabV3+ inference within that window for
+    # small management-unit chips while retaining 25% overlap blending.
+    parser.add_argument("--tile-size", "--tile_size", dest="tile_size", type=int, default=256)
+    parser.add_argument("--overlap", type=int, default=64)
+    parser.add_argument("--batch-size", "--batch_size", dest="batch_size", type=int, default=1)
     parser.add_argument("--metadata-output", type=Path)
     return parser.parse_args()
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 from uuid import uuid4
@@ -51,6 +52,8 @@ def create_model_pipeline_operation(
         str, Header(alias="Idempotency-Key", min_length=8, max_length=100)
     ],
 ) -> ModelPipelineOperationResponse:
+    if os.getenv("OGE_LOCAL_MODEL_PIPELINE_DISABLED") == "1":
+        raise ApiProblem(503, "LOCAL_PIPELINE_DISABLED", "评审部署不运行本地模型，请使用 OGE 分析任务")
     request_body = payload.model_dump(mode="json")
     request_hash = hashlib.sha256(
         json.dumps(request_body, sort_keys=True, separators=(",", ":")).encode()

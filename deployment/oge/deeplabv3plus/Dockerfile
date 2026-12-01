@@ -17,4 +17,7 @@ COPY deployment/oge/deeplabv3plus/infer.py /opt/model/infer.py
 COPY deployment/oge/deeplabv3plus/model-inference.pt /opt/model/model-inference.pt
 
 # OGE supplies the complete command from the registered "model script" field.
-# Do not set ENTRYPOINT or CMD, otherwise platform-appended arguments may conflict.
+# The python base image inherits CMD ["python3"].  Clear it explicitly so the
+# OGE runtime can provide the complete command assembled from the registered
+# model script and parameter contract without inheriting a second command.
+CMD []

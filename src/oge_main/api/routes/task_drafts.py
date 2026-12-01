@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from math import isclose
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 from uuid import uuid4
@@ -24,6 +25,7 @@ from oge_main.api.contracts import (
 )
 from oge_main.api.dependencies import get_database_session
 from oge_main.api.errors import ApiProblem
+from oge_main.application.irrigation_quotas import load_quota_catalog
 from oge_main.infrastructure.database.models import (
     AnalysisTaskDraftVersionRow,
     AuditEventRow,
@@ -52,6 +54,8 @@ def _response(row: AnalysisTaskDraftVersionRow, geometry: dict) -> AnalysisTaskD
         analysis_end=row.analysis_end,
         quota_value_m3_per_mu=row.quota_value_m3_per_mu,
         quota_source=row.quota_source,
+        quota_scope=row.quota_scope,
+        quota_record_id=row.quota_record_id,
         area=TaskDraftAreaSelection(
             method=row.area_method,
             source_area_id=row.source_area_id,
@@ -63,6 +67,33 @@ def _response(row: AnalysisTaskDraftVersionRow, geometry: dict) -> AnalysisTaskD
         changed_at=row.changed_at,
         change_reason=row.change_reason,
     )
+
+
+def _quota_source(payload: AnalysisTaskDraftCreate, area: ReferenceAreaVersionRow | None) -> str:
+    if payload.quota_record_id is None:
+        return payload.quota_source
+    catalog = load_quota_catalog()
+    entry = next((item for item in catalog.entries if item.id == payload.quota_record_id), None)
+    if entry is None:
+        raise ApiProblem(422, "QUOTA_NOT_FOUND", "所选定额已不在资源库中")
+    standard = next(item for item in catalog.standards if item.id == entry.standard_id)
+    divisor = 15 if entry.original_unit == "m3/hm2" else 1
+    known_zone = area.quality.get("quota_zone_code") if area else None
+    if (
+        entry.scope != payload.quota_scope
+        or (entry.scope == "stage" and entry.stage_code != payload.growth_stage_code)
+        or (entry.season != payload.season and not (
+            entry.season == "unspecified" and payload.season == "single_season_rice"
+        ))
+        or not standard.applies(payload.analysis_start)
+        or not standard.applies(payload.analysis_end)
+        or (known_zone is not None and entry.zone_code != known_zone)
+        or (area and area.administrative_code and standard.province_code != area.administrative_code[:2])
+        or not isclose(payload.quota_value_m3_per_mu, float(entry.original_value / divisor),
+                       rel_tol=0, abs_tol=1e-8)
+    ):
+        raise ApiProblem(422, "QUOTA_MISMATCH", "定额与所选范围、稻季或时段不匹配")
+    return f"{standard.reference} · {entry.zone_name} · P{entry.assurance_pct} · {entry.method}"
 
 
 @router.get("", response_model=AnalysisTaskDraftCollection)
@@ -110,6 +141,7 @@ def create_task_draft(
             return AnalysisTaskDraftResponse.model_validate(existing.response_body)
         raise ApiProblem(409, "REQUEST_IN_PROGRESS", "matching request is still processing")
 
+    source_area = None
     geometry_json = json.dumps(payload.area.geometry.model_dump(mode="json"))
     raw_geometry = func.ST_SetSRID(func.ST_GeomFromGeoJSON(geometry_json), 4326)
     normalized_geometry = func.ST_Multi(raw_geometry)
@@ -123,13 +155,18 @@ def create_task_draft(
         ).first()
         if source_area is None:
             raise ApiProblem(422, "REFERENCE_AREA_NOT_FOUND", "reference area is not active")
-        if not session.scalar(func.ST_Equals(normalized_geometry, source_area.geom)):
+        # GeoJSON is serialized to nine decimals. Compare both sides on a
+        # common grid so the published boundary survives a browser round-trip.
+        if not session.scalar(func.ST_Equals(
+            func.ST_SnapToGrid(normalized_geometry, 1e-8), func.ST_SnapToGrid(source_area.geom, 1e-8)
+        )):
             raise ApiProblem(
                 422,
                 "REFERENCE_AREA_GEOMETRY_MISMATCH",
                 "submitted geometry does not match the reference area",
             )
 
+    quota_source = _quota_source(payload, source_area)
     geometry_check = session.execute(
         select(
             func.ST_IsValid(normalized_geometry).label("valid"),
@@ -157,7 +194,9 @@ def create_task_draft(
         analysis_start=payload.analysis_start,
         analysis_end=payload.analysis_end,
         quota_value_m3_per_mu=payload.quota_value_m3_per_mu,
-        quota_source=payload.quota_source,
+        quota_source=quota_source,
+        quota_scope=payload.quota_scope,
+        quota_record_id=payload.quota_record_id,
         area_method=payload.area.method,
         source_area_id=payload.area.source_area_id,
         geom=normalized_geometry,
@@ -272,6 +311,7 @@ def create_task_draft_revision(
     if previous is None or previous.status != "draft":
         raise ApiProblem(409, "DRAFT_NOT_EDITABLE", "analysis task draft is not editable")
 
+    source_area = None
     geometry_json = json.dumps(payload.area.geometry.model_dump(mode="json"))
     raw_geometry = func.ST_SetSRID(func.ST_GeomFromGeoJSON(geometry_json), 4326)
     normalized_geometry = func.ST_Multi(raw_geometry)
@@ -284,12 +324,17 @@ def create_task_draft_revision(
         ).first()
         if source_area is None:
             raise ApiProblem(422, "REFERENCE_AREA_NOT_FOUND", "reference area is not active")
-        if not session.scalar(func.ST_Equals(normalized_geometry, source_area.geom)):
+        # GeoJSON is serialized to nine decimals. Compare both sides on a
+        # common grid so the published boundary survives a browser round-trip.
+        if not session.scalar(func.ST_Equals(
+            func.ST_SnapToGrid(normalized_geometry, 1e-8), func.ST_SnapToGrid(source_area.geom, 1e-8)
+        )):
             raise ApiProblem(
                 422,
                 "REFERENCE_AREA_GEOMETRY_MISMATCH",
                 "submitted geometry does not match the reference area",
             )
+    quota_source = _quota_source(payload, source_area)
     geometry_check = session.execute(
         select(
             func.ST_IsValid(normalized_geometry).label("valid"),
@@ -317,7 +362,9 @@ def create_task_draft_revision(
         analysis_start=payload.analysis_start,
         analysis_end=payload.analysis_end,
         quota_value_m3_per_mu=payload.quota_value_m3_per_mu,
-        quota_source=payload.quota_source,
+        quota_source=quota_source,
+        quota_scope=payload.quota_scope,
+        quota_record_id=payload.quota_record_id,
         area_method=payload.area.method,
         source_area_id=payload.area.source_area_id,
         geom=normalized_geometry,

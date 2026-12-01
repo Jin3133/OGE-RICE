@@ -27,11 +27,10 @@ const capabilities = [
   <section class="overview">
     <div class="hero-panel">
       <div class="hero-copy">
-        <span class="section-tag">工程基础已建立</span>
-        <h2>从遥感候选区面积<br />到分阶段参考需水</h2>
+        <span class="section-tag">灌溉管理工作台</span>
+        <h2>种植面积与<br />参考灌溉需水</h2>
         <p>
-          将管理单元、面积统计版本与灌溉定额组织为可查询、可复算的业务链路，
-          为后续任务配置、地图研判和反馈修正提供统一底座。
+          选择分析范围和稻季，在地图上查看估算种植面积，并按适用定额测算参考需水。
         </p>
         <div class="hero-actions">
           <router-link class="primary-action" to="/tasks">创建分析任务</router-link>
@@ -63,8 +62,8 @@ const capabilities = [
 
     <section class="next-step-panel">
       <div>
-        <span class="section-tag">下一条真实链路</span>
-        <h3>管理单元地图与参考需水试算</h3>
+        <span class="section-tag">工作流程</span>
+        <h3>从选择范围到查看成果</h3>
       </div>
       <ol>
         <li><span>01</span>选择明确版本的管理单元</li>

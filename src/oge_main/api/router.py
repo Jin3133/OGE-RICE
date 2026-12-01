@@ -8,6 +8,8 @@ from oge_main.api.routes import (
     management_units,
     meta,
     model_pipeline,
+    oge_assessments,
+    oge_candidate_stats,
     reference_areas,
     task_drafts,
 )
@@ -22,3 +24,5 @@ api_router.include_router(task_drafts.router)
 api_router.include_router(management_units.router)
 api_router.include_router(georeferencing.router)
 api_router.include_router(model_pipeline.router)
+api_router.include_router(oge_candidate_stats.router)
+api_router.include_router(oge_assessments.router)

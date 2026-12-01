@@ -117,3 +117,6 @@ python tools/run_model_pipeline_worker.py --poll-seconds 2
 
 提交接口为`POST /api/v1/model-pipeline-operations`，必须携带`Idempotency-Key`；查询接口为`GET /api/v1/model-pipeline-operations/{operation_id}`。Worker成功后会自动登记遥感成果新版本、按管理单元生成面积统计新版本，并刷新版本化业务结果。模型候选成果始终保持待复核状态，不会因流程自动化而提升为核定面积。
 
+## 比赛评审部署
+
+使用 [评审部署指南](deployment/review/README.md) 启动独立的 Docker Compose 环境。该部署与训练、模型容器以及本地 Vite 开发环境分离。

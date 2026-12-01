@@ -1,0 +1,68 @@
+name: oge-rice-review
+x-review-image: &review-image
+  image: ${OGE_REVIEW_IMAGE:-oge-rice-review:0.1.0-review.2}
+  platform: linux/amd64
+x-app-environment: &app-environment
+  OGE_DATABASE_URL: "postgresql+psycopg://oge:${OGE_REVIEW_DB_PASSWORD:?Generate a private DB password in .env.review}@db:5432/oge_rice"
+
+services:
+  db:
+    image: postgis/postgis:16-3.7@sha256:843518fb0afec6a685a700fa6df3ab02a7e433781cf74631b63fc690967087e4
+    platform: linux/amd64
+    environment:
+      POSTGRES_USER: oge
+      POSTGRES_PASSWORD: ${OGE_REVIEW_DB_PASSWORD:?Generate a private DB password in .env.review}
+      POSTGRES_DB: oge_rice
+    volumes:
+      - review_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U oge -d oge_rice"]
+      interval: 4s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+    restart: unless-stopped
+
+  migrate:
+    <<: *review-image
+    pull_policy: never
+    environment:
+      <<: *app-environment
+      OGE_REVIEW_SEED: "${OGE_REVIEW_SEED:-1}"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["python", "-m", "deployment.review.bootstrap"]
+    restart: "no"
+    healthcheck:
+      disable: true
+
+  app:
+    <<: *review-image
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      <<: *app-environment
+      OGE_JIANGXIA_LIVE_ENABLED: "${OGE_JIANGXIA_LIVE_ENABLED:-0}"
+      OGE_JIANGXIA_LIVE_SERVICE: "jiangxia_candidate_stats_geojson_v6"
+      OGE_APP_KEY: "${OGE_APP_KEY:-}"
+      OGE_SESSION_TOKEN: "${OGE_SESSION_TOKEN:-}"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${OGE_REVIEW_PORT:-8080}:80"
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+volumes:
+  review_db:

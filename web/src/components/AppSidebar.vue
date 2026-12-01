@@ -21,15 +21,15 @@ const navigation = [
     </div>
 
     <nav aria-label="主导航">
-      <router-link v-for="item in navigation" :key="item.to" :to="item.to">
+      <router-link v-for="item in navigation" :key="item.to" :to="item.to" :aria-label="item.label" :title="item.label">
         <el-icon><component :is="item.icon" /></el-icon>
         <span>{{ item.label }}</span>
       </router-link>
     </nav>
 
     <div class="sidebar-foot">
-      <span class="version-chip">V0.1 工程基础</span>
-      <p>遥感面积与灌溉参数应用原型</p>
+      <span class="version-chip">灌溉管理</span>
+      <p>种植面积与参考需水</p>
     </div>
   </aside>
 </template>

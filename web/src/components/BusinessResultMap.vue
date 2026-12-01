@@ -6,15 +6,15 @@ import GeoJSON from 'ol/format/GeoJSON'
 import TileLayer from 'ol/layer/Tile'
 import VectorLayer from 'ol/layer/Vector'
 import Map from 'ol/Map'
-import OSM from 'ol/source/OSM'
 import VectorSource from 'ol/source/Vector'
 import { Fill, Stroke, Style } from 'ol/style'
 import View from 'ol/View'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
-import type { ManagementUnitFeature } from '@/types/api'
+import { imagerySource } from '@/lib/analysisData'
+import type { ManagementUnitFeature, ReferenceAreaFeature } from '@/types/api'
 
-const props = defineProps<{ unit: ManagementUnitFeature }>()
+const props = defineProps<{ unit: ManagementUnitFeature | ReferenceAreaFeature }>()
 const element = ref<HTMLDivElement | null>(null)
 let map: Map | undefined
 
@@ -27,12 +27,12 @@ onMounted(() => {
   map = new Map({
     target: element.value!,
     layers: [
-      new TileLayer({ source: new OSM() }),
+      new TileLayer({ source: imagerySource() }),
       new VectorLayer({
         source,
         style: new Style({
-          fill: new Fill({ color: 'rgba(55, 119, 82, .20)' }),
-          stroke: new Stroke({ color: '#2f7654', width: 3 }),
+          fill: new Fill({ color: 'rgba(248, 196, 82, .16)' }),
+          stroke: new Stroke({ color: '#ffdf86', width: 3 }),
         }),
       }),
     ],
@@ -40,7 +40,7 @@ onMounted(() => {
   })
   const geometry = feature.getGeometry()
   if (geometry) {
-    map.getView().fit(geometry.getExtent(), { padding: [42, 42, 42, 42], maxZoom: 13 })
+    map.getView().fit(geometry.getExtent(), { padding: [42, 42, 42, 42], maxZoom: 16 })
   }
 })
 
@@ -49,6 +49,6 @@ onBeforeUnmount(() => map?.setTarget(undefined))
 
 <template>
   <div ref="element" class="business-result-map" aria-label="业务成果空间范围">
-    <div class="map-caption">{{ unit.properties.name }} · 第 {{ unit.properties.revision }} 版边界</div>
+    <div class="map-caption">{{ unit.properties.name }} · 分析范围</div>
   </div>
 </template>
