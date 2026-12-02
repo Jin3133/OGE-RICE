@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "registry_id": "hgz-yuelai-boundary-registry-v1",
+  "registered_on": "2026-12-03",
+  "unit_id": "HGZ_YUELAI",
+  "unit_name": "悦来灌区",
+  "province": "江苏省",
+  "city": "南通市",
+  "district": "海门区",
+  "administrative_code": "320614",
+  "boundary_version": "yuelai-affine-6gcp-v1",
+  "boundary_source": "georeferenced_image_footprint",
+  "usage": "analysis_scope",
+  "official_service_boundary": false,
+  "source_acquisition_date": null,
+  "source_acquisition_year": null,
+  "fit": {
+    "path": "data/boundaries/yuelai/v1/georeferencing-fit.json",
+    "method": "affine_least_squares",
+    "projected_crs": "EPSG:32651",
+    "control_point_count": 6,
+    "design_matrix_rank": 3,
+    "coefficients_easting": [
+      346234.0510411435,
+      1.3430764969462614,
+      -0.009006308718560039
+    ],
+    "coefficients_northing": [
+      3547050.3854989656,
+      0.007558481148579939,
+      -1.8954754146371402
+    ],
+    "rmse_metres": 2.016213464987814,
+    "maximum_error_metres": 3.486769764112114,
+    "source_quality_status": "unverified"
+  },
+  "assets": [
+    {
+      "role": "analysis_boundary_wgs84",
+      "path": "data/boundaries/yuelai/v1/hgz_yuelai_analysis_boundary_v1_wgs84.geojson",
+      "version": "yuelai-affine-6gcp-v1",
+      "sha256": "29adaaffd481d2368cf82725d2f8d4b4a1696be78d1bde89caa9ba6533cba29c",
+      "bytes": 27379,
+      "crs": "EPSG:4326",
+      "source": {
+        "bundle_path": "outputs/oge-inputs/yuelai-v1/10_boundaries/hgz_yuelai_analysis_boundary_v1_wgs84.geojson",
+        "original_path": "/Users/j/Documents/科研/oge/oge-main/data/derived/business-cycle/yuelai-v1/management-unit.geojson",
+        "sha256": "29adaaffd481d2368cf82725d2f8d4b4a1696be78d1bde89caa9ba6533cba29c"
+      },
+      "oge_resource_id": null,
+      "geometry_type": "MultiPolygon",
+      "feature_count": 1,
+      "bbox": [
+        121.37315090028788,
+        31.895415687854072,
+        121.48579343968225,
+        32.049196734041374
+      ]
+    },
+    {
+      "role": "analysis_boundary_utm51n",
+      "path": "data/boundaries/yuelai/v1/hgz_yuelai_analysis_boundary_v1_utm51n.geojson",
+      "version": "yuelai-affine-6gcp-v1",
+      "sha256": "660349578051fc8712bb3e02cea101459c80d69f8d14a80325fc7869c1ba5c07",
+      "bytes": 27336,
+      "crs": "EPSG:32651",
+      "source": {
+        "bundle_path": "outputs/oge-inputs/yuelai-v1/10_boundaries/hgz_yuelai_analysis_boundary_v1_utm51n.geojson",
+        "original_path": "/Users/j/Documents/科研/oge/oge-main/data/derived/business-cycle/yuelai-v1/management-unit.geojson",
+        "sha256": "660349578051fc8712bb3e02cea101459c80d69f8d14a80325fc7869c1ba5c07"
+      },
+      "oge_resource_id": null,
+      "geometry_type": "MultiPolygon",
+      "feature_count": 1,
+      "bbox": [
+        346177.0637512376,
+        3529925.658200002,
+        356897.54967037484,
+        3546942.9384983624
+      ]
+    },
+    {
+      "role": "georeferencing_fit",
+      "path": "data/boundaries/yuelai/v1/georeferencing-fit.json",
+      "version": "yuelai-affine-6gcp-v1",
+      "sha256": "76e70d72c653239738ea35b2a73406a22271a9776c9d1c45aec958ab92e20805",
+      "bytes": 12169,
+      "crs": "EPSG:32651",
+      "source": {
+        "bundle_path": "outputs/oge-inputs/yuelai-v1/00_catalog/georeferencing-fit.json",
+        "original_path": "/Users/j/Documents/科研/oge/oge-main/data/derived/georeferencing/yuelai/business-draft-fit-response.json",
+        "sha256": "76e70d72c653239738ea35b2a73406a22271a9776c9d1c45aec958ab92e20805"
+      },
+      "oge_resource_id": null
+    }
+  ],
+  "platform_registration": {
+    "status": "local_versioned_assets_ready",
+    "note": "平台资源编号以实际上传后的返回值登记；本记录不推断平台已完成上传。"
+  },
+  "lineage_policy": "本版本原文固定保存；后续边界修订建立新版本并保留旧版本。"
+}

@@ -1,0 +1,30 @@
+{
+  "recorded_at": "2026-12-03T02:48:10.703397+08:00",
+  "verification_id": "yuelai-embedded-boundary-area-v1",
+  "unit_id": "HGZ_YUELAI",
+  "boundary_registry": "data/catalog/yuelai_boundary_registry.json",
+  "boundary_version": "yuelai-affine-6gcp-v1",
+  "boundary_sha256_utm51n": "660349578051fc8712bb3e02cea101459c80d69f8d14a80325fc7869c1ba5c07",
+  "script": "oge_scripts/20_yuelai_embedded_boundary_area_v1.py",
+  "script_sha256": "d0d97d111bf71bbe6b5bdc4c75f0cde0807b7e22838309058832c19f440bf156",
+  "configuration": "deployment/oge/yuelai_native/verification-input.json",
+  "page": "https://openge.org.cn/develop",
+  "execute_request": {
+    "endpoint": "/api/computation-api/executeCode",
+    "http_status": 200,
+    "duration_seconds": 2.32,
+    "response_body_bytes": 155
+  },
+  "ui_task_name": "task_2026_12_03_01_42_03",
+  "expected_export_name": "HGZ_YUELAI_NATIVE_V1_STATS",
+  "status": "dag_task_created_awaiting_export_submission",
+  "job_id": null,
+  "result_file_id": null,
+  "positive_pixels": null,
+  "candidate_area_m2": null,
+  "observed_pixels": null,
+  "platform_script_save_status": "save_dialog_submitted_no_resource_confirmation",
+  "blocker": "Mac locked before task-panel Submit action; native tool requires user unlock.",
+  "resume_action": "Unlock Mac; inspect current task panel; submit the existing task once using GeoJSON and record actual job ID and output. Do not rerun executeCode to duplicate the existing task.",
+  "observed_method": "NDVI vegetation candidate area verification with embedded Yuelai boundary; no local area result substituted."
+}

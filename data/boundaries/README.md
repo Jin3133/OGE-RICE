@@ -1,5 +1,13 @@
 # Boundary data
 
+## Yuelai irrigation analysis boundary
+
+The fixed Yuelai assets are in [yuelai/v1](yuelai/v1/README.md), indexed by
+[`yuelai_boundary_registry.json`](../catalog/yuelai_boundary_registry.json).
+Use unit `HGZ_YUELAI` and boundary version `yuelai-affine-6gcp-v1` for OGE script
+generation. The WGS84 and UTM 51N geometries, original fit and hashes are retained
+in the repository. Later revisions use a new version directory.
+
 ## Jiangxia District boundary
 
 - File: `jiangxia_420115_wgs84.geojson`

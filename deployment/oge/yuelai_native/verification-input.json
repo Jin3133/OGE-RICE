@@ -1,0 +1,16 @@
+{
+  "verification_id": "yuelai-embedded-boundary-area-v1",
+  "boundary_registry": "data/catalog/yuelai_boundary_registry.json",
+  "unit_id": "HGZ_YUELAI",
+  "product_id": "S2_MSIL2A",
+  "datetime": "2025-08-01 00:00:00, 2025-08-15 23:59:59",
+  "cloud_cover_max": 20,
+  "mosaic_method": "median",
+  "ndvi_threshold": 0.25,
+  "analysis_crs": "EPSG:32651",
+  "scale_metres": 10.0,
+  "max_pixels": 5000000,
+  "export_name": "HGZ_YUELAI_NATIVE_V1_STATS",
+  "output_script": "oge_scripts/20_yuelai_embedded_boundary_area_v1.py",
+  "method_scope": "NDVI vegetation candidate area for cloud-chain verification"
+}
