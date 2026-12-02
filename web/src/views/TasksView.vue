@@ -6,6 +6,7 @@ import { getArea } from 'ol/sphere'
 
 import ReferenceAreaMap from '@/components/ReferenceAreaMap.vue'
 import ModelOperationStatus from '@/components/ModelOperationStatus.vue'
+import TaskLoopPreview from '@/components/TaskLoopPreview.vue'
 import { irrigationMethodName, quotaProvinces, riceSeasonName, riceSeasons, sampleAreaId, showNumber } from '@/lib/analysisData'
 import { ApiRequestError, api } from '@/services/api'
 import { dateTime, operationLabels, stageLabel, stages } from '@/services/taskLabels'
@@ -26,6 +27,20 @@ const localPipelineEnabled = ref(false)
 const statusFilter = ref('')
 const search = ref('')
 const operationId = computed(() => typeof route.query.operation === 'string' ? route.query.operation : '')
+const showActionPreview = computed(() => import.meta.env.DEV && route.query.preview === 'task-actions')
+const actionPreviewRows = [
+  { name: '中稻参数草稿', status: 'draft', label: '草稿', action: '继续编辑' },
+  { name: '中稻整季分析', status: 'ready', label: '待运行', action: '运行分析' },
+  { name: '江夏影像统计', status: 'running', label: '运行中', action: '查看进度' },
+  { name: '江夏整季测算', status: 'succeeded', label: '已完成', action: '查看本次成果' },
+  { name: '江夏补充分析', status: 'failed', label: '失败', action: '查看失败原因' },
+]
+const loopTask = computed(() => {
+  if (!import.meta.env.DEV) return null
+  const { loop, revision } = route.query
+  if (typeof loop !== 'string' || typeof revision !== 'string' || !/^[1-9]\d*$/.test(revision)) return null
+  return { id: loop, revision: Number(revision) }
+})
 const manifest = ref<ModelPipelineCreate | null>(null)
 const manifestName = ref('')
 const manifestError = ref('')
@@ -63,6 +78,15 @@ const manualQuota = ref(!form.quotaRecordId && form.quotaM3PerMu !== null)
 let quotaRequest: AbortController | undefined
 const editorState = computed(() => JSON.stringify([form, taskDraft.area, manualQuota.value]))
 const editableDrafts = computed(() => backendDrafts.value.filter((draft) => draft.status === 'draft'))
+const previewQuotaId = 'hubei-db42-1528-1-2019.jianghan_plain.middle_rice.flooding.p50'
+function isLoopSample(draft: AnalysisTaskDraftResponse) {
+  return import.meta.env.DEV && draft.area.method === 'reference_area' && draft.area.source_area_id === sampleAreaId &&
+    draft.analysis_year === 2025 && draft.analysis_start === '2025-08-16' && draft.analysis_end === '2025-10-05' &&
+    draft.season === 'middle_rice' && draft.quota_scope === 'seasonal' && draft.quota_record_id === previewQuotaId
+}
+const registeredSample = computed(() => editableDrafts.value.find((draft) =>
+  draft.draft_id === taskDraft.registered?.draftId && draft.revision === taskDraft.registered?.revision && isLoopSample(draft),
+))
 const unitGroups = [
   { type: 'irrigation_district', label: '灌区' },
   { type: 'management_zone', label: '灌片' },
@@ -76,6 +100,18 @@ const selectedReference = computed(() => collection.value?.features.find(
   (area) => area.properties.area_id === taskDraft.area?.source_area_id,
 ))
 const sampleSelected = computed(() => selectedReference.value?.properties.area_id === sampleAreaId)
+const reviewRunEligibility = computed(() => {
+  if (!sampleSelected.value || taskDraft.area?.method !== 'reference_area') {
+    return '当前范围可以保存；首轮云端验收仅支持江夏 1 公里样区。'
+  }
+  if (form.periodStart !== '2025-08-16' || form.periodEnd !== '2025-10-05') {
+    return '首轮验收使用 2025-08-16 至 2025-10-05 两景影像。其他日期可以保存。'
+  }
+  if (form.season !== 'middle_rice' || form.quotaScope !== 'seasonal' || !form.quotaRecordId) {
+    return '首轮验收需选择中稻整季，并采用定额库中适用的正式定额。'
+  }
+  return '已匹配江夏中稻整季验收条件。'
+})
 const knownArea = computed(() => sampleSelected.value && form.analysisYear === 2025
   ? assessment.value?.source.candidate_area_m2 : undefined)
 const quotaZones = computed(() => {
@@ -686,7 +722,8 @@ onMounted(async () => {
 
 <template>
   <section class="screen task-screen">
-    <ModelOperationStatus v-if="operationId" :key="operationId" :operation-id="operationId" />
+    <TaskLoopPreview v-if="loopTask" :key="`${loopTask.id}:${loopTask.revision}`" :task-id="loopTask.id" :revision="loopTask.revision" />
+    <ModelOperationStatus v-else-if="operationId" :key="operationId" :operation-id="operationId" />
     <template v-else>
       <header class="screen-heading">
         <div><h1>{{ editing ? (taskDraft.base ? '编辑任务草稿' : '新建任务') : '分析任务' }}</h1></div>
@@ -708,34 +745,48 @@ onMounted(async () => {
           </div>
           <input v-model="search" type="search" aria-label="搜索任务" placeholder="搜索任务名称、区域或编号" />
         </div>
-        <div v-if="operationsLoading" class="screen-notice" role="status">正在读取任务记录…</div>
-        <div v-if="operationsError" class="screen-notice" role="alert">{{ operationsError }} <button class="save-local" @click="loadOperations">重试</button></div>
-        <div v-if="historyError" class="screen-notice" role="alert">{{ historyError }} <button class="save-local" @click="refreshDrafts">重试</button></div>
-        <template v-if="!operationsLoading">
+        <p v-if="showActionPreview" class="task-layout-caption">列表效果预览 · 示例数据</p>
+        <div v-else-if="operationsLoading" class="screen-notice" role="status">正在读取任务记录…</div>
+        <div v-if="!showActionPreview && (operationsError || historyError)" class="screen-notice" role="alert">
+          部分任务记录暂时无法读取。 <button class="save-local" type="button" @click="loadOperations(); refreshDrafts()">重试</button>
+        </div>
+        <template v-if="showActionPreview || !operationsLoading">
           <div class="table-scroll">
-            <table class="line-table">
-              <thead><tr><th>任务名称</th><th>区域</th><th>分析时期</th><th>生育阶段</th><th>创建时间</th><th>状态</th></tr></thead>
-              <tbody>
+            <table class="line-table task-list-table">
+              <thead><tr><th scope="col">任务名称</th><th scope="col">分析范围</th><th scope="col">当前状态</th><th scope="col">下一步</th></tr></thead>
+              <tbody v-if="showActionPreview">
+                <tr v-for="row in actionPreviewRows" :key="row.status">
+                  <td><strong>{{ row.name }}</strong></td><td>江夏 1 公里样区</td>
+                  <td><span class="status-pill" :data-status="row.status">{{ row.label }}</span></td>
+                  <td><RouterLink v-if="row.status === 'ready'" class="task-row-action" :to="{ path: '/tasks', query: { loop: 'fixture-task', revision: '1' } }">{{ row.action }}</RouterLink><span v-else class="task-row-action">{{ row.action }}</span></td>
+                </tr>
+              </tbody>
+              <tbody v-else>
                 <tr v-if="showSample && assessment">
-                  <td><RouterLink to="/results">江夏 1 公里样区 · 中稻用水</RouterLink></td>
-                  <td>江夏区</td><td>2025 年</td><td>整季</td>
-                  <td>{{ dateTime(assessment.updated_at) }}</td><td><span class="status-pill" data-status="succeeded">已完成</span></td>
+                  <td><strong>江夏 1 公里样区 · 中稻用水</strong><small>{{ dateTime(assessment.updated_at) }}</small></td>
+                  <td>江夏区<small>2025 年 · 整季</small></td>
+                  <td><span class="status-pill" data-status="succeeded">已完成</span></td>
+                  <td><RouterLink class="task-row-action" :to="{ path: '/results', query: { task: sampleAreaId } }">查看已登记成果</RouterLink></td>
                 </tr>
                 <tr v-for="task in filteredOperations" :key="task.operation_id">
-                <td><RouterLink :to="{ path: '/tasks', query: { operation: task.operation_id } }">{{ task.task_name || task.scene_id || task.operation_id }}</RouterLink></td>
-                <td>{{ operationRegion(task) }}</td><td>{{ task.observation_start ? task.observation_start + ' 至 ' + task.observation_end : '—' }}</td>
-                <td>{{ stageLabel(task.growth_stage) }}</td><td>{{ dateTime(task.submitted_at) }}</td>
+                <td><strong>{{ task.task_name || task.scene_id || task.operation_id }}</strong><small>{{ dateTime(task.submitted_at) }}</small></td>
+                <td>{{ operationRegion(task) }}<small>{{ task.observation_start ? task.observation_start + ' 至 ' + task.observation_end : '—' }} · {{ stageLabel(task.growth_stage) }}</small></td>
                 <td><span class="status-pill" :data-status="task.status">{{ operationLabels[task.status] }}</span></td>
+                <td>
+                  <RouterLink v-if="task.status === 'succeeded' && task.business_result_task_id" class="task-row-action" :to="{ path: '/results', query: { task: task.business_result_task_id, version: task.result_revision ?? undefined } }">查看本次成果</RouterLink>
+                  <RouterLink v-else class="task-row-action" :to="{ path: '/tasks', query: { operation: task.operation_id } }">{{ task.status === 'failed' ? '查看失败原因' : task.status === 'succeeded' ? '查看任务详情' : '查看进度' }}</RouterLink>
+                </td>
                 </tr>
                 <tr v-for="draft in filteredDrafts" :key="draft.draft_id">
-                  <td><button type="button" class="text-action" @click="restoreDraft(draft)">{{ draft.name }}</button></td>
-                  <td>{{ draftRegion(draft) || '—' }}</td><td>{{ draft.analysis_start }} 至 {{ draft.analysis_end }}</td>
-                  <td>{{ draft.growth_stage_name }}</td><td>{{ dateTime(draft.changed_at) }}</td><td><span class="status-pill">草稿</span></td>
+                  <td><button type="button" class="text-action task-name-action" @click="restoreDraft(draft)">{{ draft.name }}</button><small>{{ dateTime(draft.changed_at) }}</small></td>
+                  <td>{{ draftRegion(draft) || '—' }}<small>{{ draft.analysis_start }} 至 {{ draft.analysis_end }} · {{ draft.growth_stage_name }}</small></td>
+                  <td><span class="status-pill" data-status="draft">草稿</span></td>
+                  <td><RouterLink v-if="isLoopSample(draft)" class="task-row-action" :to="{ path: '/tasks', query: { loop: draft.draft_id, revision: draft.revision } }">继续验收样例</RouterLink><button v-else type="button" class="task-row-action" @click="restoreDraft(draft)">继续编辑</button></td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <p v-if="!filteredOperations.length && !filteredDrafts.length && !showSample" class="screen-notice">没有符合筛选条件的任务。</p>
+          <p v-if="!showActionPreview && !operationsError && !historyError && !filteredOperations.length && !filteredDrafts.length && !showSample" class="screen-notice">没有符合筛选条件的任务。</p>
         </template>
       </div>
 
@@ -873,6 +924,7 @@ onMounted(async () => {
             <div v-if="manifest && canUseLocalPipeline"><dt>本地模型输入</dt><dd>{{ manifest.scene_id }}</dd><button class="text-action" @click="step = 1">修改</button></div>
           </dl>
           <div v-if="taskDraft.area" class="task-scope-review"><ReferenceAreaMap preview :collection="null" :initial-selection="taskDraft.area" /></div>
+          <div class="scope-strip" role="status">{{ reviewRunEligibility }}</div>
           <p v-if="manifest && runBlock" class="screen-notice">{{ runBlock }}</p>
           <label v-if="taskDraft.base && !taskDraft.registered" class="field-row"><span>草稿版本变更原因</span><input v-model.trim="changeReason" maxlength="500" /></label>
         </section>
@@ -884,6 +936,7 @@ onMounted(async () => {
           <button v-if="step > 0" type="button" class="save-local" :disabled="submitting" @click="step--">上一步</button>
           <button type="button" class="save-local" :disabled="submitting" @click="saveDraft">保存草稿</button>
           <button v-if="step === 2" type="button" class="save-draft" :disabled="!validForRegistration || submitting || Boolean(taskDraft.registered)" @click="registerDraft">{{ taskDraft.registered ? '已保存' : '保存任务' }}</button>
+          <RouterLink v-if="step === 2 && registeredSample" class="save-draft" :to="{ path: '/tasks', query: { loop: registeredSample.draft_id, revision: registeredSample.revision } }">进入运行验收样例</RouterLink>
           <button v-if="step < 2" type="button" class="save-draft" :disabled="step === 0 ? !taskDraft.area || editingBoundary : !readyForReview" @click="step++">下一步</button>
           <button v-else-if="canUseLocalPipeline && manifest" type="button" class="save-local" :disabled="!readyForReview || Boolean(runBlock) || submitting" @click="submitRun">{{ submitting ? '正在提交…' : '运行本地模型' }}</button>
         </footer>

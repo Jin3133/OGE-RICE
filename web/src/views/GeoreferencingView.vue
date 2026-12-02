@@ -333,7 +333,7 @@ onBeforeUnmount(() => {
     </div>
     <div v-else class="georef-empty">选择源影像后将在此显示双视图。影像仅在本机浏览器中读取，不上传至后台。</div>
 
-    <div class="georef-bottom-grid">
+    <div v-if="imageUrl" class="georef-bottom-grid">
       <section class="gcp-panel">
         <div class="panel-heading"><h3>控制点对</h3><div class="gcp-heading-actions"><button type="button" :disabled="!sourceFile || !targetExtent || suggesting" @click="suggestPoints">{{ suggesting ? '正在匹配…' : '自动推荐' }}</button><button v-if="candidatePointIds.length" type="button" @click="confirmAllCandidates">全部确认</button><label>导入候选<input type="file" accept=".json,application/json" @change="readControlPoints" /></label><button type="button" :disabled="!points.length" @click="clearPoints">清空</button></div></div>
         <p v-if="suggestionSummary" class="gcp-suggestion-note">{{ suggestionSummary }} 候选点不会自动进入正式拟合，请逐点核对或点击“全部确认”。</p>

@@ -61,6 +61,6 @@ onUnmounted(() => { active = false; clearTimeout(timer) })
         <div><dt>定额版本</dt><dd>{{ operation.quota_version || '—' }}</dd></div>
       </dl>
     </div>
-    <footer class="wizard-actions"><RouterLink v-if="operation.business_result_task_id" class="save-draft" :to="{ path: '/results', query: { task: operation.business_result_task_id } }">查看成果</RouterLink></footer>
+    <footer class="wizard-actions"><RouterLink v-if="operation.business_result_task_id" class="save-draft" :to="{ path: '/results', query: { task: operation.business_result_task_id, version: operation.result_revision ?? undefined } }">查看成果</RouterLink></footer>
   </template>
 </template>

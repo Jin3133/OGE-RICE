@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 
 import { api } from '@/services/api'
-import type { OgeAssessment, OgeAssessmentConfirmation, OgeCropContext, OgeLiveOperation, OgeStageCode } from '@/types/api'
+import { irrigationMethodName } from '@/lib/analysisData'
+import type { IrrigationQuotaRecord, OgeAssessment, OgeAssessmentConfirmation, OgeCropContext, OgeLiveOperation, OgeStageCode } from '@/types/api'
 
 const stages: Record<OgeStageCode, string> = {
   reviving: '返青期',
@@ -31,6 +32,45 @@ let disposed = false
 const displayed = computed(() =>
   history.value.find((item) => item.revision === selectedRevision.value) ?? current.value,
 )
+const seasonalOpen = ref(false)
+const seasonalLoading = ref(false)
+const seasonalError = ref('')
+const seasonalRecords = ref<IrrigationQuotaRecord[]>([])
+const alternativeQuotaId = ref('')
+const alternativeQuota = computed(() => seasonalRecords.value.find((item) => item.id === alternativeQuotaId.value))
+const alternativeDemand = computed(() => {
+  const area = displayed.value?.candidate_area_mu
+  const quota = alternativeQuota.value?.value_m3_per_mu
+  return area == null || quota == null ? null : Math.round(area * quota * 100) / 100
+})
+const formatVolume = (value: number) => value.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+watch(() => displayed.value?.revision, () => {
+  seasonalOpen.value = false
+  alternativeQuotaId.value = ''
+})
+
+async function openSeasonalPreview() {
+  seasonalOpen.value = true
+  seasonalLoading.value = true
+  seasonalError.value = ''
+  try {
+    const response = await api.irrigationQuotas({
+      province_code: '42', zone_code: 'jianghan_plain', analysis_date: '2025-08-16',
+      season: 'middle_rice', scope: 'seasonal',
+    })
+    seasonalRecords.value = response.records.filter((record) =>
+      record.zone_code === 'jianghan_plain' && record.season === 'middle_rice' &&
+      record.scope === 'seasonal' && record.assurance_pct === 50 &&
+      ['flooding', 'shallow_storage'].includes(record.method),
+    )
+    if (!seasonalRecords.value.length) seasonalError.value = '定额库暂未返回适用的整季 P50 定额。'
+  } catch {
+    seasonalError.value = '暂时无法读取整季定额，可重试。'
+  } finally {
+    seasonalLoading.value = false
+  }
+}
 const form = reactive({
   cropStatus: '' as '' | OgeCropContext['status'],
   cropEvidence: '',
@@ -94,21 +134,6 @@ async function launchLiveRun() {
     liveError.value = reason instanceof Error ? reason.message : '没有提交 OGE 新任务'
   } finally {
     liveSubmitting.value = false
-  }
-}
-
-async function importBatch() {
-  busy.value = true
-  error.value = ''
-  try {
-    current.value = await api.importOgeAssessment()
-    history.value = await api.ogeAssessmentVersions()
-    selectedRevision.value = null
-    message.value = '已登记 OGE 云端批处理成果及适用的情景估算；未启动新的遥感计算。'
-  } catch (reason) {
-    showError(reason)
-  } finally {
-    busy.value = false
   }
 }
 
@@ -219,7 +244,7 @@ onBeforeUnmount(() => {
   <article class="oge-assessment">
     <header>
       <div>
-        <span class="section-tag">OGE · {{ displayed?.source.result_mode === 'live_service' ? '实时任务成果' : '已核验批处理成果' }}</span>
+        <span v-if="displayed" class="section-tag">OGE · {{ displayed.source.result_mode === 'live_service' ? '实时任务成果' : '已核验批处理成果' }}</span>
         <h3>江夏 1 公里样区 · 参考灌溉需水评估</h3>
         <p>2025 年 · 中稻用水测算</p>
       </div>
@@ -235,7 +260,7 @@ onBeforeUnmount(() => {
       <button v-if="liveEnabled" class="primary" type="button" :disabled="liveSubmitting || liveInProgress || reviewing" @click="launchLiveRun">发起江夏 OGE 新任务</button>
       <button v-if="liveOperation" class="minor" type="button" @click="syncLiveRun">刷新任务状态</button>
     </div>
-    <p v-if="liveError" class="notice is-error" role="alert">{{ liveError }}</p>
+    <p v-if="liveError && !error" class="notice is-error" role="alert">{{ liveError }}</p>
     <div v-if="liveOperation" class="notice" role="status">
       <strong>{{ liveLabels[liveOperation.status] }}</strong>
       <p v-if="liveOperation.service_name">本次 OGE 服务：{{ liveOperation.service_name }}</p>
@@ -244,12 +269,7 @@ onBeforeUnmount(() => {
       <p v-if="liveOperation.error_message">{{ liveOperation.error_message }}（{{ liveOperation.error_code }}）</p>
     </div>
 
-    <div v-if="!displayed" class="actions">
-      <button class="primary" type="button" :disabled="busy" @click="importBatch">
-        {{ busy ? '读取中…' : '从 OGE 导入已核验成果' }}
-      </button>
-    </div>
-    <template v-else>
+    <template v-if="displayed">
       <div class="result-metrics">
         <article><span>遥感估算种植面积</span><strong>{{ displayed.source.candidate_area_m2.toLocaleString() }}</strong><small>m² · {{ displayed.candidate_area_mu.toLocaleString() }} 亩</small></article>
         <article v-if="displayed.candidate_scenario" class="is-primary"><span>中稻整季参考需水</span><strong>{{ displayed.candidate_scenario.reference_demand_m3.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</strong><small>m³ · 净灌溉</small></article>
@@ -275,12 +295,26 @@ onBeforeUnmount(() => {
         </dl>
       </details>
       <div class="actions">
-        <button v-if="selectedRevision === null && !displayed.candidate_scenario && displayed.status !== 'not_applicable'" class="minor" type="button" :disabled="busy || reviewing" @click="importBatch">读取 OGE 成果并更新整季估算</button>
+        <button v-if="displayed.candidate_scenario" class="minor" type="button" :aria-expanded="seasonalOpen" :disabled="seasonalLoading" @click="seasonalOpen ? seasonalOpen = false : openSeasonalPreview()">调整整季定额试算</button>
         <button class="minor" type="button" :disabled="busy" @click="openReview">{{ displayed.reference_demand_m3 === null ? '配置阶段测算' : '调整阶段参数' }}</button>
         <button class="minor" type="button" @click="downloadResult">导出结果</button>
         <label>版本 <select v-model="selectedRevision" :disabled="reviewing"><option :value="null">当前版</option><option v-for="item in history" :key="item.revision" :value="item.revision">第 {{ item.revision }} 版</option></select></label>
       </div>
+      <section v-if="seasonalOpen && displayed.candidate_scenario" class="notice" aria-label="整季定额试算">
+        <p>使用当前第 {{ displayed.revision }} 版的遥感估算面积 {{ displayed.candidate_area_mu }} 亩。</p>
+        <p v-if="seasonalLoading" role="status">正在读取整季定额…</p>
+        <p v-else-if="seasonalError" role="alert">{{ seasonalError }} <button type="button" class="minor" @click="openSeasonalPreview">重试</button></p>
+        <template v-else>
+          <label>对比定额 <select v-model="alternativeQuotaId"><option value="">选择定额</option><option v-for="record in seasonalRecords" :key="record.id" :value="record.id">{{ irrigationMethodName(record.method) }} P50 · {{ record.value_m3_per_mu }} m³/亩</option></select></label>
+          <p v-if="alternativeQuota">出处：<a :href="alternativeQuota.standard.source_url" target="_blank" rel="noopener noreferrer">{{ alternativeQuota.standard.reference }}</a> · {{ alternativeQuota.source_locator }}</p>
+          <p v-if="alternativeDemand !== null" role="status">原结果 {{ formatVolume(displayed.candidate_scenario.reference_demand_m3) }} m³ → 试算 {{ formatVolume(alternativeDemand) }} m³</p>
+        </template>
+        <small>试算保留原成果。正式保存为新版本待任务复算接口接通。</small>
+      </section>
     </template>
+
+    <p v-else-if="busy" class="notice" role="status">正在读取成果…</p>
+    <p v-else-if="!error" class="notice">暂无已登记的江夏成果。<RouterLink class="minor" to="/tasks">查看分析任务</RouterLink></p>
 
     <form v-if="reviewing" class="review-form" @submit.prevent="saveReview">
       <fieldset>
