@@ -18,7 +18,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 COPY deployment/review/requirements.lock /tmp/requirements.lock
 RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install --only-binary=:all: --require-hashes -r /tmp/requirements.lock \
+    pip install --timeout 60 --retries 5 --no-cache-dir --only-binary=:all: --require-hashes -r /tmp/requirements.lock \
     && rm /tmp/requirements.lock \
     && groupadd --gid 10001 app \
     && useradd --uid 10001 --gid app --no-create-home --home-dir /nonexistent app
@@ -28,6 +28,7 @@ COPY alembic.ini ./
 COPY migrations/ ./migrations/
 COPY data/reference/agronomy/ ./data/reference/agronomy/
 COPY deployment/review/*.py deployment/review/entrypoint.sh deployment/review/jiangxia-verified-snapshots.json ./deployment/review/
+RUN sed -i 's/\r$//' /app/deployment/review/entrypoint.sh
 COPY --from=frontend /build/dist ./static/
 USER 10001:10001
 RUN python -c "import deployment.review.web"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import fixture from '../../fixtures/jiangxia-business-loop.json'
+import fixture from '@/fixtures/jiangxia-business-loop.json'
 
 const props = defineProps<{ taskId: string; revision: number }>()
 const first = fixture.results[0]!

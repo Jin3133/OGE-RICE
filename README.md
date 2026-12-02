@@ -2,6 +2,14 @@
 
 禾灌智析项目的遥感模型、灌溉需水业务服务、PostGIS数据库与Web应用工程。
 
+## 当前平台与部署下载
+
+前台及评审部署统一在 `codex/web-workspace-integration` 分支继续更新。当前可用部署包只有一个入口：[下载最新跨平台部署包](https://github.com/Jin3133/OGE-RICE/releases/latest)。包含源码、应用镜像、PostGIS 镜像和启动脚本。
+
+下载 `oge-rice-review-current.zip` 并完整解压。Windows 双击 `start-review.cmd`；macOS/Linux 在解压目录运行 `sh start-review.sh`。需先启动 Docker Desktop/Engine。就绪后访问 `http://127.0.0.1:8080`；端口占用时修改解压目录 `.env.review` 中的 `OGE_REVIEW_PORT`。GitHub 提供源码和部署包下载，完整平台由本机 Docker 服务运行。
+
+详细操作见 [评审部署说明](deployment/review/README.md)，本轮修复与验收范围见 [部署检查记录](deployment/review/inspection-2026-12-02.md)。
+
 ## 当前目标
 
 1. 使用 OGE 官方武汉一号耕地分割数据建立可复现基线。
