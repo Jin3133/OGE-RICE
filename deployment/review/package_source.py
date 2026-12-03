@@ -21,6 +21,7 @@ FIXED = (
     "docs/04-development/yuelai-service-publication-reference.md",
     "docs/04-development/业务闭环验收与双人分工.md",
     "docs/04-development/merged-progress-and-next-steps-2026-12-03.md",
+    "docs/04-development/web-oge-saved-task-execution.md",
     "deployment/oge/native_stats/jiangxia_candidate_stats_geojson_v6.py",
     "data/catalog/yuelai_boundary_registry.json",
     "tools/seed_yuelai_reference_area.py",

@@ -1,0 +1,89 @@
+{
+  "recorded_at": "2026-12-03T11:58:03.337476+00:00",
+  "draft_id": "draft_e9e1210bf95844f3b414a5e40be721f7",
+  "task_revision": 1,
+  "operation_id": "oge_yl_d33dd82d4b4c7f3ed628ac9eb3309de5",
+  "process_id": "job-e4eff60a-b522-4213-97f1-cded4f698c08",
+  "result_record_id": 17783,
+  "service_name": "yuelai_candidate_stats_v5",
+  "cloud_compute_submissions": 1,
+  "status": "succeeded",
+  "area_mu": 112228.5,
+  "positive_pixels": 748190,
+  "initial_quota_m3_per_mu": 400,
+  "initial_demand_m3": 44891400,
+  "feedback_versions": [
+    {
+      "revision": 1,
+      "quota": 400,
+      "demand_m3": 44891400
+    },
+    {
+      "revision": 2,
+      "quota": 460,
+      "demand_m3": 51625110
+    },
+    {
+      "revision": 3,
+      "quota": 400,
+      "demand_m3": 44891400
+    }
+  ],
+  "global_assessment_unchanged": true,
+  "ui_checks": [
+    "wizard saved task with selected 400 quota",
+    "saved task launched new OGE job",
+    "scoped result updated automatically",
+    "feedback versions saved without new OGE job",
+    "old version selectable",
+    "task list and overview link to this task result",
+    "page reload restores current task result"
+  ],
+  "artifacts": [
+    {
+      "path": "data/quality/yuelai_saved_task_run_2026-12-03/README.md",
+      "sha256": "71bd4862a4a77044ba46218846c0ec45f79f29359c3a505f0b47d53e61fada1f"
+    },
+    {
+      "path": "data/quality/yuelai_saved_task_run_2026-12-03/assessment-current.json",
+      "sha256": "58dbe9d60dd2507b1952cd8b16a621c5cb096692143317f4cc64c541c6378b3f"
+    },
+    {
+      "path": "data/quality/yuelai_saved_task_run_2026-12-03/assessment-revision-1.json",
+      "sha256": "d2fd81992e696ceff1537923d9bdee2aa3217e7f79401b0fa3a582710b3f6fce"
+    },
+    {
+      "path": "data/quality/yuelai_saved_task_run_2026-12-03/assessment-versions.json",
+      "sha256": "bee342aa2d9aad2d8dc0fef8b5afa84204aa0bd7cfbd8783e66c32c0b5eea1c9"
+    },
+    {
+      "path": "data/quality/yuelai_saved_task_run_2026-12-03/backend-request-snapshot.json",
+      "sha256": "24ca67a58782aecfb6cb119991f6b0e187c0f40d6bdd1097989ad2b6f126d16f"
+    },
+    {
+      "path": "data/quality/yuelai_saved_task_run_2026-12-03/global-assessment-after-feedback.json",
+      "sha256": "616dc3ec0e36a5a7c24bda2a0965b76450edd96a6687802d5b216db39fbea645"
+    },
+    {
+      "path": "data/quality/yuelai_saved_task_run_2026-12-03/global-assessment-before-feedback.json",
+      "sha256": "616dc3ec0e36a5a7c24bda2a0965b76450edd96a6687802d5b216db39fbea645"
+    },
+    {
+      "path": "data/quality/yuelai_saved_task_run_2026-12-03/oge-counts.geojson",
+      "sha256": "5b9edb9165d03e1b52e0fda0f618681c1a1853d15cfcf8280c88034b58ab4c3f"
+    },
+    {
+      "path": "data/quality/yuelai_saved_task_run_2026-12-03/oge-process-status.json",
+      "sha256": "223ffb60efe8b97dc1218f212d4ba8b83875cd90cf3d43613b27f01168447faf"
+    },
+    {
+      "path": "data/quality/yuelai_saved_task_run_2026-12-03/operation.json",
+      "sha256": "08e0e0ae862772490aebb0075980127decb2a1f23a39385cf509836a9303bad7"
+    },
+    {
+      "path": "data/quality/yuelai_saved_task_run_2026-12-03/task-configuration.json",
+      "sha256": "7f97fdc898697fe31fda91002c599543d47cadbd6deb5b3976c7ad1dca5ee83e"
+    }
+  ],
+  "completed_task_restored_after_backend_restart": true
+}

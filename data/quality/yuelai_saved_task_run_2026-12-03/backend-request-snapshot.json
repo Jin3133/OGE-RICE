@@ -1,0 +1,32 @@
+{
+  "operation_id": "oge_yl_d33dd82d4b4c7f3ed628ac9eb3309de5",
+  "target_resource_id": "yl-task:4d1830df571b7ea6d1537cd30b2571de",
+  "submitted_at": "2026-12-03T11:53:29.797881+00:00",
+  "started_at": "2026-12-03T11:53:29.830631+00:00",
+  "finished_at": "2026-12-03T11:55:12.968077+00:00",
+  "request_payload": {
+    "task": {
+      "name": "悦来种植季分析 · 已保存任务运行",
+      "draft_id": "draft_e9e1210bf95844f3b414a5e40be721f7",
+      "revision": 1,
+      "analysis_end": "2025-10-05",
+      "analysis_start": "2025-08-16",
+      "quota_record_id": "jiangsu-sushuijie-2025-2.tongnan_yangtze_plain.rice.advanced.p50",
+      "quota_value_m3_per_mu": 400.0
+    },
+    "endpoint": "/api/management/gp-service/process/yuelai_candidate_stats_v5/api",
+    "parameters": {
+      "coverageID": "T51SUR_20250825T023611",
+      "ndviThreshold": 0.25
+    },
+    "oge_service": "yuelai_candidate_stats_v5",
+    "boundary_sha256": "660349578051fc8712bb3e02cea101459c80d69f8d14a80325fc7869c1ba5c07",
+    "boundary_version": "yuelai-affine-6gcp-v1"
+  },
+  "result_summary": {
+    "process_id": "job-e4eff60a-b522-4213-97f1-cded4f698c08",
+    "positive_pixels": 748190,
+    "candidate_area_m2": 74819000.0,
+    "reference_demand_m3": 44891400.0
+  }
+}

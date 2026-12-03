@@ -20,6 +20,7 @@ const ogeArea = ref<ReferenceAreaFeature>()
 const ogeAvailable = ref(false)
 const yuelaiArea = ref<ReferenceAreaFeature>()
 const yuelaiAssessment = ref<YuelaiAssessment | null>(null)
+const requestedDraft = computed(() => typeof route.query.draft === 'string' ? route.query.draft : undefined)
 const selectedTask = ref('')
 const selectedId = ref<string | null>(null)
 const loading = ref(true)
@@ -181,7 +182,7 @@ onMounted(load)
       <div v-if="showingOge" class="oge-workspace-assessment">
         <OgeAssessmentPanel />
       </div>
-      <YuelaiAssessmentPanel v-if="showingYuelai" result-view @updated="receiveYuelai" />
+      <YuelaiAssessmentPanel v-if="showingYuelai" :key="requestedDraft ?? 'sample'" :draft-id="requestedDraft" result-view @updated="receiveYuelai" />
       <div v-if="result" class="result-overview-strip">
         <div><span>{{ areaTitle }}</span><strong>{{ numberLabel(result.total_candidate_area_mu, ' 亩') }}</strong></div>
         <div v-if="result.total_reference_irrigation_demand_m3 != null"><span>阶段定额</span><strong>{{ quotas.length === 1 ? numberLabel(quotas[0], ' m³/亩') : '各区域定额不同' }}</strong></div>

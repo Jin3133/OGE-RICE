@@ -8,7 +8,7 @@ import { api } from '@/services/api'
 import { dateTime } from '@/services/taskLabels'
 import type { OgeLiveOperation, YuelaiAssessment, YuelaiConfiguration } from '@/types/api'
 
-const props = withDefaults(defineProps<{ resultView?: boolean }>(), { resultView: false })
+const props = withDefaults(defineProps<{ resultView?: boolean; draftId?: string }>(), { resultView: false })
 const emit = defineEmits<{
   updated: [assessment: YuelaiAssessment]
   operation: [operation: OgeLiveOperation | null]
@@ -46,7 +46,7 @@ const liveLabel = computed(() => live.value ? ({
 }[live.value.status]) : '')
 
 async function loadAssessment() {
-  const [snapshot, versions] = await Promise.all([api.yuelaiAssessment(), api.yuelaiAssessmentVersions()])
+  const [snapshot, versions] = await Promise.all([api.yuelaiAssessment(props.draftId), api.yuelaiAssessmentVersions(props.draftId)])
   if (disposed) return
   current.value = snapshot
   history.value = versions.sort((left, right) => right.revision - left.revision)
@@ -59,7 +59,7 @@ async function loadAssessment() {
 async function syncLive() {
   clearTimeout(timer)
   try {
-    const status = await api.yuelaiLiveStatus()
+    const status = await api.yuelaiLiveStatus(props.draftId)
     if (disposed) return
     enabled.value = status.enabled
     live.value = status.latest
@@ -79,7 +79,7 @@ async function load() {
   loading.value = true
   error.value = ''
   try {
-    const [config] = await Promise.all([api.yuelaiConfiguration(), loadAssessment()])
+    const [config] = await Promise.all([api.yuelaiConfiguration(props.draftId), loadAssessment()])
     if (disposed) return
     configuration.value = config
     if (!form.quotaId) form.quotaId = config.default_quota.record_id
@@ -98,7 +98,7 @@ async function launch() {
   message.value = ''
   selectedRevision.value = null
   try {
-    live.value = await api.launchYuelaiLiveRun(submissionKey)
+    live.value = await api.launchYuelaiLiveRun(submissionKey, configuration.value.task ? { draft_id: configuration.value.task.draft_id, expected_revision: configuration.value.task.revision } : undefined)
     submissionKey = crypto.randomUUID()
     emit('operation', live.value)
     await syncLive()
@@ -127,7 +127,7 @@ async function saveFeedback() {
       quota_record_id: form.quotaId,
       reviewed_by: form.actor.trim(),
       reason: form.reason.trim(),
-    })
+    }, props.draftId)
     current.value = saved
     history.value = [saved, ...history.value.filter((item) => item.revision !== saved.revision)]
     selectedRevision.value = null
@@ -158,10 +158,10 @@ onBeforeUnmount(() => { disposed = true; clearTimeout(timer) })
 <template>
   <article class="yuelai-assessment" aria-label="悦来灌区云端分析">
     <header class="yuelai-heading">
-      <div><h2>悦来灌区 · 2025 年单季稻</h2><p>江苏省南通市海门区 · 种植季参考需水评估</p></div>
+      <div><h2>{{ configuration?.task?.name ?? current?.task?.name ?? "悦来灌区 · 2025 年单季稻" }}</h2><p>江苏省南通市海门区 · 种植季参考需水评估</p></div>
       <div class="yuelai-actions">
         <button v-if="!resultView && mapBoundary" type="button" class="save-local" :aria-expanded="mapOpen" @click="mapOpen = !mapOpen">{{ mapOpen ? '收起范围' : '查看分析范围' }}</button>
-        <button type="button" class="save-draft" :disabled="loading || !enabled || submitting || inProgress" @click="launch">{{ submitting ? '正在提交…' : inProgress ? '分析运行中…' : '运行悦来分析' }}</button>
+        <button type="button" class="save-draft" :disabled="loading || !enabled || submitting || inProgress" @click="launch">{{ submitting ? '正在提交…' : inProgress ? '分析运行中…' : props.draftId ? '运行本任务' : '运行悦来分析' }}</button>
       </div>
     </header>
     <p v-if="loading" class="screen-notice" role="status">正在读取悦来任务…</p>
@@ -192,10 +192,12 @@ onBeforeUnmount(() => { disposed = true; clearTimeout(timer) })
             <label>成果版本 <select v-model="selectedRevision" aria-label="悦来成果版本"><option :value="null">当前版本</option><option v-for="item in history" :key="item.revision" :value="item.revision">第 {{ item.revision }} 版 · {{ showNumber(item.quota.value_m3_per_mu) }} m³/亩</option></select></label>
             <button type="button" class="save-local" @click="download">导出结果</button>
             <button type="button" class="save-local" :disabled="inProgress || !!viewingHistory" @click="openFeedback">调整定额与反馈</button>
-            <RouterLink v-if="!resultView" class="save-local" :to="{ path: '/results', query: { task: yuelaiAreaId } }">查看成果地图</RouterLink>
+            <RouterLink v-if="!resultView" class="save-local" :to="{ path: '/results', query: { task: yuelaiAreaId, draft: props.draftId } }">查看成果地图</RouterLink>
           </div>
         </div>
         <details class="yuelai-source"><summary>计算依据与来源</summary><dl>
+          <div v-if="displayed.task"><dt>来源任务</dt><dd>{{ displayed.task.name }} · 第 {{ displayed.task.revision }} 版 · {{ displayed.task.draft_id }}</dd></div>
+          <div><dt>后台操作</dt><dd>{{ displayed.source.operation_id }}</dd></div>
           <div><dt>计算方式</dt><dd>遥感估算种植面积（亩）× 种植季灌溉定额（m³/亩）</dd></div>
           <div><dt>定额标准</dt><dd>{{ displayed.quota.standard }} · <a :href="displayed.quota.source" target="_blank" rel="noopener noreferrer">查看来源</a></dd></div>
           <div><dt>影像</dt><dd>{{ displayed.source.coverage_id }}</dd></div>

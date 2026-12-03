@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 
 import BusinessResultMap from '@/components/BusinessResultMap.vue'
 import { sampleAreaId, showNumber, yuelaiAreaId } from '@/lib/analysisData'
@@ -8,6 +9,8 @@ import { api } from '@/services/api'
 import { dateTime, operationLabels, stageLabel } from '@/services/taskLabels'
 import type { ManagementUnitFeature, ModelPipelineOperationResponse, OgeAssessment, OgeLiveOperation, ReferenceAreaFeature, YuelaiAssessment } from '@/types/api'
 
+const router = useRouter()
+const savedYuelaiRuns = ref<OgeLiveOperation[]>([])
 const tasks = ref<ModelPipelineOperationResponse[]>([])
 const units = ref<ManagementUnitFeature[]>([])
 const sample = ref<ReferenceAreaFeature>()
@@ -26,7 +29,8 @@ const yuelaiStatus = computed(() => yuelaiOperation.value?.status ?? 'succeeded'
 const counts = computed(() => (['queued', 'running', 'succeeded'] as const).map((status) => ({
   label: operationLabels[status],
   value: tasks.value.filter((task) => task.status === status).length + Number(status === 'succeeded' && !!assessment.value)
-    + Number(!!(yuelaiAssessment.value || yuelaiOperation.value) && status === yuelaiStatus.value),
+    + Number(!!(yuelaiAssessment.value || yuelaiOperation.value) && status === yuelaiStatus.value)
+    + savedYuelaiRuns.value.filter((run) => run.status === status).length,
 })))
 const mapUnit = computed(() => showYuelai.value && yuelaiArea.value ? yuelaiArea.value
   : units.value.find((unit) => selected.value?.unit_ids?.includes(unit.properties.unit_id)) ?? sample.value ?? units.value[0])
@@ -34,9 +38,10 @@ const mapUnit = computed(() => showYuelai.value && yuelaiArea.value ? yuelaiArea
 async function syncYuelai() {
   clearTimeout(timer)
   try {
-    const status = await api.yuelaiLiveStatus()
+    const [status, saved] = await Promise.all([api.yuelaiLiveStatus(), api.yuelaiTaskRuns()])
     if (disposed) return
     yuelaiOperation.value = status.latest
+    savedYuelaiRuns.value = saved
     if (status.latest?.assessment_revision && status.latest.assessment_revision > (yuelaiAssessment.value?.revision ?? 0)) {
       const snapshot = await api.yuelaiAssessment()
       if (disposed) return
@@ -44,7 +49,7 @@ async function syncYuelai() {
       if (snapshot) yuelaiArea.value = yuelaiReferenceArea(snapshot)
     }
   } catch { /* Other task records remain available if this service is unavailable. */ }
-  if (!disposed && ['queued', 'running'].includes(yuelaiOperation.value?.status ?? '')) timer = setTimeout(syncYuelai, 4000)
+  if (!disposed && (['queued', 'running'].includes(yuelaiOperation.value?.status ?? '') || savedYuelaiRuns.value.some((run) => ['queued', 'running'].includes(run.status)))) timer = setTimeout(syncYuelai, 4000)
 }
 
 async function load() {
@@ -88,7 +93,13 @@ onBeforeUnmount(() => { disposed = true; clearTimeout(timer) })
       <section>
         <header class="inline-heading"><h2>最近任务</h2><RouterLink to="/tasks">全部任务 ›</RouterLink></header>
         <p v-if="error" role="alert" class="screen-notice">{{ error }} <button class="save-local" @click="load">重试</button></p>
-        <p v-else-if="loading || (!tasks.length && !assessment && !yuelaiAssessment && !yuelaiOperation)" class="screen-notice">{{ loading ? '正在读取任务…' : '暂无已提交的分析任务。' }}</p>
+        <p v-else-if="loading || (!tasks.length && !assessment && !yuelaiAssessment && !yuelaiOperation && !savedYuelaiRuns.length)" class="screen-notice">{{ loading ? '正在读取任务…' : '暂无已提交的分析任务。' }}</p>
+        <div v-for="run in savedYuelaiRuns" :key="run.operation_id" class="recent-task">
+          <button type="button" @click="router.push({ path: '/results', query: { task: yuelaiAreaId, draft: run.task?.draft_id } })">
+            <span><strong>{{ run.task?.name }}</strong><small>已保存任务 · 第 {{ run.task?.revision }} 版</small></span>
+            <span class="status-pill" :data-status="run.status">{{ operationLabels[run.status] }}</span>
+          </button>
+        </div>
         <div v-if="yuelaiAssessment || yuelaiOperation" class="recent-task" :class="{ selected: showYuelai }">
           <button type="button" :aria-expanded="showYuelai" @click="showYuelai = !showYuelai; showSample = false; selected = null">
             <span><strong>悦来灌区 · 单季稻需水分析</strong><small>OGE · {{ yuelaiAssessment ? `第 ${yuelaiAssessment.revision} 版` : '云端任务' }}</small></span>

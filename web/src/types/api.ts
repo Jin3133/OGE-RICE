@@ -437,7 +437,18 @@ export interface OgeAssessment extends OgeAssessmentInputs {
   } | null
 }
 
+export interface YuelaiTaskBinding {
+  draft_id: string
+  revision: number
+  name: string
+  analysis_start: string
+  analysis_end: string
+  quota_record_id: string
+  quota_value_m3_per_mu: number
+}
+
 export interface OgeLiveOperation {
+  task?: YuelaiTaskBinding | null
   operation_id: string
   status: 'queued' | 'running' | 'succeeded' | 'failed'
   process_id: string | null
@@ -462,6 +473,7 @@ export interface YuelaiQuota {
 }
 
 export interface YuelaiConfiguration {
+  task?: YuelaiTaskBinding | null
   unit_id: string
   unit_name: string
   coverage_id: string
@@ -474,7 +486,8 @@ export interface YuelaiConfiguration {
 }
 
 export interface YuelaiAssessment {
-  assessment_id: 'yuelai-v5'
+  assessment_id: string
+  task?: YuelaiTaskBinding | null
   unit_name: string
   revision: number
   previous_revision: number | null

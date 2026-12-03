@@ -105,7 +105,7 @@ const selectedReference = computed(() => collection.value?.features.find(
 const sampleSelected = computed(() => selectedReference.value?.properties.area_id === sampleAreaId)
 const reviewRunEligibility = computed(() => {
   if (selectedReference.value?.properties.area_id === yuelaiAreaId && taskDraft.area?.method === 'reference_area') {
-    return '悦来已接入固定范围云端分析，可在任务列表的悦来分析卡片运行并查看成果。'
+    return '保存后可运行本任务，系统将采用任务选择的整季定额生成对应成果。'
   }
   if (!sampleSelected.value || taskDraft.area?.method !== 'reference_area') {
     return '当前范围可以保存；已接入的云端样区为悦来灌区和江夏 1 公里样区。'
@@ -197,9 +197,52 @@ const yuelaiStatus = computed(() => yuelaiOperation.value?.status ?? 'succeeded'
 const showYuelai = computed(() => !!(yuelaiAssessment.value || yuelaiOperation.value)
   && (!statusFilter.value || statusFilter.value === yuelaiStatus.value)
   && '悦来灌区 2025 单季稻 海门 江苏'.includes(search.value.trim()))
-const filteredDrafts = computed(() => (!statusFilter.value || statusFilter.value === 'draft')
-  ? editableDrafts.value.filter((draft) => [draft.name, draft.draft_id, draftRegion(draft)].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))
-  : [])
+const savedRuns = ref<OgeLiveOperation[]>([])
+const savedRunError = ref('')
+const runningDraft = ref('')
+const savedRunKeys = new Map<string, string>()
+let savedRunTimer: ReturnType<typeof setTimeout> | undefined
+let tasksDisposed = false
+const draftRun = (draft: AnalysisTaskDraftResponse) => savedRuns.value.find((run) => run.task?.draft_id === draft.draft_id)
+const draftStatus = (draft: AnalysisTaskDraftResponse) => {
+  const run = draftRun(draft)
+  return run?.task?.revision === draft.revision ? run.status : 'draft'
+}
+const draftResultRoute = (draftId: string) => ({ path: '/results', query: { task: yuelaiAreaId, draft: draftId } })
+function isYuelaiDraft(draft: AnalysisTaskDraftResponse) {
+  return draft.area.method === 'reference_area' && draft.area.source_area_id === yuelaiAreaId &&
+    draft.analysis_year === 2025 && draft.season === 'single_season_rice' && draft.quota_scope === 'seasonal' &&
+    !!draft.quota_record_id && draft.analysis_start <= '2025-08-25' && draft.analysis_end >= '2025-08-25'
+}
+async function loadSavedRuns() {
+  clearTimeout(savedRunTimer)
+  try {
+    const rows = await api.yuelaiTaskRuns()
+    if (tasksDisposed) return
+    savedRuns.value = rows
+    if (rows.some((run) => ['queued', 'running'].includes(run.status))) savedRunTimer = setTimeout(loadSavedRuns, 4000)
+  } catch { if (!tasksDisposed) savedRunError.value = '已保存任务的运行记录读取失败，请刷新重试。' }
+}
+async function runSavedTask(draft: AnalysisTaskDraftResponse) {
+  if (runningDraft.value) return
+  runningDraft.value = draft.draft_id
+  savedRunError.value = ''
+  const keyId = `${draft.draft_id}:${draft.revision}`
+  if (!savedRunKeys.has(keyId)) savedRunKeys.set(keyId, crypto.randomUUID())
+  try {
+    await api.launchYuelaiLiveRun(savedRunKeys.get(keyId)!, { draft_id: draft.draft_id, expected_revision: draft.revision })
+    await router.push(draftResultRoute(draft.draft_id))
+  } catch (reason) {
+    savedRunError.value = reason instanceof Error ? reason.message : '运行提交失败'
+  } finally { runningDraft.value = '' }
+}
+const registeredYuelai = computed(() => editableDrafts.value.find((draft) =>
+  draft.draft_id === taskDraft.registered?.draftId && draft.revision === taskDraft.registered?.revision && isYuelaiDraft(draft),
+))
+const filteredDrafts = computed(() => editableDrafts.value.filter((draft) =>
+  (!statusFilter.value || statusFilter.value === draftStatus(draft)) &&
+  [draft.name, draft.draft_id, draftRegion(draft)].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()),
+))
 
 function draftRegion(draft: AnalysisTaskDraftResponse) {
   if (draft.area.display_name) return draft.area.display_name
@@ -624,6 +667,7 @@ function closeEditor() {
   editing.value = false
   void router.replace({ path: '/tasks' })
   void loadOperations()
+  void loadSavedRuns()
 }
 
 function saveDraft() {
@@ -707,12 +751,15 @@ watch(() => [form.periodStart, form.periodEnd, form.season, form.quotaProvince, 
   if (editing.value && !restoring.value) void loadQuotas()
 })
 onBeforeUnmount(() => {
+  tasksDisposed = true
+  clearTimeout(savedRunTimer)
   quotaRequest?.abort()
   scopeRequest?.abort()
 })
 
 onMounted(async () => {
   void loadOperations()
+  void loadSavedRuns()
   void refreshDrafts()
   void api.ogeAssessment().then((value) => { assessment.value = value }).catch(() => {})
   void loadUnits()
@@ -749,6 +796,7 @@ onMounted(async () => {
 
       <div v-if="!editing">
         <YuelaiAssessmentPanel id="yuelai-analysis" @updated="yuelaiAssessment = $event" @operation="yuelaiOperation = $event" />
+        <p v-if="savedRunError" class="screen-notice" role="alert">{{ savedRunError }} <button class="text-action" @click="loadSavedRuns">刷新运行记录</button></p>
         <div class="list-toolbar">
           <div class="filter-pills" aria-label="任务状态筛选">
             <button :aria-pressed="!statusFilter" @click="statusFilter = ''">全部任务</button>
@@ -798,8 +846,11 @@ onMounted(async () => {
                 <tr v-for="draft in filteredDrafts" :key="draft.draft_id">
                   <td><button type="button" class="text-action task-name-action" @click="restoreDraft(draft)">{{ draft.name }}</button><small>{{ dateTime(draft.changed_at) }}</small></td>
                   <td>{{ draftRegion(draft) || '—' }}<small>{{ draft.analysis_start }} 至 {{ draft.analysis_end }} · {{ draft.growth_stage_name }}</small></td>
-                  <td><span class="status-pill" data-status="draft">草稿</span></td>
-                  <td><RouterLink v-if="isLoopSample(draft)" class="task-row-action" :to="{ path: '/tasks', query: { loop: draft.draft_id, revision: draft.revision } }">继续验收样例</RouterLink><button v-else type="button" class="task-row-action" @click="restoreDraft(draft)">继续编辑</button></td>
+                  <td><span class="status-pill" :data-status="draftStatus(draft)">{{ draftStatus(draft) === 'draft' ? '已保存' : operationLabels[draftStatus(draft) as keyof typeof operationLabels] }}</span></td>
+                  <td>
+                    <RouterLink v-if="draftRun(draft)" class="task-row-action" :to="draftResultRoute(draft.draft_id)">{{ draftRun(draft)?.status === 'succeeded' ? '查看本次成果' : '查看运行详情' }}</RouterLink>
+                    <button v-if="isYuelaiDraft(draft) && !['queued', 'running'].includes(draftRun(draft)?.status ?? '')" type="button" class="task-row-action" :disabled="!!runningDraft" @click="runSavedTask(draft)">{{ runningDraft === draft.draft_id ? '正在提交…' : '运行分析' }}</button>
+                    <RouterLink v-if="isLoopSample(draft)" class="task-row-action" :to="{ path: '/tasks', query: { loop: draft.draft_id, revision: draft.revision } }">继续验收样例</RouterLink><button v-else type="button" class="task-row-action" @click="restoreDraft(draft)">继续编辑</button></td>
                 </tr>
               </tbody>
             </table>
@@ -921,7 +972,7 @@ onMounted(async () => {
           <div v-if="knownArea != null" class="task-calculation">
             <div><span>遥感估算种植面积</span><strong>{{ showNumber(knownArea * 0.0015) }} 亩</strong></div>
             <div><span>{{ stageName }}参考需水</span><strong>{{ demand == null ? '—' : showNumber(demand) + ' m³' }}</strong></div>
-            <p>取自江夏样区 2025 年成果</p>
+            <p>取自{{ selectedReference?.properties.name }} 2025 年已登记成果</p>
           </div>
           <details v-if="canUseLocalPipeline">
             <summary>本地模型配置</summary>
@@ -938,7 +989,7 @@ onMounted(async () => {
             <div><dt>分析时期</dt><dd>{{ form.periodStart }} 至 {{ form.periodEnd }} · {{ riceSeasonName(form.season) }}</dd><button class="text-action" @click="step = 1">修改</button></div>
             <div><dt>测算时段</dt><dd>{{ stageName }}</dd><button class="text-action" @click="step = 1">修改</button></div>
             <div><dt>灌溉定额</dt><dd>{{ quotaValue != null ? quotaValue + ' m³/亩 · ' + quotaSource : '待选择定额' }}</dd><button class="text-action" @click="step = 1">修改</button></div>
-            <div v-if="demand != null"><dt>参考需水试算</dt><dd>{{ showNumber(demand) }} m³</dd><RouterLink class="text-action" to="/results">查看遥感成果</RouterLink></div>
+            <div v-if="demand != null"><dt>参考需水试算</dt><dd>{{ showNumber(demand) }} m³</dd><RouterLink class="text-action" :to="{ path: '/results', query: { task: selectedReference?.properties.area_id } }">查看遥感成果</RouterLink></div>
             <div v-if="manifest && canUseLocalPipeline"><dt>本地模型输入</dt><dd>{{ manifest.scene_id }}</dd><button class="text-action" @click="step = 1">修改</button></div>
           </dl>
           <div v-if="taskDraft.area" class="task-scope-review"><ReferenceAreaMap preview :collection="null" :initial-selection="taskDraft.area" /></div>
@@ -954,6 +1005,7 @@ onMounted(async () => {
           <button v-if="step > 0" type="button" class="save-local" :disabled="submitting" @click="step--">上一步</button>
           <button type="button" class="save-local" :disabled="submitting" @click="saveDraft">保存草稿</button>
           <button v-if="step === 2" type="button" class="save-draft" :disabled="!validForRegistration || submitting || Boolean(taskDraft.registered)" @click="registerDraft">{{ taskDraft.registered ? '已保存' : '保存任务' }}</button>
+          <button v-if="step === 2 && registeredYuelai" type="button" class="save-draft" :disabled="!!runningDraft" @click="runSavedTask(registeredYuelai)">运行已保存任务</button>
           <RouterLink v-if="step === 2 && registeredSample" class="save-draft" :to="{ path: '/tasks', query: { loop: registeredSample.draft_id, revision: registeredSample.revision } }">进入运行验收样例</RouterLink>
           <button v-if="step < 2" type="button" class="save-draft" :disabled="step === 0 ? !taskDraft.area || editingBoundary : !readyForReview" @click="step++">下一步</button>
           <button v-else-if="canUseLocalPipeline && manifest" type="button" class="save-local" :disabled="!readyForReview || Boolean(runBlock) || submitting" @click="submitRun">{{ submitting ? '正在提交…' : '运行本地模型' }}</button>

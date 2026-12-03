@@ -56,7 +56,18 @@ def boundary_geometry() -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))["features"][0]["geometry"]
 
 
+class YuelaiTaskBinding(YuelaiModel):
+    draft_id: str
+    revision: int = Field(ge=1)
+    name: str
+    analysis_start: date
+    analysis_end: date
+    quota_record_id: str
+    quota_value_m3_per_mu: float
+
+
 class YuelaiConfiguration(YuelaiModel):
+    task: YuelaiTaskBinding | None = None
     unit_id: str = UNIT_ID
     unit_name: str = "悦来灌区"
     coverage_id: str = COVERAGE_ID
@@ -96,7 +107,8 @@ class YuelaiSource(YuelaiModel):
 
 
 class YuelaiAssessment(YuelaiModel):
-    assessment_id: Literal["yuelai-v5"] = ASSESSMENT_ID
+    assessment_id: str = ASSESSMENT_ID
+    task: YuelaiTaskBinding | None = None
     unit_name: str = "悦来灌区"
     revision: int = Field(ge=1)
     previous_revision: int | None = None
@@ -123,11 +135,13 @@ def derive_assessment(
     source: YuelaiSource, *, revision: int, previous_revision: int | None = None,
     quota_record_id: str = DEFAULT_QUOTA_ID, reviewed_by: str | None = None,
     reason: str = "OGE 云端面积自动匹配江苏适用整季定额",
+    assessment_id: str = ASSESSMENT_ID, task: YuelaiTaskBinding | None = None,
 ) -> YuelaiAssessment:
     quota = resolve_quota(quota_record_id)
     area_mu = Decimal(str(source.candidate_area_m2)) * Decimal(3) / Decimal(2000)
     water = (area_mu * Decimal(str(quota.value_m3_per_mu))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     return YuelaiAssessment(
+        assessment_id=assessment_id, task=task,
         revision=revision, previous_revision=previous_revision, updated_at=datetime.now(UTC),
         source=source, candidate_area_mu=float(area_mu), quota=quota,
         reference_demand_m3=float(water), quota_options=quota_options(),

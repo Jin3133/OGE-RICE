@@ -1,0 +1,21 @@
+{
+  "enabled": true,
+  "latest": {
+    "task": {
+      "draft_id": "draft_e9e1210bf95844f3b414a5e40be721f7",
+      "revision": 1,
+      "name": "悦来种植季分析 · 已保存任务运行",
+      "analysis_start": "2025-08-16",
+      "analysis_end": "2025-10-05",
+      "quota_record_id": "jiangsu-sushuijie-2025-2.tongnan_yangtze_plain.rice.advanced.p50",
+      "quota_value_m3_per_mu": 400.0
+    },
+    "operation_id": "oge_yl_d33dd82d4b4c7f3ed628ac9eb3309de5",
+    "status": "succeeded",
+    "process_id": "job-e4eff60a-b522-4213-97f1-cded4f698c08",
+    "service_name": "yuelai_candidate_stats_v5",
+    "assessment_revision": 1,
+    "error_code": null,
+    "error_message": null
+  }
+}

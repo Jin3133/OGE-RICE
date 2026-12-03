@@ -66,6 +66,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 const ogeAssessmentPath = '/api/v1/oge/assessments/jiangxia-v3'
 const yuelaiAssessmentPath = '/api/v1/oge/assessments/yuelai-v5'
 
+const yuelaiQuery = (draftId?: string) => draftId ? `?draft_id=${encodeURIComponent(draftId)}` : ''
+
 export const api = {
   health: () => request<HealthResponse>('/api/v1/health/ready'),
   referenceAreas: () =>
@@ -95,15 +97,17 @@ export const api = {
     method: 'POST',
     headers: { 'Idempotency-Key': key },
   }),
-  yuelaiConfiguration: () => request<YuelaiConfiguration>(`${yuelaiAssessmentPath}/configuration`),
-  yuelaiAssessment: () => request<YuelaiAssessment | null>(yuelaiAssessmentPath),
-  yuelaiAssessmentVersions: () => request<YuelaiAssessment[]>(`${yuelaiAssessmentPath}/versions`),
-  yuelaiLiveStatus: () => request<OgeLiveStatus>(`${yuelaiAssessmentPath}/runs/latest`),
-  launchYuelaiLiveRun: (key: string) => request<OgeLiveOperation>(`${yuelaiAssessmentPath}/runs`, {
+  yuelaiConfiguration: (draftId?: string) => request<YuelaiConfiguration>(`${yuelaiAssessmentPath}/configuration${yuelaiQuery(draftId)}`),
+  yuelaiAssessment: (draftId?: string) => request<YuelaiAssessment | null>(`${yuelaiAssessmentPath}${yuelaiQuery(draftId)}`),
+  yuelaiAssessmentVersions: (draftId?: string) => request<YuelaiAssessment[]>(`${yuelaiAssessmentPath}/versions${yuelaiQuery(draftId)}`),
+  yuelaiLiveStatus: (draftId?: string) => request<OgeLiveStatus>(`${yuelaiAssessmentPath}/runs/latest${yuelaiQuery(draftId)}`),
+  yuelaiTaskRuns: () => request<OgeLiveOperation[]>(`${yuelaiAssessmentPath}/task-runs`),
+  launchYuelaiLiveRun: (key: string, task?: { draft_id: string; expected_revision: number }) => request<OgeLiveOperation>(`${yuelaiAssessmentPath}/runs`, {
     method: 'POST',
-    headers: { 'Idempotency-Key': key },
+    headers: { 'Idempotency-Key': key, ...(task ? { 'Content-Type': 'application/json' } : {}) },
+    ...(task ? { body: JSON.stringify(task) } : {}),
   }),
-  updateYuelaiAssessment: (payload: YuelaiAssessmentFeedback) => request<YuelaiAssessment>(yuelaiAssessmentPath, {
+  updateYuelaiAssessment: (payload: YuelaiAssessmentFeedback, draftId?: string) => request<YuelaiAssessment>(`${yuelaiAssessmentPath}${yuelaiQuery(draftId)}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
