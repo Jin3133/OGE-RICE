@@ -95,8 +95,22 @@
     }
   ],
   "platform_registration": {
-    "status": "local_versioned_assets_ready",
-    "note": "平台资源编号以实际上传后的返回值登记；本记录不推断平台已完成上传。"
+    "status": "embedded_script_resource_saved",
+    "observed_on": "2026-12-03",
+    "strategy": "Embed full versioned boundary coordinates in OGE code resource; personal vector upload remains unavailable.",
+    "scripts": [
+      {
+        "path": "我的资源/代码脚本/hgz_yuelai_single_scene_area_v2.py",
+        "source": "oge_scripts/21_yuelai_single_scene_area_v2.py",
+        "status": "confirmed_present_in_resource_list"
+      },
+      {
+        "path": "我的资源/代码脚本/hgz_yuelai_region_reduction_area_v3.py",
+        "source": "oge_scripts/22_yuelai_region_reduction_area_v3.py",
+        "status": "confirmed_present_in_resource_list"
+      }
+    ],
+    "note": "已保存包含完整边界的代码资源；尚无独立上传矢量资源ID，不将脚本名称当作myData资源ID。"
   },
   "lineage_policy": "本版本原文固定保存；后续边界修订建立新版本并保留旧版本。"
 }

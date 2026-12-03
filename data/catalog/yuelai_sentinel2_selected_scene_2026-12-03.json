@@ -1,0 +1,32 @@
+{
+  "unit_id": "HGZ_YUELAI",
+  "boundary_version": "yuelai-affine-6gcp-v1",
+  "observed_on": "2026-12-03",
+  "catalog_page": "https://openge.org.cn/advancedSearch?product=458&type=0",
+  "product_catalog_id": 458,
+  "product_id": "S2_MSIL2A",
+  "query": {
+    "bbox_wgs84": [121.3731509, 31.8954157, 121.4857934, 32.0491967],
+    "start_date": "2025-08-01",
+    "end_date": "2025-08-15",
+    "cloud_cover_filter_enabled": true,
+    "cloud_cover_min": 0,
+    "cloud_cover_max": 20
+  },
+  "result_count": 1,
+  "selected_scene": {
+    "coverage_id": "T51SUR_20250814T023131",
+    "image_catalog_id": 3352117,
+    "acquired_at": "2025-08-14",
+    "catalog_cloud_cover_percent": 17.14,
+    "bbox_wgs84": [120.8935026993, 31.5294153911, 122.0394650386, 32.5336869262],
+    "catalog_verified": true,
+    "cloud_read_verified": false
+  },
+  "product_description": {
+    "catalog_time_range": "2024-11-01 to 2025-12-31",
+    "catalog_extent": "全国",
+    "projection_statement": "UTM/WGS84 projection, 100 km x 100 km tiles"
+  },
+  "note": "Verified in the OGE data-center UI. Actual cloud image read remains separate from catalog presence."
+}
