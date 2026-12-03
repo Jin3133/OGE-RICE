@@ -8,7 +8,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXED = (
-    ".gitignore", "Dockerfile", "Dockerfile.dockerignore", "alembic.ini",
+    ".gitignore", ".gitattributes", "Dockerfile", "Dockerfile.dockerignore", "alembic.ini",
     "compose.review.yml", "pyproject.toml",
     "web/index.html", "web/package.json", "web/package-lock.json",
     "web/tsconfig.app.json", "web/tsconfig.json", "web/tsconfig.node.json",
@@ -19,6 +19,8 @@ FIXED = (
     "docs/04-development/task-scope-and-calendar.md",
     "docs/04-development/yuelai-oge-service-workflow.md",
     "docs/04-development/yuelai-service-publication-reference.md",
+    "docs/04-development/业务闭环验收与双人分工.md",
+    "docs/04-development/merged-progress-and-next-steps-2026-12-03.md",
     "deployment/oge/native_stats/jiangxia_candidate_stats_geojson_v6.py",
     "data/catalog/yuelai_boundary_registry.json",
     "tools/seed_yuelai_reference_area.py",
@@ -27,7 +29,7 @@ DIRECTORIES = {
     "src": {".py"},
     "migrations": {".py", ".mako"},
     "web/src": {".vue", ".ts", ".css", ".svg", ".png", ".json"},
-    "deployment/review": {".py", ".sh", ".md", ".lock", ".in", ".json", ".example"},
+    "deployment/review": {".py", ".sh", ".ps1", ".cmd", ".md", ".lock", ".in", ".json", ".example"},
     "data/reference/agronomy": {".json"},
     "data/boundaries/yuelai/v1": {".geojson", ".json", ".md"},
     "deployment/oge/yuelai_native": {".py", ".json", ".md"},
@@ -50,6 +52,8 @@ def make_zip(destination: Path) -> None:
         with ZipFile(temporary, "w", compression=ZIP_DEFLATED, compresslevel=6) as archive:
             for relative, path in sorted(files.items()):
                 data = path.read_bytes()
+                if path.suffix == ".sh":
+                    data = data.replace(b"\r\n", b"\n")
                 if CREDENTIAL.search(data):
                     raise SystemExit(f"possible embedded credential, skipped export: {relative}")
                 entry = ZipInfo(f"oge-rice-review/{relative}", date_time=(2020, 1, 1, 0, 0, 0))

@@ -119,7 +119,7 @@ onBeforeUnmount(() => { disposed = true; clearTimeout(timer) })
           <div v-if="selected?.operation_id === task.operation_id" class="recent-detail">
             <p>生育阶段：{{ stageLabel(task.growth_stage) }}</p>
             <RouterLink class="save-local" :to="{ path: '/tasks', query: { operation: task.operation_id } }">查看进度</RouterLink>
-            <RouterLink v-if="task.business_result_task_id" class="save-draft" :to="{ path: '/results', query: { task: task.business_result_task_id } }">查看成果</RouterLink>
+            <RouterLink v-if="task.business_result_task_id" class="save-draft" :to="{ path: '/results', query: { task: task.business_result_task_id, version: task.result_revision ?? undefined } }">查看成果</RouterLink>
           </div>
         </div>
       </section>

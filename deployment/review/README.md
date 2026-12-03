@@ -4,6 +4,18 @@
 
 ## 本机一键启动
 
+直接体验当前版本：从 [GitHub 最新发布](https://github.com/Jin3133/OGE-RICE/releases/latest) 下载唯一的 `oge-rice-review-current.zip`，完整解压，先启动 Docker Desktop/Engine，再双击 `start-review.cmd`（Windows）或运行 `sh start-review.sh`（macOS/Linux）。发布包自带应用和数据库镜像，不需要现场构建或拉取镜像；首次会加载镜像，后续校验后复用。Apple Silicon 使用 linux/amd64 模拟运行。
+
+默认地址 `http://127.0.0.1:8080`。如已被旧平台占用，先修改 `.env.review` 中的 `OGE_REVIEW_PORT`（例如 18085）再启动。启动失败会保留错误信息，不会把未就绪当成成功。地图底图仍需要联网。
+
+停止发布包：在解压目录执行 `docker compose --env-file .env.review -p oge-rice-review-current -f compose.review.yml -f compose.bundle.yml down`。保留 `.env.review` 和数据库卷可保留同一环境的数据。换电脑时默认初始化已核验历史，并不包含本机私人任务数据库。源码版启动方式如下。
+
+源码开发时先启动此评审服务，再在 `web` 目录执行 `npm ci` 和 `npm run dev`。Vite 默认代理到 `http://127.0.0.1:8080`。如果部署端口改成了 18085，启动前在 PowerShell 设置 `$env:OGE_WEB_API_TARGET='http://127.0.0.1:18085'`，随后重新启动 Vite。环境变量会覆盖默认地址。
+
+Windows 检出与源码 ZIP 中的 `.sh` 脚本统一使用 LF 换行，镜像构建还会再次归一化入口脚本。依赖下载保留版本和哈希校验，设置 60 秒超时及 5 次重试。
+
+前端开发服务与 Docker 中的静态页面分别使用各自的源码版本。旧部署包 `cee1d2f` 内的镜像保留该提交时的页面，更新本地源码后需要重建应用镜像才能更新 Docker 页面。
+
 在源码包解压后的根目录执行，需 Docker Engine/Desktop、Docker Compose v2 或更新版。数据库密码留在忽略提交的私有文件中：
 
 ```sh

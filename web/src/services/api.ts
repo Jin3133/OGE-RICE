@@ -83,7 +83,6 @@ export const api = {
   managementUnits: () => request<ManagementUnitFeatureCollection>('/api/v1/management-units'),
   businessResults: () => request<BusinessResultCollection>('/api/v1/business-results'),
   ogeAssessment: () => request<OgeAssessment | null>(ogeAssessmentPath),
-  importOgeAssessment: () => request<OgeAssessment>(`${ogeAssessmentPath}/import`, { method: 'POST' }),
   confirmOgeAssessment: (payload: OgeAssessmentConfirmation) =>
     request<OgeAssessment>(ogeAssessmentPath, {
       method: 'PATCH',

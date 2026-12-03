@@ -1,0 +1,75 @@
+{
+  "description": "临时前端联调样例。编号和字段名不代表正式接口。",
+  "start_request": {
+    "task_id": "fixture-task",
+    "task_version": 1
+  },
+  "start_response": {
+    "operation_id": "fixture-operation",
+    "status": "queued"
+  },
+  "running": {
+    "operation_id": "fixture-operation",
+    "task_id": "fixture-task",
+    "task_version": 1,
+    "oge_task_id": "fixture-oge",
+    "status": "running"
+  },
+  "succeeded": {
+    "operation_id": "fixture-operation",
+    "task_id": "fixture-task",
+    "task_version": 1,
+    "oge_task_id": "fixture-oge",
+    "status": "succeeded",
+    "result_id": "fixture-result",
+    "result_version": 1
+  },
+  "failed": {
+    "operation_id": "fixture-failed",
+    "task_id": "fixture-task",
+    "task_version": 1,
+    "status": "failed",
+    "failure_reason": "样例：影像读取失败"
+  },
+  "results": [
+    {
+      "result_id": "fixture-result",
+      "result_version": 1,
+      "previous_version": null,
+      "task_id": "fixture-task",
+      "task_version": 1,
+      "operation_id": "fixture-operation",
+      "oge_task_id": "fixture-oge",
+      "scope": "2025 江夏 1 公里样区，中稻整季",
+      "area_m2": 3700,
+      "area_mu": 5.55,
+      "area_source": "OGE V6 验收样例",
+      "quota_id": "hubei-db42-1528-1-2019.jianghan_plain.middle_rice.flooding.p50",
+      "quota_source": "DB42/T 1528.1—2019 表5",
+      "quota_m3_per_mu": 325,
+      "reference_demand_m3": 1803.75
+    },
+    {
+      "result_id": "fixture-result",
+      "result_version": 2,
+      "previous_version": 1,
+      "task_id": "fixture-task",
+      "task_version": 1,
+      "operation_id": "fixture-operation",
+      "oge_task_id": "fixture-oge",
+      "scope": "2025 江夏 1 公里样区，中稻整季",
+      "area_m2": 3700,
+      "area_mu": 5.55,
+      "area_source": "OGE V6 验收样例",
+      "quota_id": "hubei-db42-1528-1-2019.jianghan_plain.middle_rice.shallow_storage.p50",
+      "quota_source": "DB42/T 1528.1—2019 表5",
+      "quota_m3_per_mu": 313,
+      "reference_demand_m3": 1737.15
+    }
+  ],
+  "recalculate": {
+    "result_version": 1,
+    "quota_id": "hubei-db42-1528-1-2019.jianghan_plain.middle_rice.shallow_storage.p50",
+    "reason": "验收：切换到浅灌适蓄 P50"
+  }
+}

@@ -9,6 +9,7 @@ __pycache__/
 # Web build and dependencies
 web/node_modules/
 web/dist/
+/dist/
 web/*.tsbuildinfo
 
 # Training artifacts and local data

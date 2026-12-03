@@ -28,7 +28,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: process.env.OGE_WEB_API_TARGET ?? 'http://host.docker.internal:8000',
+        target: process.env.OGE_WEB_API_TARGET ?? 'http://127.0.0.1:8080',
         changeOrigin: true,
       },
     },

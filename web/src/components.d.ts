@@ -25,6 +25,7 @@ declare module 'vue' {
     ResultFeedback: typeof import('./components/ResultFeedback.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
+    TaskLoopPreview: typeof import('./components/TaskLoopPreview.vue')['default']
     YuelaiAssessmentPanel: typeof import('./components/YuelaiAssessmentPanel.vue')['default']
   }
 }
