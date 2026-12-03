@@ -4,17 +4,21 @@ import { useRoute } from 'vue-router'
 
 import BusinessResultMap from '@/components/BusinessResultMap.vue'
 import OgeAssessmentPanel from '@/components/OgeAssessmentPanel.vue'
+import YuelaiAssessmentPanel from '@/components/YuelaiAssessmentPanel.vue'
 import ResultFeedback from '@/components/ResultFeedback.vue'
-import { sampleAreaId } from '@/lib/analysisData'
+import { sampleAreaId, yuelaiAreaId } from '@/lib/analysisData'
+import { yuelaiReferenceArea } from '@/lib/yuelai'
 import { ApiRequestError, api } from '@/services/api'
 import { stageLabel } from '@/services/taskLabels'
-import type { BusinessResultResponse, ManagementUnitFeature, ReferenceAreaFeature } from '@/types/api'
+import type { BusinessResultResponse, ManagementUnitFeature, ReferenceAreaFeature, YuelaiAssessment } from '@/types/api'
 
 const route = useRoute()
 const results = ref<BusinessResultResponse[]>([])
 const units = ref<ManagementUnitFeature[]>([])
 const ogeArea = ref<ReferenceAreaFeature>()
 const ogeAvailable = ref(false)
+const yuelaiArea = ref<ReferenceAreaFeature>()
+const yuelaiAssessment = ref<YuelaiAssessment | null>(null)
 const selectedTask = ref('')
 const selectedId = ref<string | null>(null)
 const loading = ref(true)
@@ -31,7 +35,8 @@ let versionRequest = 0
 
 const result = computed(() => results.value.find((item) => item.task_id === selectedTask.value))
 const showingOge = computed(() => selectedTask.value === sampleAreaId)
-const selectedOgeArea = computed(() => showingOge.value ? ogeArea.value : undefined)
+const showingYuelai = computed(() => selectedTask.value === yuelaiAreaId)
+const selectedOgeArea = computed(() => showingYuelai.value ? yuelaiArea.value : showingOge.value ? ogeArea.value : undefined)
 const resultUnits = computed(() => units.value.filter((unit) => result.value?.units.some((item) => item.unit_id === unit.properties.unit_id)))
 const selected = computed(() => result.value?.units.find((item) => item.unit_id === selectedId.value))
 const selectedUnit = computed(() => resultUnits.value.find((unit) => unit.properties.unit_id === selectedId.value))
@@ -45,10 +50,11 @@ const attentionLabel = (value: string) => ({ high: '高', medium: '中', low: '�
 
 function selectTask() {
   const requested = typeof route.query.task === 'string' ? route.query.task : ''
-  if (requested === sampleAreaId || results.value.some((item) => item.task_id === requested)) {
+  if (requested === yuelaiAreaId || requested === sampleAreaId || results.value.some((item) => item.task_id === requested)) {
     selectedTask.value = requested
   } else {
-    selectedTask.value = ogeAvailable.value || !results.value.length ? sampleAreaId : results.value[0]!.task_id
+    selectedTask.value = yuelaiAssessment.value || (!ogeAvailable.value && !results.value.length)
+      ? yuelaiAreaId : ogeAvailable.value ? sampleAreaId : results.value[0]!.task_id
   }
 }
 
@@ -56,8 +62,9 @@ async function load() {
   loading.value = true
   error.value = ''
   boundaryError.value = ''
-  const [catalog, areas, reference, oge] = await Promise.allSettled([
+  const [catalog, areas, reference, oge, yuelai, yuelaiConfig] = await Promise.allSettled([
     api.businessResults(), api.managementUnits(), api.referenceAreas(), api.ogeAssessment(),
+    api.yuelaiAssessment(), api.yuelaiConfiguration(),
   ])
   if (catalog.status === 'fulfilled') {
     results.value = catalog.value.items
@@ -66,10 +73,23 @@ async function load() {
   }
   if (areas.status === 'fulfilled') units.value = areas.value.features
   else boundaryError.value = '管理单元边界读取失败。'
-  if (reference.status === 'fulfilled') ogeArea.value = reference.value.features.find((area) => area.properties.area_id === sampleAreaId)
+  if (reference.status === 'fulfilled') {
+    ogeArea.value = reference.value.features.find((area) => area.properties.area_id === sampleAreaId)
+    yuelaiArea.value = reference.value.features.find((area) => area.properties.area_id === yuelaiAreaId)
+  }
+  if (yuelai.status === 'fulfilled') {
+    yuelaiAssessment.value = yuelai.value
+    if (yuelai.value) yuelaiArea.value = yuelaiReferenceArea(yuelai.value)
+  }
+  if (!yuelaiArea.value && yuelaiConfig.status === 'fulfilled') yuelaiArea.value = yuelaiReferenceArea(yuelaiConfig.value)
   ogeAvailable.value = oge.status === 'fulfilled' && oge.value !== null
   selectTask()
   loading.value = false
+}
+
+function receiveYuelai(snapshot: YuelaiAssessment) {
+  yuelaiAssessment.value = snapshot
+  yuelaiArea.value = yuelaiReferenceArea(snapshot)
 }
 
 function exportResult() {
@@ -118,8 +138,8 @@ onMounted(load)
   <section class="screen result-screen">
     <header class="screen-heading">
       <div><h1>成果研判</h1><p v-if="result">{{ result.business_scope }} · 第 {{ result.result_version }} 版</p></div>
-      <div v-if="!loading && results.length" class="task-entry-actions">
-        <label class="result-switch"><span>成果</span><select v-model="selectedTask"><option :value="sampleAreaId">江夏 1 公里样区 · OGE</option><option v-for="item in results" :key="item.task_id" :value="item.task_id">{{ item.business_scope }}</option></select></label>
+      <div v-if="!loading" class="task-entry-actions">
+        <label class="result-switch"><span>成果</span><select v-model="selectedTask"><option :value="yuelaiAreaId">悦来灌区 · OGE</option><option :value="sampleAreaId">江夏 1 公里样区 · OGE</option><option v-for="item in results" :key="item.task_id" :value="item.task_id">{{ item.business_scope }}</option></select></label>
         <button v-if="result" class="save-local" type="button" @click="openVersions">版本对比</button>
         <button v-if="result" class="save-local" type="button" @click="exportResult">导出结果</button>
       </div>
@@ -130,6 +150,7 @@ onMounted(load)
       <div v-if="showingOge" class="oge-workspace-assessment">
         <OgeAssessmentPanel />
       </div>
+      <YuelaiAssessmentPanel v-if="showingYuelai" result-view @updated="receiveYuelai" />
       <div v-if="result" class="result-overview-strip">
         <div><span>{{ areaTitle }}</span><strong>{{ numberLabel(result.total_candidate_area_mu, ' 亩') }}</strong></div>
         <div v-if="result.total_reference_irrigation_demand_m3 != null"><span>阶段定额</span><strong>{{ quotas.length === 1 ? numberLabel(quotas[0], ' m³/亩') : '各区域定额不同' }}</strong></div>
@@ -137,12 +158,12 @@ onMounted(load)
         <div v-if="result.total_reference_irrigation_demand_m3 != null"><span>阶段参考需水</span><strong>{{ numberLabel(result.total_reference_irrigation_demand_m3, ' m³') }}</strong></div>
         <div v-if="seasonalDemand != null"><span>整季参考需水</span><strong>{{ numberLabel(seasonalDemand, ' m³') }}</strong></div>
       </div>
-      <p v-if="boundaryError && !showingOge" class="screen-notice" role="alert">{{ boundaryError }}</p>
+      <p v-if="boundaryError && !showingOge && !showingYuelai" class="screen-notice" role="alert">{{ boundaryError }}</p>
       <div class="result-map-workspace">
         <BusinessResultMap :unit="selectedOgeArea" :units="resultUnits" :selected-id="selectedId" :satellite="satellite" :boundaries="boundaries" reserve-details @select="selectedId = $event" />
         <div class="result-map-controls" aria-label="图层控制">
           <label><input v-model="satellite" type="checkbox" />卫星影像</label>
-          <label><input v-model="boundaries" type="checkbox" />{{ showingOge ? '分析范围' : '管理单元边界' }}</label>
+          <label><input v-model="boundaries" type="checkbox" />{{ showingOge || showingYuelai ? '分析范围' : '管理单元边界' }}</label>
         </div>
         <aside v-if="selectedOgeArea" class="floating-result result-units" aria-label="分析范围">
           <header><h2>分析范围</h2></header>

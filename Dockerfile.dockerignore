@@ -16,6 +16,10 @@
 !data/reference/
 !data/reference/agronomy/
 !data/reference/agronomy/*.json
+!data/boundaries/
+!data/boundaries/yuelai/
+!data/boundaries/yuelai/v1/
+!data/boundaries/yuelai/v1/*
 !deployment/
 !deployment/review/
 !deployment/review/*.py

@@ -27,6 +27,7 @@ COPY src/ ./src/
 COPY alembic.ini ./
 COPY migrations/ ./migrations/
 COPY data/reference/agronomy/ ./data/reference/agronomy/
+COPY data/boundaries/yuelai/v1/ ./data/boundaries/yuelai/v1/
 COPY deployment/review/*.py deployment/review/entrypoint.sh deployment/review/jiangxia-verified-snapshots.json ./deployment/review/
 COPY --from=frontend /build/dist ./static/
 USER 10001:10001

@@ -47,6 +47,8 @@ services:
       <<: *app-environment
       OGE_JIANGXIA_LIVE_ENABLED: "${OGE_JIANGXIA_LIVE_ENABLED:-0}"
       OGE_JIANGXIA_LIVE_SERVICE: "jiangxia_candidate_stats_geojson_v6"
+      OGE_YUELAI_LIVE_ENABLED: "${OGE_YUELAI_LIVE_ENABLED:-0}"
+      OGE_YUELAI_LIVE_SERVICE: "yuelai_candidate_stats_v5"
       OGE_APP_KEY: "${OGE_APP_KEY:-}"
       OGE_SESSION_TOKEN: "${OGE_SESSION_TOKEN:-}"
     depends_on:

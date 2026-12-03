@@ -23,6 +23,9 @@ import type {
   ReferenceAreaFeatureCollection,
   RiceSeason,
   TaskScopeRecommendation,
+  YuelaiAssessment,
+  YuelaiAssessmentFeedback,
+  YuelaiConfiguration,
 } from '@/types/api'
 import type { AnalysisAreaSelection } from '@/types/map'
 
@@ -61,6 +64,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 const ogeAssessmentPath = '/api/v1/oge/assessments/jiangxia-v3'
+const yuelaiAssessmentPath = '/api/v1/oge/assessments/yuelai-v5'
 
 export const api = {
   health: () => request<HealthResponse>('/api/v1/health/ready'),
@@ -91,6 +95,19 @@ export const api = {
   launchOgeLiveRun: (key: string) => request<OgeLiveOperation>(`${ogeAssessmentPath}/runs`, {
     method: 'POST',
     headers: { 'Idempotency-Key': key },
+  }),
+  yuelaiConfiguration: () => request<YuelaiConfiguration>(`${yuelaiAssessmentPath}/configuration`),
+  yuelaiAssessment: () => request<YuelaiAssessment | null>(yuelaiAssessmentPath),
+  yuelaiAssessmentVersions: () => request<YuelaiAssessment[]>(`${yuelaiAssessmentPath}/versions`),
+  yuelaiLiveStatus: () => request<OgeLiveStatus>(`${yuelaiAssessmentPath}/runs/latest`),
+  launchYuelaiLiveRun: (key: string) => request<OgeLiveOperation>(`${yuelaiAssessmentPath}/runs`, {
+    method: 'POST',
+    headers: { 'Idempotency-Key': key },
+  }),
+  updateYuelaiAssessment: (payload: YuelaiAssessmentFeedback) => request<YuelaiAssessment>(yuelaiAssessmentPath, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
   }),
   businessResultVersions: (taskId: string) => request<BusinessResultCollection>(`/api/v1/business-results/${encodeURIComponent(taskId)}/versions`),
   modelPipelineOperations: () => request<{ items: ModelPipelineOperationResponse[]; enabled?: boolean }>('/api/v1/model-pipeline-operations'),

@@ -17,7 +17,11 @@ FIXED = (
     "docs/04-development/irrigation-quota-catalog.md",
     "docs/04-development/review-workbench-2026-12-01.md",
     "docs/04-development/task-scope-and-calendar.md",
+    "docs/04-development/yuelai-oge-service-workflow.md",
+    "docs/04-development/yuelai-service-publication-reference.md",
     "deployment/oge/native_stats/jiangxia_candidate_stats_geojson_v6.py",
+    "data/catalog/yuelai_boundary_registry.json",
+    "tools/seed_yuelai_reference_area.py",
 )
 DIRECTORIES = {
     "src": {".py"},
@@ -25,6 +29,8 @@ DIRECTORIES = {
     "web/src": {".vue", ".ts", ".css", ".svg", ".png", ".json"},
     "deployment/review": {".py", ".sh", ".md", ".lock", ".in", ".json", ".example"},
     "data/reference/agronomy": {".json"},
+    "data/boundaries/yuelai/v1": {".geojson", ".json", ".md"},
+    "deployment/oge/yuelai_native": {".py", ".json", ".md"},
 }
 CREDENTIAL = re.compile(rb"(?:apk\.[A-Za-z0-9]{20,}|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{15,})")
 

@@ -12,6 +12,7 @@ from oge_main.api.routes import (
     oge_candidate_stats,
     reference_areas,
     task_drafts,
+    yuelai_assessments,
 )
 
 api_router = APIRouter()
@@ -26,3 +27,5 @@ api_router.include_router(georeferencing.router)
 api_router.include_router(model_pipeline.router)
 api_router.include_router(oge_candidate_stats.router)
 api_router.include_router(oge_assessments.router)
+
+api_router.include_router(yuelai_assessments.router)

@@ -451,3 +451,66 @@ export interface OgeLiveStatus {
   enabled: boolean
   latest: OgeLiveOperation | null
 }
+
+export interface YuelaiQuota {
+  record_id: string
+  value_m3_per_mu: number
+  scope: 'seasonal'
+  label: string
+  standard: string
+  source: string
+}
+
+export interface YuelaiConfiguration {
+  unit_id: string
+  unit_name: string
+  coverage_id: string
+  analysis_date: string
+  analysis_year: number
+  season: 'single_season_rice'
+  geometry: ReferenceAreaFeature['geometry']
+  default_quota: YuelaiQuota
+  quota_options: YuelaiQuota[]
+}
+
+export interface YuelaiAssessment {
+  assessment_id: 'yuelai-v5'
+  unit_name: string
+  revision: number
+  previous_revision: number | null
+  updated_at: string
+  status: 'calculated'
+  source: {
+    unit_id: string
+    boundary_version: string
+    boundary_sha256: string
+    analysis_crs: string
+    scale_metres: number
+    pixel_area_m2: number
+    positive_pixels: number
+    observed_pixels: number
+    candidate_area_m2: number
+    valid_observation_area_m2: number
+    verification_id: string
+    coverage_id: string
+    count_method: string
+    operation_id: string
+    process_id: string | null
+    service_name: string
+    result_mode: 'live_service'
+  }
+  candidate_area_mu: number
+  quota: YuelaiQuota
+  quota_options: YuelaiQuota[]
+  reference_demand_m3: number
+  reviewed_by: string | null
+  reason: string
+  geometry: ReferenceAreaFeature['geometry']
+}
+
+export interface YuelaiAssessmentFeedback {
+  expected_revision: number
+  quota_record_id: string
+  reviewed_by: string
+  reason: string
+}

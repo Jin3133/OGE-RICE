@@ -1,6 +1,7 @@
 import XYZ from 'ol/source/XYZ'
 
 export const sampleAreaId = 'oge.jiangxia.1km'
+export const yuelaiAreaId = 'oge.yuelai.analysis.v1'
 export const quotaProvinces = [
   ['42', '湖北省'], ['32', '江苏省'], ['43', '湖南省'], ['36', '江西省'], ['33', '浙江省'],
 ] as const

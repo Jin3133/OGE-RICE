@@ -14,11 +14,17 @@ declare module 'vue' {
     AppSidebar: typeof import('./components/AppSidebar.vue')['default']
     BusinessResultMap: typeof import('./components/BusinessResultMap.vue')['default']
     ElIcon: typeof import('element-plus/es')['ElIcon']
+    ElOption: typeof import('element-plus/es')['ElOption']
+    ElOptionGroup: typeof import('element-plus/es')['ElOptionGroup']
+    ElSelect: typeof import('element-plus/es')['ElSelect']
     GeoreferenceSourceMap: typeof import('./components/GeoreferenceSourceMap.vue')['default']
     GeoreferenceTargetMap: typeof import('./components/GeoreferenceTargetMap.vue')['default']
+    ModelOperationStatus: typeof import('./components/ModelOperationStatus.vue')['default']
     OgeAssessmentPanel: typeof import('./components/OgeAssessmentPanel.vue')['default']
     ReferenceAreaMap: typeof import('./components/ReferenceAreaMap.vue')['default']
+    ResultFeedback: typeof import('./components/ResultFeedback.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
+    YuelaiAssessmentPanel: typeof import('./components/YuelaiAssessmentPanel.vue')['default']
   }
 }

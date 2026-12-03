@@ -6,11 +6,12 @@ import { getArea } from 'ol/sphere'
 
 import ReferenceAreaMap from '@/components/ReferenceAreaMap.vue'
 import ModelOperationStatus from '@/components/ModelOperationStatus.vue'
-import { irrigationMethodName, quotaProvinces, riceSeasonName, riceSeasons, sampleAreaId, showNumber } from '@/lib/analysisData'
+import YuelaiAssessmentPanel from '@/components/YuelaiAssessmentPanel.vue'
+import { irrigationMethodName, quotaProvinces, riceSeasonName, riceSeasons, sampleAreaId, showNumber, yuelaiAreaId } from '@/lib/analysisData'
 import { ApiRequestError, api } from '@/services/api'
 import { dateTime, operationLabels, stageLabel, stages } from '@/services/taskLabels'
 import { useTaskDraftStore, type TaskConfiguration } from '@/stores/taskDraft'
-import type { AnalysisTaskDraftResponse, IrrigationQuotaRecord, ManagementUnitFeature, ModelPipelineCreate, ModelPipelineOperationResponse, OgeAssessment, ReferenceAreaFeature, ReferenceAreaFeatureCollection, TaskScopeRecommendation } from '@/types/api'
+import type { AnalysisTaskDraftResponse, IrrigationQuotaRecord, ManagementUnitFeature, ModelPipelineCreate, ModelPipelineOperationResponse, OgeAssessment, OgeLiveOperation, ReferenceAreaFeature, ReferenceAreaFeatureCollection, TaskScopeRecommendation, YuelaiAssessment } from '@/types/api'
 import type { AnalysisAreaSelection } from '@/types/map'
 
 const taskDraft = useTaskDraftStore()
@@ -55,6 +56,8 @@ const boundaryImportError = ref('')
 let scopeRequest: AbortController | undefined
 const form = reactive<TaskConfiguration>({ ...taskDraft.configuration })
 const assessment = ref<OgeAssessment | null>(null)
+const yuelaiAssessment = ref<YuelaiAssessment | null>(null)
+const yuelaiOperation = ref<OgeLiveOperation | null>(null)
 const quotaRows = ref<IrrigationQuotaRecord[]>([])
 const seasonalZoneRows = ref<IrrigationQuotaRecord[]>([])
 const loadingQuota = ref(false)
@@ -76,8 +79,9 @@ const selectedReference = computed(() => collection.value?.features.find(
   (area) => area.properties.area_id === taskDraft.area?.source_area_id,
 ))
 const sampleSelected = computed(() => selectedReference.value?.properties.area_id === sampleAreaId)
-const knownArea = computed(() => sampleSelected.value && form.analysisYear === 2025
-  ? assessment.value?.source.candidate_area_m2 : undefined)
+const knownArea = computed(() => form.analysisYear !== 2025 ? undefined
+  : selectedReference.value?.properties.area_id === yuelaiAreaId ? yuelaiAssessment.value?.source.candidate_area_m2
+    : sampleSelected.value ? assessment.value?.source.candidate_area_m2 : undefined)
 const quotaZones = computed(() => {
   const zones = new Map([...seasonalZoneRows.value, ...quotaRows.value].map((record) => [record.zone_code, record.zone_name]))
   if (form.quotaZone && !zones.has(form.quotaZone)) {
@@ -150,6 +154,10 @@ const filteredOperations = computed(() => operations.value.filter((task) =>
 ))
 const showSample = computed(() => !!assessment.value && (!statusFilter.value || statusFilter.value === 'succeeded')
   && '江夏 1 公里样区 中稻用水'.includes(search.value.trim()))
+const yuelaiStatus = computed(() => yuelaiOperation.value?.status ?? 'succeeded')
+const showYuelai = computed(() => !!(yuelaiAssessment.value || yuelaiOperation.value)
+  && (!statusFilter.value || statusFilter.value === yuelaiStatus.value)
+  && '悦来灌区 2025 单季稻 海门 江苏'.includes(search.value.trim()))
 const filteredDrafts = computed(() => (!statusFilter.value || statusFilter.value === 'draft')
   ? editableDrafts.value.filter((draft) => [draft.name, draft.draft_id, draftRegion(draft)].join(' ').toLowerCase().includes(search.value.trim().toLowerCase()))
   : [])
@@ -700,6 +708,7 @@ onMounted(async () => {
       </header>
 
       <div v-if="!editing">
+        <YuelaiAssessmentPanel id="yuelai-analysis" @updated="yuelaiAssessment = $event" @operation="yuelaiOperation = $event" />
         <div class="list-toolbar">
           <div class="filter-pills" aria-label="任务状态筛选">
             <button :aria-pressed="!statusFilter" @click="statusFilter = ''">全部任务</button>
@@ -716,6 +725,11 @@ onMounted(async () => {
             <table class="line-table">
               <thead><tr><th>任务名称</th><th>区域</th><th>分析时期</th><th>生育阶段</th><th>创建时间</th><th>状态</th></tr></thead>
               <tbody>
+                <tr v-if="showYuelai">
+                  <td><RouterLink :to="{ path: '/results', query: { task: yuelaiAreaId } }">悦来灌区 · 单季稻需水分析</RouterLink></td>
+                  <td>海门区</td><td>2025 年</td><td>整季</td>
+                  <td>{{ yuelaiAssessment ? dateTime(yuelaiAssessment.updated_at) : '本次任务' }}</td><td><span class="status-pill" :data-status="yuelaiStatus">{{ operationLabels[yuelaiStatus] }}</span></td>
+                </tr>
                 <tr v-if="showSample && assessment">
                   <td><RouterLink to="/results">江夏 1 公里样区 · 中稻用水</RouterLink></td>
                   <td>江夏区</td><td>2025 年</td><td>整季</td>
@@ -735,7 +749,7 @@ onMounted(async () => {
               </tbody>
             </table>
           </div>
-          <p v-if="!filteredOperations.length && !filteredDrafts.length && !showSample" class="screen-notice">没有符合筛选条件的任务。</p>
+          <p v-if="!filteredOperations.length && !filteredDrafts.length && !showSample && !showYuelai" class="screen-notice">没有符合筛选条件的任务。</p>
         </template>
       </div>
 
