@@ -84,6 +84,61 @@ def no_submit(_):
     raise AssertionError("A recovered job must never be submitted again")
 
 
+def test_managed_auth_renews_then_finishes_the_original_job(recovery_store, monkeypatch, tmp_path):
+    from oge_main.infrastructure import oge_auth as auth
+
+    factory, _ = recovery_store
+    seed(factory)
+    monkeypatch.setenv("OGE_APP_KEY", "auth-recovery-test")
+    monkeypatch.setenv("OGE_ACCOUNT_USERNAME", "test-owner")
+    monkeypatch.setenv("OGE_ACCOUNT_PASSWORD", "test-only-password")
+    monkeypatch.setenv("OGE_AUTH_CACHE_DIR", str(tmp_path/"auth-cache"))
+    monkeypatch.delenv("OGE_REFRESH_TOKEN", raising=False)
+    monkeypatch.setattr(live, "load_credentials", auth.load_server_credentials)
+    monkeypatch.setattr(live, "submit_run", no_submit)
+    auth._REJECTED.clear()
+    grants, polls = [], []
+
+    class Response:
+        status_code = 200
+
+        def __init__(self, payload):
+            self.payload = payload
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def iter_content(self, *args, **kwargs):
+            yield json.dumps(self.payload).encode()
+
+    def oauth(url, **kw):
+        import base64
+        grants.append(kw["params"]["grant_type"])
+        claims = base64.urlsafe_b64encode(json.dumps({"exp": time.time()+3600}).encode()).decode().rstrip("=")
+        return Response({"token": "header."+claims+".signature"+str(len(grants)), "refreshToken": "rotated-test-refresh"})
+
+    def poll(method, url, **kw):
+        assert method == "GET" and url.endswith("/job-recovery-test")
+        polls.append(url)
+        if len(polls) == 1:
+            return Response({"code": 40003, "data": None})
+        return Response({"code": 20000, "data": json.loads((ROOT/"data/quality/yuelai_oge_service_v5/oge-service-counts.geojson").read_text())})
+
+    monkeypatch.setattr(auth.requests, "post", oauth)
+    monkeypatch.setattr(auth.requests, "request", poll)
+    routes._run_live("op-recovery")
+    assert operation(factory).status == "running"
+    assert operation(factory).result_summary["sync_state"] == "waiting_credentials"
+    routes._run_live("op-recovery")
+    done = operation(factory)
+    assert done.status == "succeeded" and done.target_revision == 1
+    assert done.result_summary["process_id"] == "job-recovery-test"
+    assert grants == ["password", "refresh_token"] and len(polls) == 2
+
+
 def test_saved_id_recovers_and_publishes_once(recovery_store, monkeypatch):
     factory, _ = recovery_store
     seed(factory)

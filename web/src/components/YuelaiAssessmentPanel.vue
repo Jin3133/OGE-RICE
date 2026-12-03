@@ -41,7 +41,7 @@ const mapBoundary = computed(() => {
 })
 const quotaOptions = computed(() => current.value?.quota_options ?? configuration.value?.quota_options ?? [])
 const activeQuota = computed(() => displayed.value?.quota ?? configuration.value?.default_quota)
-const liveLabel = computed(() => live.value?.sync_state === 'waiting_credentials' ? '等待后台鉴权'
+const liveLabel = computed(() => live.value?.sync_state === 'waiting_credentials' ? '服务正在恢复'
   : live.value?.sync_state === 'reconnecting' ? '正在重新连接'
   : live.value?.status === 'running' && (live.value.recovery_count ?? 0) > 0 ? '已恢复，继续查询'
   : live.value ? ({

@@ -1,17 +1,20 @@
 """Submit and retrieve the fixed Yuelai OGE personal service, without batch fallback."""
 from __future__ import annotations
 
-import base64
 import json
 import os
 import re
-import time
-from pathlib import Path
 from typing import Any
 
+from oge_main.infrastructure.oge_auth import load_server_credentials
 from oge_main.infrastructure.oge_candidate_stats import OGE_ORIGIN, OgeStatsError
 from oge_main.infrastructure.oge_live_run import (
-    GATEWAY, PROCESS_ID, OgeLiveCredentials, _request, _result_records, _unwrap,
+    GATEWAY,
+    PROCESS_ID,
+    OgeLiveCredentials,
+    _request,
+    _result_records,
+    _unwrap,
 )
 from oge_main.infrastructure.oge_regional_stats import OgeRegionalStats, parse_regional_stats
 
@@ -38,31 +41,7 @@ def live_service_name() -> str:
 def load_credentials() -> OgeLiveCredentials:
     if not live_enabled():
         raise OgeStatsError("OGE_YUELAI_DISABLED", "悦来云端任务尚未在服务端启用", 503)
-    key = os.getenv("OGE_APP_KEY", "").strip()
-    token = os.getenv("OGE_SESSION_TOKEN", "").strip()
-    if not key and not token:
-        path = Path.home() / ".config" / "oge-main" / "jiangxia-smoke.json"
-        try:
-            info = path.stat()
-            if path.is_symlink() or info.st_uid != os.getuid() or info.st_mode & 0o777 != 0o600:
-                raise ValueError("unsafe credential file")
-            data = json.loads(path.read_text(encoding="utf-8"))
-            key, token = data["app_key"].strip(), data["token"].strip()
-        except (OSError, ValueError, KeyError, AttributeError, TypeError) as exc:
-            raise OgeStatsError("OGE_LIVE_AUTH_REQUIRED", "请在服务端配置 OGE 鉴权", 503) from exc
-    if token.lower().startswith("bearer "):
-        token = token[7:].strip()
-    parts = token.split(".")
-    if not key or len(parts) != 3 or not all(re.fullmatch(r"[A-Za-z0-9_-]+", x) for x in parts):
-        raise OgeStatsError("OGE_LIVE_AUTH_REQUIRED", "OGE 令牌不完整，请刷新本机鉴权", 503)
-    try:
-        claims = json.loads(base64.urlsafe_b64decode(parts[1] + "=" * (-len(parts[1]) % 4)))
-    except (ValueError, TypeError) as exc:
-        raise OgeStatsError("OGE_LIVE_AUTH_REQUIRED", "OGE 令牌格式无效", 503) from exc
-    expiry = claims.get("exp") if isinstance(claims, dict) else None
-    if isinstance(expiry, (int, float)) and expiry <= time.time():
-        raise OgeStatsError("OGE_LIVE_AUTH_EXPIRED", "OGE 令牌已过期，请刷新本机鉴权", 503)
-    return OgeLiveCredentials(app_key=key, token=token)
+    return load_server_credentials()
 
 
 def _stat_record(value: Any) -> OgeRegionalStats | None:

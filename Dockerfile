@@ -9,7 +9,7 @@ RUN npm run build
 
 FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS runtime
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/app/src:/app \
-    OGE_JIANGXIA_LIVE_ENABLED=0 OGE_LOCAL_MODEL_PIPELINE_DISABLED=1
+    OGE_JIANGXIA_LIVE_ENABLED=0 OGE_LOCAL_MODEL_PIPELINE_DISABLED=1 OGE_AUTH_CACHE_DIR=/var/lib/oge-auth
 WORKDIR /app
 
 # Rasterio's manylinux wheel still links to libexpat on the slim image.
@@ -32,6 +32,7 @@ COPY data/catalog/yuelai_boundary_registry.json ./data/catalog/
 COPY tools/seed_yuelai_reference_area.py ./tools/
 COPY deployment/review/*.py deployment/review/entrypoint.sh deployment/review/*-verified-snapshots.json ./deployment/review/
 RUN sed -i 's/\r$//' /app/deployment/review/entrypoint.sh
+RUN mkdir -p /var/lib/oge-auth && chown 10001:10001 /var/lib/oge-auth && chmod 700 /var/lib/oge-auth
 COPY --from=frontend /build/dist ./static/
 USER 10001:10001
 RUN python -c "import deployment.review.web"

@@ -2,17 +2,18 @@
 
 from __future__ import annotations
 
-import base64
 import json
 import os
 import re
-import time
-from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any
 
 import requests
 
+from oge_main.infrastructure.oge_auth import (
+    OgeLiveCredentials,
+    invalidate_token,
+    load_server_credentials,
+)
 from oge_main.infrastructure.oge_candidate_stats import (
     OGE_ORIGIN,
     SCENES,
@@ -30,16 +31,6 @@ RESULT_LIMIT = 256 * 1024
 PROCESS_ID = re.compile(r"[A-Za-z0-9_-]{1,100}\Z")
 
 
-@dataclass(frozen=True)
-class OgeLiveCredentials:
-    app_key: str = field(repr=False)
-    token: str = field(repr=False)
-
-    @property
-    def headers(self) -> dict[str, str]:
-        return {"Authorization": f"Bearer {self.token}", "appKey": self.app_key}
-
-
 def live_enabled() -> bool:
     # This pilot spends account quota. Enable only on a private or protected server.
     return os.getenv("OGE_JIANGXIA_LIVE_ENABLED") == "1"
@@ -55,31 +46,7 @@ def live_service_name() -> str:
 def load_credentials() -> OgeLiveCredentials:
     if not live_enabled():
         raise OgeStatsError("OGE_LIVE_DISABLED", "江夏新任务未在此服务实例启用", 503)
-    key = os.getenv("OGE_APP_KEY", "").strip()
-    token = os.getenv("OGE_SESSION_TOKEN", "").strip()
-    if not key and not token:
-        path = Path.home() / ".config" / "oge-main" / "jiangxia-smoke.json"
-        try:
-            info = path.stat()
-            if path.is_symlink() or info.st_uid != os.getuid() or info.st_mode & 0o777 != 0o600:
-                raise ValueError("unsafe credential file")
-            data = json.loads(path.read_text(encoding="utf-8"))
-            key, token = data["app_key"].strip(), data["token"].strip()
-        except (OSError, ValueError, KeyError, AttributeError, TypeError) as exc:
-            raise OgeStatsError("OGE_LIVE_AUTH_REQUIRED", "请在服务端配置 OGE 鉴权", 503) from exc
-    if token.lower().startswith("bearer "):
-        token = token[7:].strip()
-    parts = token.split(".")
-    if not key or len(parts) != 3 or not all(re.fullmatch(r"[A-Za-z0-9_-]+", x) for x in parts):
-        raise OgeStatsError("OGE_LIVE_AUTH_REQUIRED", "OGE 令牌不完整，请刷新本机鉴权后再提交", 503)
-    try:
-        claims = json.loads(base64.urlsafe_b64decode(parts[1] + "=" * (-len(parts[1]) % 4)))
-    except (ValueError, TypeError) as exc:
-        raise OgeStatsError("OGE_LIVE_AUTH_REQUIRED", "OGE 令牌格式无效", 503) from exc
-    expiry = claims.get("exp") if isinstance(claims, dict) else None
-    if isinstance(expiry, (int, float)) and expiry <= time.time():
-        raise OgeStatsError("OGE_LIVE_AUTH_EXPIRED", "OGE 令牌已过期，请刷新本机鉴权", 503)
-    return OgeLiveCredentials(app_key=key, token=token)
+    return load_server_credentials()
 
 
 def _request(method: str, url: str, credentials: OgeLiveCredentials, **kw: Any) -> Any:
@@ -89,6 +56,7 @@ def _request(method: str, url: str, credentials: OgeLiveCredentials, **kw: Any) 
             timeout=(8, 30 if method == "GET" else 120), **kw,
         ) as response:
             if response.status_code in (401, 403):
+                invalidate_token(credentials.token)
                 raise OgeStatsError("OGE_LIVE_AUTH_REJECTED", "OGE 未接受当前令牌或应用授权", 401)
             if response.status_code != 200:
                 raise OgeStatsError("OGE_LIVE_HTTP", f"OGE 返回 HTTP {response.status_code}")
@@ -134,6 +102,7 @@ def _unwrap(payload: Any, credentials: OgeLiveCredentials) -> Any:
     if "code" in payload:
         code = str(payload["code"])
         if code in {"401", "403", "40003"}:
+            invalidate_token(credentials.token)
             raise OgeStatsError("OGE_LIVE_AUTH_REJECTED", "OGE 判定令牌失效或应用未授权", 401)
         if code not in {"0", "200", "20000"}:
             code_label = code if re.fullmatch(r"[0-9]{1,8}", code) else "未知"

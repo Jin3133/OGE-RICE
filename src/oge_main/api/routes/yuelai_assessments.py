@@ -205,8 +205,9 @@ def _publish_live_result(
 RETRYABLE_POLL_ERRORS = {
     "OGE_LIVE_POLL_UNAVAILABLE", "OGE_LIVE_HTTP", "OGE_LIVE_TLS_ERROR",
     "OGE_LIVE_AUTH_REQUIRED", "OGE_LIVE_AUTH_EXPIRED", "OGE_LIVE_AUTH_REJECTED",
+    "OGE_LIVE_AUTH_UNAVAILABLE",
 }
-AUTH_ERRORS = {"OGE_LIVE_AUTH_REQUIRED", "OGE_LIVE_AUTH_EXPIRED", "OGE_LIVE_AUTH_REJECTED"}
+AUTH_ERRORS = {"OGE_LIVE_AUTH_REQUIRED", "OGE_LIVE_AUTH_EXPIRED", "OGE_LIVE_AUTH_REJECTED", "OGE_LIVE_AUTH_UNAVAILABLE"}
 
 
 def _record_sync_error(factory, operation_id: str, error: OgeStatsError, *, retryable: bool):
@@ -223,8 +224,8 @@ def _record_sync_error(factory, operation_id: str, error: OgeStatsError, *, retr
         row.result_summary = {
             **(row.result_summary or {}), "sync_state": phase,
             "last_checked_at": datetime.now(UTC).isoformat(),
-            "status_message": (("等待更新后台 OGE 鉴权，将继续查询原任务"
-                                if (row.result_summary or {}).get("process_id") else "等待更新后台 OGE 鉴权后提交") if phase == "waiting_credentials"
+            "status_message": (("分析服务正在恢复授权，将继续查询原任务"
+                                if (row.result_summary or {}).get("process_id") else "分析服务正在恢复授权，完成后继续处理") if phase == "waiting_credentials"
                                else "连接恢复后将继续查询原任务" if retryable else str(error)),
         }
         session.commit()

@@ -1,0 +1,71 @@
+{
+  "date": "2026-12-03",
+  "official_manual": {
+    "path": "比赛在线培训录屏/赛道一/OGE开发者实战全流程培训手册.pdf",
+    "relevant_pages": [
+      8,
+      10,
+      17
+    ],
+    "sha256": "5e532916066fdca9b61f309457fea932dcb01fbf6acbd24972b181494c09e88f"
+  },
+  "official_template_auth": "rs-fullstack-spectral-source/frontend/src/utils/auth.js",
+  "public_login_module_url": "https://openge.org.cn/_next/static/chunks/pages/_app-2d3a1cf07fdb077c.js",
+  "public_login_module_sha256": "d2db79648156923c9774fac6fccead26fb417c353df333ec5117e04b5b39291f",
+  "protocol_checks": {
+    "oauth_token_root_status": 404,
+    "api_oauth_token_get_status": 401,
+    "empty_refresh_grant_code": 50000,
+    "empty_refresh_grant_message": "refresh_token parameter not provided",
+    "empty_password_grant_code": 40000
+  },
+  "unit_and_integration_tests": {
+    "passed": 43,
+    "failed": 0
+  },
+  "typescript": "passed",
+  "container_build": "passed",
+  "container_private_cache": [
+    {
+      "phase": 1,
+      "uid": 10001,
+      "cache_permissions": "0600",
+      "grant": "password",
+      "network": "none"
+    },
+    {
+      "phase": 2,
+      "uid": 10001,
+      "cache_permissions": "0600",
+      "grant": "refresh_token",
+      "network": "none"
+    }
+  ],
+  "real_owner_profile_configured": true,
+  "real_owner_refresh": "pending_initial_authorization",
+  "real_oge_jobs_submitted": 0,
+  "existing_assessments": {
+    "global_revision": 3,
+    "saved_task_revision": 3
+  },
+  "active_backend_port": 8000,
+  "active_backend_pid": 36037,
+  "existing_offline_package_contains_new_auth": false,
+  "real_owner_password_grant": {
+    "status": "captcha_required",
+    "observations": [
+      {
+        "grant": "password",
+        "http_status": 200,
+        "code": 50000,
+        "requires_captcha": true,
+        "mentions_client": false,
+        "parameter_error": false
+      }
+    ]
+  },
+  "real_owner_initial_authorization": "pending_human_captcha",
+  "captcha_solver": "none",
+  "initial_password_removed": "on_successful_initial_authorization",
+  "live_backend_contains_latest_captcha_setup": true
+}

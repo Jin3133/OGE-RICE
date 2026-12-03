@@ -51,6 +51,14 @@ services:
       OGE_YUELAI_LIVE_SERVICE: "yuelai_candidate_stats_v5"
       OGE_APP_KEY: "${OGE_APP_KEY:-}"
       OGE_SESSION_TOKEN: "${OGE_SESSION_TOKEN:-}"
+      OGE_ACCOUNT_USERNAME: "${OGE_ACCOUNT_USERNAME:-}"
+      OGE_ACCOUNT_PASSWORD: "${OGE_ACCOUNT_PASSWORD:-}"
+      OGE_REFRESH_TOKEN: "${OGE_REFRESH_TOKEN:-}"
+      OGE_OAUTH_CLIENT_ID: "${OGE_OAUTH_CLIENT_ID:-web}"
+      OGE_OAUTH_CLIENT_SECRET: "${OGE_OAUTH_CLIENT_SECRET:-oge_web_secret}"
+      OGE_AUTH_CACHE_DIR: "/var/lib/oge-auth"
+    volumes:
+      - auth_cache:/var/lib/oge-auth
     depends_on:
       db:
         condition: service_healthy
@@ -68,3 +76,4 @@ services:
 
 volumes:
   review_db:
+  auth_cache:
