@@ -14,7 +14,7 @@
 
 Windows 检出与源码 ZIP 中的 `.sh` 脚本统一使用 LF 换行，镜像构建还会再次归一化入口脚本。依赖下载保留版本和哈希校验，设置 60 秒超时及 5 次重试。
 
-前端开发服务与 Docker 中的静态页面分别使用各自的源码版本。旧部署包 `cee1d2f` 内的镜像保留该提交时的页面，更新本地源码后需要重建应用镜像才能更新 Docker 页面。
+前端开发服务与 Docker 中的静态页面分别使用各自的源码版本。本版为 `0.1.0-review.6`，包含合并后的悦来业务及重启恢复。完整包的 `release-info.json` 记录源码提交、镜像 ID 和归档摘要；更新本地源码后需要重建应用镜像才能更新 Docker 页面。
 
 在源码包解压后的根目录执行，需 Docker Engine/Desktop、Docker Compose v2 或更新版。数据库密码留在忽略提交的私有文件中：
 
@@ -34,7 +34,7 @@ docker compose --env-file .env.review -f compose.review.yml up --build -d --wait
 已有打包镜像时可以省去构建：
 
 ```sh
-docker load -i oge-rice-review-amd64-0.1.0-review.5.tar
+docker load -i oge-rice-review-amd64-0.1.0-review.6.tar
 docker compose --env-file .env.review -f compose.review.yml up --no-build -d --wait
 python3 deployment/review/smoke.py
 ```
@@ -45,10 +45,16 @@ python3 deployment/review/smoke.py
 
 | 方式 | 表现 |
 | --- | --- |
-| 默认评审 | 新库先迁移，再只导入已经完成的江夏第 1–4 版成果。能查看 37 个像元、3,700 m²、1,803.75 m³ 整季参考需水以及版本记录。导入不消费 OGE 算力，不创建新任务，不覆盖已有成果。 |
-| 私有环境实时联调 | 在独立环境配置有效的 `OGE_APP_KEY`、`OGE_SESSION_TOKEN`，并显式启用 `OGE_JIANGXIA_LIVE_ENABLED=1`。使用 V6 个人服务，需要平台授权和可访问的 OGE HTTPS 端点。不要把凭据填在公用评审包里，也不要在未接入访问控制的公网环境开放实时提交。 |
+| 默认评审 | 新库先迁移，导入江夏第 1–4 版与悦来第 1–3 版已完成成果，并登记悦来分析边界。悦来当前为 112,228.5 亩、460 m³/亩、51,625,110 m³，第 2 版保留 400 定额的对照结果。可查看地图范围、查询历史、调整定额并保存新版本。初始化不创建 OGE 任务，不覆盖已有成果。 |
+| 私有环境实时联调 | 在解压目录的 `.env.review` 配置有效的 `OGE_APP_KEY`、`OGE_SESSION_TOKEN`，并设 `OGE_YUELAI_LIVE_ENABLED=1`。重新运行启动脚本后，可创建并运行悦来任务，后台调用 `yuelai_candidate_stats_v5`。江夏原服务仍可单独通过 `OGE_JIANGXIA_LIVE_ENABLED=1` 启用。凭据仅保存在接收方私有环境中。 |
 
-`OGE_REVIEW_SEED=0` 可启动空库。已有历史记录的评审数据库不会被回填逻辑覆盖。运行中不要重启应用：现有实时 OGE 作业由 FastAPI 进程内任务管理，本首版不支持任务自动恢复。非 OGE 本地模型 Worker 和训练依赖不装入评审镜像，旧本地 Worker 提交接口返回 503，以免留下无人处理的任务。配准等可见界面仍随 Web 打包；如果需要展示团队本地底图、专题成果或配准工作文件，须按业务授权单独提供，不从开发机自动打包。
+`OGE_REVIEW_SEED=0` 可启动空库。已有成果不会被回填逻辑覆盖；重复启动保留接收方数据库中的任务和修改记录。本包包含已核验的共享历史，不复制开发机私人任务数据库。
+
+启用悦来实时服务时，后台重启会自动扫描未完成记录，按原 OGE 任务号继续查询；网页遇到短时断开会自动重连，完成后加载新成果。若提交已开始但未保存任务号，则保留待核对记录，不重复提交。更新 Compose 中的鉴权后重新运行启动脚本即可续查原任务。江夏旧服务仍采用原执行方式，该恢复机制目前针对悦来任务。
+
+当前悦来成果地图显示卫星底图与分析边界，面积和需水数值来自已验证的 OGE 统计链路。提取掩膜上图、灌片级统计和同期气象展示仍待补充。本版用于部署与业务验收，完整功能进度见 `docs/04-development/release-review6.md`。
+
+非 OGE 本地模型 Worker 和训练依赖不装入评审镜像，旧本地 Worker 提交接口返回 503。配准界面随 Web 打包；本地影像、权重和私人配准工作文件不从开发机自动打包。
 
 ## OGE 托管镜像
 

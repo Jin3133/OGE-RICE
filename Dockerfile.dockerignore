@@ -20,12 +20,16 @@
 !data/boundaries/yuelai/
 !data/boundaries/yuelai/v1/
 !data/boundaries/yuelai/v1/*
+!data/catalog/
+!data/catalog/yuelai_boundary_registry.json
+!tools/
+!tools/seed_yuelai_reference_area.py
 !deployment/
 !deployment/review/
 !deployment/review/*.py
 !deployment/review/entrypoint.sh
 !deployment/review/requirements.lock
-!deployment/review/jiangxia-verified-snapshots.json
+!deployment/review/*-verified-snapshots.json
 web/node_modules/
 web/dist/
 web/*.tsbuildinfo

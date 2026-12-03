@@ -28,7 +28,9 @@ COPY alembic.ini ./
 COPY migrations/ ./migrations/
 COPY data/reference/agronomy/ ./data/reference/agronomy/
 COPY data/boundaries/yuelai/v1/ ./data/boundaries/yuelai/v1/
-COPY deployment/review/*.py deployment/review/entrypoint.sh deployment/review/jiangxia-verified-snapshots.json ./deployment/review/
+COPY data/catalog/yuelai_boundary_registry.json ./data/catalog/
+COPY tools/seed_yuelai_reference_area.py ./tools/
+COPY deployment/review/*.py deployment/review/entrypoint.sh deployment/review/*-verified-snapshots.json ./deployment/review/
 RUN sed -i 's/\r$//' /app/deployment/review/entrypoint.sh
 COPY --from=frontend /build/dist ./static/
 USER 10001:10001

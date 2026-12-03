@@ -46,7 +46,17 @@ def run(origin: str) -> None:
     result = api("/api/v1/agronomy/irrigation-quotas?" + query)
     row, = result["records"]
     assert row["value_m3_per_mu"] == 325
-    print("PASS: readiness, deep link, relative assets, OpenAPI, JSON 404, verified history, quota API. No OGE calls.")
+    yuelai = "/api/v1/oge/assessments/yuelai-v5"
+    current = api(yuelai)
+    assert current["revision"] == 3 and current["candidate_area_mu"] == 112228.5
+    assert current["reference_demand_m3"] == 51625110
+    assert current["source"]["process_id"] == "job-ac09a8c5-2c0d-4f53-b176-8f0f2c87fa1c"
+    assert [x["revision"] for x in api(yuelai + "/versions")] == [3, 2, 1]
+    assert api(yuelai + "/runs/latest") == {"enabled": False, "latest": None}
+    assert api(yuelai + "/configuration")["geometry"]["type"] == "MultiPolygon"
+    areas = api("/api/v1/reference-areas")
+    assert any(x["properties"]["area_id"] == "oge.yuelai.analysis.v1" for x in areas["features"])
+    print("PASS: readiness, deep link, relative assets, OpenAPI, JSON 404, Jiangxia/Yuelai history, boundary, quota API. No OGE calls.")
 
 
 if __name__ == "__main__":
