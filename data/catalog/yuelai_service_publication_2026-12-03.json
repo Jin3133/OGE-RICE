@@ -1,0 +1,19 @@
+{
+  "recorded_at": "2026-12-03T10:01:37.153356+00:00",
+  "service_name": "yuelai_candidate_stats_v5",
+  "service_uuid": "6bd87725-440d-415e-b76b-de7f07c5bb08",
+  "service_id": 700,
+  "service_scope": "personal",
+  "published_this_call": true,
+  "source_file": "deployment/oge/yuelai_native/yuelai_candidate_stats_v5.py",
+  "source_sha256": "f1fc0a4d1ec6963090e919743fa22affd5affc3641363d511bb7c8dc5ea11360",
+  "readback_source_matches": true,
+  "output_definition": [
+    {
+      "name": "HGZ_YUELAI_NATIVE_V5_COUNTS",
+      "dataType": "FeatureCollection"
+    }
+  ],
+  "endpoint": "https://openge.org.cn/api/management/gp-service/process/yuelai_candidate_stats_v5/api",
+  "cloud_compute_submissions": 0
+}

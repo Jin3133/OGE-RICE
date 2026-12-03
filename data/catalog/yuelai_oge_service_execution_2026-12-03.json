@@ -1,0 +1,87 @@
+{
+  "recorded_at": "2026-12-03T10:06:41.809773+00:00",
+  "service_name": "yuelai_candidate_stats_v5",
+  "service_record": "data/catalog/yuelai_service_publication_2026-12-03.json",
+  "operation_id": "oge_yl_64da290e7a761c5f683251bf5f734ab8",
+  "process_id": "job-ac09a8c5-2c0d-4f53-b176-8f0f2c87fa1c",
+  "cloud_compute_submissions": 1,
+  "entry_point": "Web /tasks → 运行悦来分析",
+  "status": "succeeded",
+  "result_record_id": 17775,
+  "positive_pixels": 748190,
+  "observed_pixels": 1001478,
+  "area_m2": 74819000,
+  "area_mu": 112228.5,
+  "current_revision": 3,
+  "current_quota_m3_per_mu": 460,
+  "current_reference_demand_m3": 51625110,
+  "feedback": [
+    {
+      "revision": 1,
+      "quota_m3_per_mu": 460,
+      "reference_demand_m3": 51625110,
+      "origin": "cloud_task_auto_result"
+    },
+    {
+      "revision": 2,
+      "quota_m3_per_mu": 400,
+      "reference_demand_m3": 44891400,
+      "origin": "web_quota_feedback"
+    },
+    {
+      "revision": 3,
+      "quota_m3_per_mu": 460,
+      "reference_demand_m3": 51625110,
+      "origin": "web_restore_default"
+    }
+  ],
+  "observed_ui_checks": [
+    "tasks completed with same new process ID",
+    "fixed boundary displayed over satellite basemap",
+    "results current demand updated",
+    "overview area and demand updated",
+    "old revision 1 selectable",
+    "refresh restores current revision 3",
+    "browser downloaded 悦来灌区需水结果-v3.json"
+  ],
+  "preserved": [
+    "Jiangxia services",
+    "DeepLabV3+",
+    "Yuelai V1–V5 batch scripts/results",
+    "canonical Yuelai boundary v1"
+  ],
+  "artifacts": [
+    {
+      "path": "data/quality/yuelai_oge_service_v5/README.md",
+      "sha256": "47f3f392fcd8a3515787d4fc54d6fe54f5938ab2fc75c6dbe5a48fc15011410c"
+    },
+    {
+      "path": "data/quality/yuelai_oge_service_v5/assessment-revision-1.json",
+      "sha256": "85ef295b0489ec34e4ac49e11f456fe801a3d19790101f1c3b4c935fa7fc8dc5"
+    },
+    {
+      "path": "data/quality/yuelai_oge_service_v5/assessment-revision-2.json",
+      "sha256": "49633a04623f27eb1e51c0c470898374c703d8c8cfb1001102c4f0336566bb4e"
+    },
+    {
+      "path": "data/quality/yuelai_oge_service_v5/assessment-revision-3.json",
+      "sha256": "3671797a70725f3861b2053f9c3da8c0e853cdcc436bffb9807ed74a70f44a54"
+    },
+    {
+      "path": "data/quality/yuelai_oge_service_v5/assessment-versions.json",
+      "sha256": "6e5cf17dbcabe0ed6c86cb9c66c35fea9f742e448bb923250bbc855d5cc10765"
+    },
+    {
+      "path": "data/quality/yuelai_oge_service_v5/oge-service-counts.geojson",
+      "sha256": "5b9edb9165d03e1b52e0fda0f618681c1a1853d15cfcf8280c88034b58ab4c3f"
+    },
+    {
+      "path": "data/quality/yuelai_oge_service_v5/operation-succeeded.json",
+      "sha256": "72ba949533c86c5ab7d61e32ab4efce0dd29483c7c6bea0643619fd82f04a3e2"
+    },
+    {
+      "path": "data/quality/yuelai_oge_service_v5/process-status.json",
+      "sha256": "cbd0503587f161c775f58384e51aaa9f7b800ee3844f918d74441a6649b0f6ae"
+    }
+  ]
+}

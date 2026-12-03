@@ -246,6 +246,7 @@ onBeforeUnmount(() => { disposed = true; clearTimeout(timer) })
 .yuelai-source dt { color: var(--muted); }.yuelai-source dd { margin: 0; overflow-wrap: anywhere; }
 .yuelai-feedback { padding: 16px; margin-top: 16px; background: #fff; border-radius: 8px; }
 .yuelai-feedback form { display: grid; gap: 13px; }.yuelai-feedback .save-draft { justify-self: start; }
-.yuelai-message { color: #27644b; font-size: 13px; }.business-result-map { margin-top: 17px; }
+.yuelai-message { color: #27644b; font-size: 13px; }
+.business-result-map { width: 100%; height: clamp(300px, 45vh, 420px); min-height: 0; margin-top: 17px; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: #dce7dd; }
 @media (max-width: 680px) { .yuelai-assessment { padding: 16px; }.yuelai-metrics { grid-template-columns: 1fr; gap: 18px; }.yuelai-source dl > div { grid-template-columns: 1fr; gap: 3px; }.yuelai-result-actions label { flex-wrap: wrap; } }
 </style>

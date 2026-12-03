@@ -13,6 +13,16 @@ V5 已于 2026-12-03 在 OGE 成功完成：正类 748,190 像元、有效观测
 
 平台入口：“我的资源 → 代码脚本 → hgz_yuelai_full_coverage_counts_v5.py”；输出：“我的资源 → 批处理结果 → HGZ_YUELAI_NATIVE_V5_COUNTS.geojson”。
 
+## 个人微服务与网页闭环
+
+V5 已另发布为个人微服务 `yuelai_candidate_stats_v5`（编号 700），源稿为 [yuelai_candidate_stats_v5.py](yuelai_candidate_stats_v5.py)。2026-12-03 网页只提交一次新任务，实际返回 GeoJSON 像元计数；后台自动生成面积、种植季参考需水，并完成定额反馈与历史版本保存。
+
+- [发布与后台调用说明](../../../docs/04-development/yuelai-oge-service-workflow.md)
+- [本次新服务原始结果和三版需水快照](../../../data/quality/yuelai_oge_service_v5/README.md)
+- [固定边界登记与服务索引](../../../data/catalog/yuelai_boundary_registry.json)
+
+该服务复用下文固定边界，不依赖个人矢量上传。旧版脚本和批处理成果全部保留。
+
 ```bash
 python tools/build_yuelai_oge_verification.py --config deployment/oge/yuelai_native/verification-full-coverage-input.json
 ```
@@ -55,7 +65,7 @@ python tools/build_yuelai_oge_verification.py --config deployment/oge/yuelai_nat
 
 依据为官方脚本培训 PPT 第 14、15、23 页、OGE 产品页的 `getCoverage` 示例和已成功的江夏 V6 统计脚本。未增加缺少官方签名依据的 NoData 填补或忽略 NaN 操作。
 
-## 当前结果
+## 历史 V1–V3 结果（保留）
 
 2026-12-03，V1 已完成一次实际云端任务，并生成 `HGZ_YUELAI_NATIVE_V1_STATS.geojson`。任务记录编号为 `6a92afd8-08ce-458b-ac0a-9709741c61a5`，DAG 编号为 `7bef1b07-0735-4900-aa43-84c48ff6cfc9`。
 

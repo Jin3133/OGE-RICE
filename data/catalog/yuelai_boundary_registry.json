@@ -95,7 +95,7 @@
     }
   ],
   "platform_registration": {
-    "status": "embedded_script_resource_saved",
+    "status": "embedded_script_and_personal_service_verified",
     "observed_on": "2026-12-03",
     "strategy": "Embed full versioned boundary coordinates in OGE code resource; personal vector upload remains unavailable.",
     "scripts": [
@@ -121,7 +121,16 @@
       }
     ],
     "note": "已保存包含完整边界的代码资源；尚无独立上传矢量资源ID，不将脚本名称当作myData资源ID。",
-    "latest_successful_execution": "data/catalog/yuelai_oge_full_coverage_execution_2026-12-03.json"
+    "latest_successful_execution": "data/catalog/yuelai_oge_full_coverage_execution_2026-12-03.json",
+    "personal_service": {
+      "service_name": "yuelai_candidate_stats_v5",
+      "service_id": 700,
+      "source": "deployment/oge/yuelai_native/yuelai_candidate_stats_v5.py",
+      "publication_record": "data/catalog/yuelai_service_publication_2026-12-03.json",
+      "execution_record": "data/catalog/yuelai_oge_service_execution_2026-12-03.json",
+      "status": "web_backend_cloud_demand_feedback_verified"
+    },
+    "latest_successful_service_execution": "data/catalog/yuelai_oge_service_execution_2026-12-03.json"
   },
   "lineage_policy": "本版本原文固定保存；后续边界修订建立新版本并保留旧版本。"
 }

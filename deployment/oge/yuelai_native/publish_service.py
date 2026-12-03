@@ -22,6 +22,9 @@ BASE = f"{OGE_ORIGIN}/api/management/gp-service"
 
 
 def definition(value):
+    # The official publish dialog treats absent definitions as an empty list.
+    if value is None:
+        return []
     parsed = json.loads(value) if isinstance(value, str) else value
     if not isinstance(parsed, list) or any(not isinstance(item, dict) for item in parsed):
         raise ValueError("OGE returned an unexpected parameter definition")
@@ -78,7 +81,8 @@ def main() -> None:
         destination.parent.mkdir(parents=True, exist_ok=True)
         # Keep the analyzer's original output and the explicit correction separately.
         destination.with_name("yuelai_service_analyzed_definitions_2026-12-03.json").write_text(
-            json.dumps({"params": params, "inputDefinition": inputs, "outputDefinition": outputs,
+            json.dumps({"analyzedResponse": analyzed,
+                        "params": params, "inputDefinition": inputs, "outputDefinition": outputs,
                         "publishedOutputDefinition": fixed_outputs}, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )

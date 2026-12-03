@@ -1,0 +1,31 @@
+{
+  "params": [
+    {
+      "name": "coverageID",
+      "dataType": "String",
+      "description": "Sentinel-2 L2A scene for Yuelai",
+      "defaultValue": "T51SUR_20250825T023611"
+    },
+    {
+      "name": "ndviThreshold",
+      "dataType": "Double",
+      "description": "NDVI threshold for planting-area candidates",
+      "defaultValue": 0.25
+    }
+  ],
+  "inputDefinition": [],
+  "outputDefinition": [
+    {
+      "name": "HGZ_YUELAI_NATIVE_V5_COUNTS",
+      "dataType": "Coverage"
+    }
+  ],
+  "publishedOutputDefinition": [
+    {
+      "name": "HGZ_YUELAI_NATIVE_V5_COUNTS",
+      "dataType": "FeatureCollection"
+    }
+  ],
+  "observed_raw_input_definition": null,
+  "raw_input_definition_note": "analyzeScript 实际返回 null；inputDefinition 字段另存用于发布的规范化空列表。原始观测来自本次发布前的响应。"
+}
