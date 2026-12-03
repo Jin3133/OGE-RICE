@@ -1,0 +1,34 @@
+{
+  "release": "0.1.0-review.6",
+  "commit": "eec29bed1ab5aa0b8afbf072a1e190237cddc8d4",
+  "platform": "linux/amd64",
+  "archive_crc": "passed",
+  "image_archive_sha256": "passed",
+  "loaded_image_ids": "matched",
+  "startup_placeholders": "resolved",
+  "fresh_database": "passed",
+  "read_only_smoke": "passed",
+  "yuelai_initial_revisions": 3,
+  "yuelai_initial_demand_m3": 51625110,
+  "feedback_revision": 4,
+  "feedback_demand_m3": 44891400,
+  "reinitialize_preserved_feedback": true,
+  "boundary_registered": true,
+  "real_oge_submissions": 0,
+  "app": {
+    "reference": "oge-rice-review:0.1.0-review.6-eec29be",
+    "id": "sha256:274a6b24f4884e94c7b072b0b502ee17101da2b28de6e4d71b211df993c5b638",
+    "sha256": "32b5c5e7318488ed466644c9d57240152f97faf0e8b517c993f886b09de08b06",
+    "archive": "images/app.tar"
+  },
+  "db": {
+    "reference": "oge-rice-review-db:16-3.7-amd64-843518fb",
+    "id": "sha256:1e81ea6ec2d5796b77259c6e50d3691e6ef6ad476c9e1085b090243f49b45915",
+    "sha256": "5c853681a1f670c0e7d0a5629fae298394a22f3435b920d2deaf016a9ca994a9",
+    "archive": "images/postgis.tar"
+  },
+  "windows_native_execution": "not_run_on_macos",
+  "browser_dynamic_verification": "pending_cua_connection_timeout",
+  "validation_port": 18087,
+  "validation_services": "removed_after_acceptance"
+}
