@@ -1,0 +1,30 @@
+{
+  "date": "2026-12-04",
+  "initial_authorization": "passed",
+  "identity_get": "passed",
+  "refresh_without_owner_fields": {
+    "status": "rejected",
+    "http_status": 200,
+    "platform_code": 50000,
+    "sanitized_message": "账号和密码不能为空",
+    "tested_encodings": [
+      "application/x-www-form-urlencoded",
+      "multipart/form-data"
+    ],
+    "tested_client_auth": [
+      "basic",
+      "official_template_parameters"
+    ]
+  },
+  "correction": "Retain owner fields in server-only profile and HTTPS refresh body; reconfiguration preserves existing authorization and warm token cache.",
+  "local_checks": {
+    "passed": 44,
+    "failed": 0,
+    "additional_repeat_setup_regression": "2 passed"
+  },
+  "owner_fields_ready": false,
+  "refresh_grant_preserved": true,
+  "refresh_with_owner_fields": "pending_owner_private_configuration",
+  "oge_compute_submissions": 0,
+  "deployment_package": "not_rebuilt_until_real_refresh_verified"
+}

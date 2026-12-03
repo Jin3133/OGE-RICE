@@ -12,7 +12,8 @@
 2. 官方提供的 `rs-fullstack-spectral-source/frontend/src/utils/auth.js` 第 150 行起采用 `openge/api/oauth/token`，`grant_type=password`，账号密码以表单提交；其演示客户端参数是 `test`、`123456`。培训逐字稿 00:34:36–00:35:29 也说明替换开发者账号、密码和 AppKey 后调用授权工具。
 3. 2026-12-03 对当前平台做公开资源核对：`https://openge.org.cn/oauth/token` 返回 404；`https://openge.org.cn/api/oauth/token` 为实际 OAuth 端点。当前官方网页登录模块 `/_next/static/chunks/pages/_app-2d3a1cf07fdb077c.js` 采用 `web` 客户端、Basic 客户端认证和表单密码授权。应用代码使用当前平台参数，支持通过服务端配置替换客户端 ID/secret，不把模板演示值当作部署者 AppKey。
 4. 当前平台响应结构包含 `token`、`refreshToken`；同一端点能识别 `grant_type=refresh_token`。不带刷新参数的协议核对返回“refresh_token parameter not provided”。这证明该授权类型被识别，**不等于已完成部署者账号的真实换签**。
-5. 已使用部署者提供的凭据做一次真实密码授权，平台返回 50000，错误类别明确为需要验证码。这确认当前账号不能靠无交互密码重登完成续期。采用部署者手动完成一次正常验证码授权、后台只保留刷新授权的方式；不自动识别或绕过验证码。验证码入口 `/api/user/captcha/image` 及 `captchaId`、`captchaCode` 字段均来自当前官方登录模块。
+5. 已使用部署者提供的凭据做一次真实密码授权，平台返回 50000，错误类别明确为需要验证码。这确认当前账号不能靠无交互密码重登完成续期。采用部署者手动完成一次正常验证码授权；不自动识别或绕过验证码。验证码入口 `/api/user/captcha/image` 及 `captchaId`、`captchaCode` 字段均来自当前官方登录模块。
+6. 2026-12-04 部署者完成初始授权，真实身份 GET 检查通过；仅携带 refresh_token 的真实刷新请求返回 50000，消息为“账号和密码不能为空”。URL 编码表单、multipart 表单及模板客户端鉴权参数方式结果一致。因此修正此前“初始授权后删除账号密码”的过早假设，服务器私有配置保留部署者字段，并在刷新请求的 HTTPS body 中携带。补充凭据后的真实刷新仍需验收，不能把当前身份检查成功写成续期成功。
 
 公开源码仅用于确认接口结构，没有读取浏览器密码。后台请求使用 HTTPS，不关闭证书验证，不跟随授权重定向。官方登录模块地址是本次观察的版本，后续平台更新时应重新核对。
 
@@ -21,7 +22,7 @@
 - 优先复用有效的服务端缓存。请求到来时，距离到期约 60 秒以内（短有效期令牌按比例提前）尝试续签。
 - 缓存存在 refreshToken 时优先使用刷新授权；成功后原子保存新的 access token、refreshToken、到期及刷新时间。
 - 刷新授权被明确拒绝且已配置部署者账号密码时，尝试密码授权重新签发一次。不会在网络错误或平台内部错误时轮流尝试账号登录。
-- 平台明确要求验证码时，停止无交互密码重试，等待部署维护人员完成初始授权。正常配置流程在初始授权成功后移除账号密码，只保留刷新令牌及私有缓存。
+- 平台明确要求验证码时，停止无交互密码重试，等待部署维护人员完成初始授权。部署者凭据、刷新令牌和访问令牌缓存仅在服务器私有配置中保存，普通用户不接触这些配置。
 - 使用线程锁和缓存文件锁协调多个进程，防止同时续签同一刷新令牌。后台重启继续读取已有私有缓存，避免无谓登录。
 - 网络失败有 30 秒退避，明确的授权拒绝有 300 秒退避。提前续签遇到临时错误时可在原 token 尚有效期间继续使用，真正到期后等待服务恢复。
 - 云端明确拒绝旧 Token 时，使当前缓存失效；下一轮原任务查询重新获取授权。鉴权处理不自动重发遥感任务 POST，保留原有防重复提交机制。
@@ -45,7 +46,9 @@ PYTHONPATH=src ../oge-main/.venv/bin/python -m deployment.review.server_auth con
 PYTHONPATH=src ../oge-main/.venv/bin/python -m deployment.review.server_auth authorize
 ```
 
-命令获取官方验证码图片并打开图片，由部署者在本机终端手动输入验证码。只提交这一次手动授权，不进行验证码识别、自动破解或循环尝试。成功后移除初始账号密码，保存刷新授权与访问令牌缓存；验证码图片随后删除。已有刷新授权时不会再次弹出验证码。
+命令获取官方验证码图片并打开图片，由部署者在本机终端手动输入验证码。只提交这一次手动授权，不进行验证码识别、自动破解或循环尝试。成功后私有保存部署者授权和令牌缓存，验证码图片随后删除。正常运行不调用此交互命令，需要重新授权时才由维护人员操作。
+
+此前版本在初始授权后移除了账号密码。受影响的现有环境可再次运行 `configure`，补充服务器私有凭据；新配置工具保留现有刷新令牌和有效访问令牌，不要求重复验证码。重复保存同一配置不会重复获取同一文件锁，也不清空已有缓存。
 
 若采用初始刷新令牌方式：
 
@@ -53,7 +56,7 @@ PYTHONPATH=src ../oge-main/.venv/bin/python -m deployment.review.server_auth aut
 PYTHONPATH=src ../oge-main/.venv/bin/python -m deployment.review.server_auth configure --refresh-token
 ```
 
-这里需要正常登录后获得的 `refreshToken`，与 `token`/Authorization 不同。仅提供刷新令牌而不保存密码时，一旦该授权被撤销或刷新令牌失效，需由部署维护人员重新授权；业务用户仍无需 OGE 账号。
+这里需要正常登录后获得的 `refreshToken`，与 `token`/Authorization 不同。该方式用于允许单独刷新令牌的接口；当前 OGE 真实刷新已报告需要部署者字段，因此本次部署需补充服务器私有凭据，不能只配置刷新令牌。业务用户仍无需 OGE 账号。
 
 验证配置及强制续签一次：
 
@@ -72,7 +75,7 @@ PYTHONPATH=src ../oge-main/.venv/bin/python -m deployment.review.server_auth che
 PYTHONPATH=src ../oge-main/.venv/bin/python -m deployment.review.server_auth export-env --env-file .env.review
 ```
 
-该命令保留数据库密码和端口等已有配置，写入当前刷新授权并清空旧静态 token 与账号密码，启用悦来服务；随后重新运行启动脚本。服务器通过 `OGE_APP_KEY`、`OGE_REFRESH_TOKEN` 运行，客户端参数可通过 `OGE_OAUTH_CLIENT_ID`、`OGE_OAUTH_CLIENT_SECRET` 调整。`OGE_ACCOUNT_USERNAME`、`OGE_ACCOUNT_PASSWORD` 兼容明确支持无交互密码授权的客户端，不作为当前 OGE web 客户端的默认部署方式。
+该命令保留数据库密码和端口等已有配置，写入当前刷新授权及需要的服务器私有凭据，清空旧静态 token，启用悦来服务；随后重新运行启动脚本。服务器读取 `OGE_APP_KEY`、`OGE_REFRESH_TOKEN`、`OGE_ACCOUNT_USERNAME` 和 `OGE_ACCOUNT_PASSWORD`，客户端参数可通过 `OGE_OAUTH_CLIENT_ID`、`OGE_OAUTH_CLIENT_SECRET` 调整。凭据仅由部署维护人员配置一次，不进入业务用户的浏览器。
 
 Compose 中的 `auth_cache` 私有卷挂载至 `/var/lib/oge-auth`，由容器用户 10001 持有，保存轮换后的令牌。重建应用保留该卷，不能依赖只读镜像根目录写缓存。宿主机配置文件不打包给业务用户。
 
@@ -80,8 +83,8 @@ Compose 中的 `auth_cache` 私有卷挂载至 `/var/lib/oge-auth`，由容器�
 
 ## 验证记录
 
-使用模拟授权响应验证账号首签、缓存复用、轮换刷新令牌、刷新失效后的重新签发、网络退避、拒绝信息脱敏、多个线程及两个独立进程只交换一次令牌，以及密码中特殊字符进入 Compose 容器后的完整性。增加人工初始授权后移除密码、停止验证码要求下的自动重试、导出最新刷新令牌检查。结合原有提交、成果和任务重启续查检查，共 43 项通过；不新增 OGE 遥感计算。
+使用模拟授权响应验证账号首签、缓存复用、轮换刷新令牌、刷新失效后的重新签发、网络退避、拒绝信息脱敏、多个线程及两个独立进程只交换一次令牌，以及密码中特殊字符进入 Compose 容器后的完整性。增加人工初始授权后私有保留部署者字段、停止验证码要求下的自动重试、导出最新刷新令牌及重配保留授权和缓存检查。结合原有提交、成果和任务重启续查检查，共 44 项通过；不新增 OGE 遥感计算。
 
-部署者凭据已配置，真实登录已定位到验证码要求；手动初始授权完成后的真实刷新与身份 GET 验证尚待完成，不把空参数协议核对或模拟响应测试写成真实续期成功。
+真实初始授权与身份 GET 检查已通过。刷新请求已定位到“缺少账号密码”的平台约束；补充服务器私有字段后的真实续期验证待完成，不把模拟响应测试写成真实续期成功。
 
 刷新令牌被拒绝的分类参考 OAuth 的明确 `invalid_grant`，以及 [Spring OAuth token service](https://github.com/spring-attic/spring-security-oauth/blob/main/spring-security-oauth2/src/main/java/org/springframework/security/oauth2/provider/token/DefaultTokenServices.java) 中的无效刷新令牌错误语义；未据此假定 OGE 使用该具体实现。平台通用内部错误保持退避，不触发账号登录。

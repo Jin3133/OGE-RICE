@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import pytest
 import requests
 
-from deployment.review.server_auth import export_env, save_env
+from deployment.review.server_auth import configure, export_env, save_env
 from oge_main.infrastructure import oge_auth as auth
 from oge_main.infrastructure.oge_candidate_stats import OgeStatsError
 
@@ -79,12 +79,14 @@ def test_first_login_cache_and_rotation_survive_provider_reload(owner):
     responses.append(issued(now[0], refresh="refresh-two", suffix="second"))
     second = auth.load_server_credentials()
     assert second.token != first.token
-    assert calls[-1][1]["data"] == {"refresh_token": "refresh-one"}
+    assert calls[-1][1]["data"]["refresh_token"] == "refresh-one"
+    assert calls[-1][1]["data"]["username"] == "owner"
+    assert calls[-1][1]["data"]["password"] == "owner-private-password"
     assert calls[-1][1]["params"]["grant_type"] == "refresh_token"
     now[0] += 3550
     responses.append(issued(now[0], refresh="refresh-three"))
     auth.load_server_credentials()
-    assert calls[-1][1]["data"] == {"refresh_token": "refresh-two"}
+    assert calls[-1][1]["data"]["refresh_token"] == "refresh-two"
     path = auth._cache_path(auth._settings())
     if os.name != "nt":
         assert path.stat().st_mode & 0o777 == 0o600
@@ -189,7 +191,7 @@ def test_captcha_requirement_stops_unattended_password_retries(owner):
     assert len(calls) == 1
 
 
-def test_human_initial_authorization_retires_password_and_reuses_cache(owner, monkeypatch, tmp_path):
+def test_human_initial_authorization_keeps_private_owner_fields_and_reuses_cache(owner, monkeypatch, tmp_path):
     now, calls, responses = owner
     monkeypatch.delenv("OGE_ACCOUNT_USERNAME")
     monkeypatch.delenv("OGE_ACCOUNT_PASSWORD")
@@ -201,16 +203,19 @@ def test_human_initial_authorization_retires_password_and_reuses_cache(owner, mo
     assert calls[0][1]["data"]["captchaId"] == "test-manual-challenge-id"
     assert calls[0][1]["data"]["captchaCode"] == "test-human-entered-code"
     saved = auth.private_json(config)
-    assert "password" not in saved and "username" not in saved
+    assert saved["password"] == "temporary-owner-password" and saved["username"] == "owner"
     assert saved["refresh_token"] == "refresh-one"
     assert auth.load_server_credentials().token
     assert len(calls) == 1
+    responses.append(issued(now[0]))
+    auth.authorize_initial("another-manual-id", "another-human-code")
+    assert auth.load_server_credentials().token and len(calls) == 2
     responses.append(issued(now[0], refresh="refresh-two"))
     auth.load_server_credentials(force_renew=True)
     assert calls[-1][1]["params"]["grant_type"] == "refresh_token"
 
 
-def test_export_uses_rotated_refresh_without_owner_password(owner, tmp_path):
+def test_export_preserves_private_owner_fields_and_uses_rotated_refresh(owner, tmp_path, capsys):
     now, _, responses = owner
     responses.append(issued(now[0]))
     auth.load_server_credentials()
@@ -220,7 +225,32 @@ def test_export_uses_rotated_refresh_without_owner_password(owner, tmp_path):
     export_env(SimpleNamespace(env_file=envfile))
     text = envfile.read_text()
     assert 'OGE_REFRESH_TOKEN="latest-rotated-token"' in text
-    assert 'OGE_ACCOUNT_PASSWORD=""' in text and "owner-private-password" not in text
+    assert 'OGE_ACCOUNT_PASSWORD="owner-private-password"' in text
+    assert "owner-private-password" not in capsys.readouterr().out
+
+
+def test_reconfigure_preserves_existing_grant_and_warm_cache(owner, monkeypatch, tmp_path):
+    now, calls, _ = owner
+    monkeypatch.delenv("OGE_ACCOUNT_USERNAME")
+    monkeypatch.delenv("OGE_ACCOUNT_PASSWORD")
+    monkeypatch.setattr(auth.Path, "home", lambda: tmp_path)
+    config = tmp_path/"owner-profile.json"
+    monkeypatch.setenv("OGE_AUTH_CONFIG_FILE", str(config))
+    previous = {"app_key":"owner-app", "client_id":"web", "client_secret":"oge_web_secret", "refresh_token":"seed-refresh"}
+    auth.write_private_json(config, previous)
+    token = jwt(now[0]+3600)
+    auth.write_private_json(auth._cache_path(previous), {"token":token, "refresh_token":"latest-refresh", "expires_at":now[0]+3600, "refresh_at":now[0]+3540, "failure_code":"OGE_LIVE_AUTH_UNAVAILABLE", "retry_after":now[0]+30})
+    monkeypatch.setattr("builtins.input", lambda _: "owner")
+    monkeypatch.setattr("deployment.review.server_auth.getpass.getpass", lambda _: "owner-private-password")
+    configure(SimpleNamespace(env_file=None, refresh_token=False))
+    saved = auth.private_json(config)
+    assert saved["refresh_token"] == "latest-refresh"
+    assert saved["password"] == "owner-private-password"
+    assert auth.load_server_credentials().token == token
+    assert len(calls) == 0
+    # Repeating the same setup must not acquire the same file lock twice.
+    configure(SimpleNamespace(env_file=None, refresh_token=False))
+    assert auth.load_server_credentials().token == token and len(calls) == 0
 
 
 def test_profile_secret_permissions_and_invalid_token_response(owner, monkeypatch, tmp_path):

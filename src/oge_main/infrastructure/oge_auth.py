@@ -10,7 +10,7 @@ import re
 import tempfile
 import threading
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -151,6 +151,10 @@ def _exchange(settings: dict, *, refresh_token: str | None = None, captcha: dict
     data = {"refresh_token": refresh_token} if refresh_token else {
         "username": settings.get("username"), "password": settings.get("password"),
     }
+    # OGE's deployed token endpoint validates owner fields even on refresh grants.
+    # Keep them in the HTTPS body, never in query parameters or browser requests.
+    if refresh_token and settings.get("username") and settings.get("password"):
+        data.update(username=settings["username"], password=settings["password"])
     if captcha and not refresh_token:
         data.update(captcha)
     try:
@@ -256,7 +260,7 @@ def _managed_credentials(settings: dict, *, force_renew: bool) -> OgeLiveCredent
 
 
 def authorize_initial(captcha_id: str, captcha_code: str) -> None:
-    """One human-solved normal login, then retain refresh material rather than password."""
+    """One human-solved normal login; retain the owner's private server authorization."""
     settings = _settings()
     if not settings.get("username") or not settings.get("password"):
         raise _error("OGE_LIVE_AUTH_REQUIRED", "请先由部署维护人员运行 configure 输入初始授权账号")
@@ -270,13 +274,16 @@ def authorize_initial(captcha_id: str, captcha_code: str) -> None:
             raise _error("OGE_LIVE_AUTH_REQUIRED", "初始授权未通过，请重新运行 authorize 并手动完成新的验证码") from None
         if not updated.get("refresh_token"):
             raise _error("OGE_LIVE_AUTH_REQUIRED", "平台未签发刷新令牌，尚不能完成自动续期配置")
-        refresh_settings = {key: settings[key] for key in ("app_key", "client_id", "client_secret")}
+        refresh_settings = {key: settings[key] for key in ("app_key", "client_id", "client_secret", "username", "password")}
         refresh_settings["refresh_token"] = updated["refresh_token"]
         path = Path(os.getenv("OGE_AUTH_CONFIG_FILE") or Path.home()/".config/oge-main/server-auth.json")
-        with _cache_lock(_cache_path(refresh_settings)):
-            write_private_json(_cache_path(refresh_settings), updated)
+        new_path = _cache_path(refresh_settings)
+        guard = _cache_lock(new_path) if new_path != old_path else nullcontext()
+        with guard:
+            write_private_json(new_path, updated)
             write_private_json(path, refresh_settings)
-        old_path.unlink(missing_ok=True)
+        if new_path != old_path:
+            old_path.unlink(missing_ok=True)
 
 
 def load_server_credentials(*, force_renew: bool = False) -> OgeLiveCredentials:

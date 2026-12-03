@@ -9,6 +9,7 @@ import os
 import re
 import subprocess
 import sys
+from contextlib import nullcontext
 from pathlib import Path
 
 import requests
@@ -55,7 +56,9 @@ def configure(args) -> None:
         raise ValueError("请先运行 configure 和 authorize 完成初始授权，再用 export-env 写入部署配置")
     legacy = Path.home()/".config/oge-main/jiangxia-smoke.json"
     old = private_json(legacy) if legacy.exists() else {}
-    key = os.getenv("OGE_APP_KEY") or old.get("app_key") or getpass.getpass("OGE AppKey（隐藏输入）: ").strip()
+    path = Path(os.getenv("OGE_AUTH_CONFIG_FILE") or Path.home()/".config/oge-main/server-auth.json")
+    previous = private_json(path) if path.exists() else {}
+    key = os.getenv("OGE_APP_KEY") or previous.get("app_key") or old.get("app_key") or getpass.getpass("OGE AppKey（隐藏输入）: ").strip()
     data = {"app_key": key, "client_id": "web", "client_secret": "oge_web_secret"}
     if args.refresh_token:
         data["refresh_token"] = getpass.getpass("OGE refreshToken（隐藏输入）: ").strip()
@@ -78,8 +81,22 @@ def configure(args) -> None:
         save_env(args.env_file, values)
         print("已写入部署私有配置。重新启动应用后生效；未提交遥感计算。")
     else:
-        path = Path(os.getenv("OGE_AUTH_CONFIG_FILE") or Path.home()/".config/oge-main/server-auth.json")
-        write_private_json(path, data)
+        if previous.get("refresh_token") and not args.refresh_token:
+            # Repair/add owner fields without losing a completed initial grant.
+            with _cache_lock(_cache_path(previous)):
+                cached_path = _cache_path(previous)
+                cached = private_json(cached_path) if cached_path.exists() else {}
+                data["refresh_token"] = cached.get("refresh_token") or previous["refresh_token"]
+                for flag in ("retry_after", "failure_code", "requires_initial_authorization"):
+                    cached.pop(flag, None)
+                guard = _cache_lock(_cache_path(data)) if _cache_path(data) != cached_path else nullcontext()
+                with guard:
+                    if cached:
+                        write_private_json(_cache_path(data), cached)
+                    write_private_json(path, data)
+            print("已更新服务器私有凭据，并保留现有访问令牌和刷新授权。")
+        else:
+            write_private_json(path, data)
         print("已保存部署者的私有授权配置。普通用户无需配置 OGE。")
 
 
@@ -132,7 +149,7 @@ def authorize(args) -> None:
         authorize_initial(data["captchaId"], code)
     finally:
         target.unlink(missing_ok=True)
-    print("初始授权已完成。已改为只保存刷新授权，移除了初始账号密码。")
+    print("初始授权已完成，部署者授权已保存在服务器私有配置中。")
 
 
 def export_env(args) -> None:
@@ -144,10 +161,10 @@ def export_env(args) -> None:
     if not refresh:
         raise ValueError("请先完成初始授权，再导出服务器配置")
     save_env(args.env_file, {"OGE_APP_KEY": settings["app_key"], "OGE_SESSION_TOKEN": "",
-                           "OGE_ACCOUNT_USERNAME": "", "OGE_ACCOUNT_PASSWORD": "",
+                           "OGE_ACCOUNT_USERNAME": settings.get("username", ""), "OGE_ACCOUNT_PASSWORD": settings.get("password", ""),
                            "OGE_REFRESH_TOKEN": refresh, "OGE_YUELAI_LIVE_ENABLED": "1",
                            "OGE_OAUTH_CLIENT_ID": settings["client_id"], "OGE_OAUTH_CLIENT_SECRET": settings["client_secret"]})
-    print("已导出部署者的刷新授权到私有环境文件，不含初始账号密码。")
+    print("已将部署者授权导出到服务器私有环境文件。")
 
 
 def check(args) -> None:

@@ -48,7 +48,7 @@ python3 deployment/review/smoke.py
 | 默认评审 | 新库先迁移，导入江夏第 1–4 版与悦来第 1–3 版已完成成果，并登记悦来分析边界。悦来当前为 112,228.5 亩、460 m³/亩、51,625,110 m³，第 2 版保留 400 定额的对照结果。可查看地图范围、查询历史、调整定额并保存新版本。初始化不创建 OGE 任务，不覆盖已有成果。 |
 | 私有环境实时联调 | 在解压目录的 `.env.review` 配置有效的 `OGE_APP_KEY`、`OGE_SESSION_TOKEN`，并设 `OGE_YUELAI_LIVE_ENABLED=1`。重新运行启动脚本后，可创建并运行悦来任务，后台调用 `yuelai_candidate_stats_v5`。江夏原服务仍可单独通过 `OGE_JIANGXIA_LIVE_ENABLED=1` 启用。凭据仅保存在接收方私有环境中。 |
 
-以上配置由平台部署维护人员完成，普通业务用户无需 OGE 账号或令牌。新版源码支持部署者完成一次正常验证码授权，之后由后台统一使用 `OGE_REFRESH_TOKEN` 续签并将轮换令牌存入私有 `auth_cache` 卷。初始授权成功后不再保留账号密码；通过 `server_auth export-env` 导出服务器私有配置。配置工具与验证步骤见 `docs/04-development/oge-server-authentication.md`。已生成的 `0.1.0-review.6-eec29be` 离线 ZIP 尚不包含这次新增续期代码，需重新构建后交付。
+以上配置由平台部署维护人员完成，普通业务用户无需 OGE 账号或令牌。新版源码支持部署者完成一次正常验证码授权，之后由后台统一处理授权续期并将令牌存入私有 `auth_cache` 卷。OGE 当前刷新接口要求部署者字段，凭据只保存在服务器私有配置中；通过 `server_auth export-env` 导出部署配置。真实初始授权与身份查询已通过，补充私有凭据后的真实续期仍需验收。详见 `docs/04-development/oge-server-authentication.md`。已生成的 `0.1.0-review.6-eec29be` 离线 ZIP 尚不包含这次新增续期代码，需验收完成后重新构建交付。
 
 `OGE_REVIEW_SEED=0` 可启动空库。已有成果不会被回填逻辑覆盖；重复启动保留接收方数据库中的任务和修改记录。本包包含已核验的共享历史，不复制开发机私人任务数据库。
 
