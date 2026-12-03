@@ -23,6 +23,7 @@ const showSample = ref(false)
 const selected = ref<ModelPipelineOperationResponse | null>(null)
 const loading = ref(true)
 const error = ref('')
+const syncError = ref(false)
 let timer: ReturnType<typeof setTimeout> | undefined
 let disposed = false
 const yuelaiStatus = computed(() => yuelaiOperation.value?.status ?? 'succeeded')
@@ -42,14 +43,21 @@ async function syncYuelai() {
     if (disposed) return
     yuelaiOperation.value = status.latest
     savedYuelaiRuns.value = saved
+    if (syncError.value && error.value) {
+      const history = await api.modelPipelineOperations()
+      if (disposed) return
+      tasks.value = history.items
+      error.value = ''
+    }
+    syncError.value = false
     if (status.latest?.assessment_revision && status.latest.assessment_revision > (yuelaiAssessment.value?.revision ?? 0)) {
       const snapshot = await api.yuelaiAssessment()
       if (disposed) return
       yuelaiAssessment.value = snapshot
       if (snapshot) yuelaiArea.value = yuelaiReferenceArea(snapshot)
     }
-  } catch { /* Other task records remain available if this service is unavailable. */ }
-  if (!disposed && (['queued', 'running'].includes(yuelaiOperation.value?.status ?? '') || savedYuelaiRuns.value.some((run) => ['queued', 'running'].includes(run.status)))) timer = setTimeout(syncYuelai, 4000)
+  } catch { syncError.value = true }
+  if (!disposed && (syncError.value || ['queued', 'running'].includes(yuelaiOperation.value?.status ?? '') || savedYuelaiRuns.value.some((run) => ['queued', 'running'].includes(run.status)))) timer = setTimeout(syncYuelai, 4000)
 }
 
 async function load() {
@@ -92,6 +100,7 @@ onBeforeUnmount(() => { disposed = true; clearTimeout(timer) })
       </section>
       <section>
         <header class="inline-heading"><h2>最近任务</h2><RouterLink to="/tasks">全部任务 ›</RouterLink></header>
+        <p v-if="syncError" class="screen-notice" role="status">运行状态正在重新连接，已有记录已保留。</p>
         <p v-if="error" role="alert" class="screen-notice">{{ error }} <button class="save-local" @click="load">重试</button></p>
         <p v-else-if="loading || (!tasks.length && !assessment && !yuelaiAssessment && !yuelaiOperation && !savedYuelaiRuns.length)" class="screen-notice">{{ loading ? '正在读取任务…' : '暂无已提交的分析任务。' }}</p>
         <div v-for="run in savedYuelaiRuns" :key="run.operation_id" class="recent-task">

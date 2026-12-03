@@ -448,6 +448,10 @@ export interface YuelaiTaskBinding {
 }
 
 export interface OgeLiveOperation {
+  sync_state?: string | null
+  last_checked_at?: string | null
+  recovery_count?: number
+  status_message?: string | null
   task?: YuelaiTaskBinding | null
   operation_id: string
   status: 'queued' | 'running' | 'succeeded' | 'failed'

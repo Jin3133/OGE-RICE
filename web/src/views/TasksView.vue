@@ -199,6 +199,7 @@ const showYuelai = computed(() => !!(yuelaiAssessment.value || yuelaiOperation.v
   && '悦来灌区 2025 单季稻 海门 江苏'.includes(search.value.trim()))
 const savedRuns = ref<OgeLiveOperation[]>([])
 const savedRunError = ref('')
+const savedStatusError = ref('')
 const runningDraft = ref('')
 const savedRunKeys = new Map<string, string>()
 let savedRunTimer: ReturnType<typeof setTimeout> | undefined
@@ -216,12 +217,24 @@ function isYuelaiDraft(draft: AnalysisTaskDraftResponse) {
 }
 async function loadSavedRuns() {
   clearTimeout(savedRunTimer)
+  let retry = false
   try {
     const rows = await api.yuelaiTaskRuns()
     if (tasksDisposed) return
     savedRuns.value = rows
-    if (rows.some((run) => ['queued', 'running'].includes(run.status))) savedRunTimer = setTimeout(loadSavedRuns, 4000)
-  } catch { if (!tasksDisposed) savedRunError.value = '已保存任务的运行记录读取失败，请刷新重试。' }
+    const reconnected = !!savedStatusError.value
+    savedStatusError.value = ''
+    if (reconnected) {
+      if (historyError.value) void refreshDrafts()
+      if (operationsError.value) void loadOperations()
+    }
+    retry = rows.some((run) => ['queued', 'running'].includes(run.status))
+  } catch {
+    retry = true
+    if (!tasksDisposed) savedStatusError.value = '运行状态正在重新连接，已有记录已保留。'
+  } finally {
+    if (!tasksDisposed && retry) savedRunTimer = setTimeout(loadSavedRuns, 4000)
+  }
 }
 async function runSavedTask(draft: AnalysisTaskDraftResponse) {
   if (runningDraft.value) return
@@ -796,7 +809,7 @@ onMounted(async () => {
 
       <div v-if="!editing">
         <YuelaiAssessmentPanel id="yuelai-analysis" @updated="yuelaiAssessment = $event" @operation="yuelaiOperation = $event" />
-        <p v-if="savedRunError" class="screen-notice" role="alert">{{ savedRunError }} <button class="text-action" @click="loadSavedRuns">刷新运行记录</button></p>
+        <p v-if="savedRunError || savedStatusError" class="screen-notice" role="alert">{{ savedRunError || savedStatusError }} <button class="text-action" @click="loadSavedRuns">刷新运行记录</button></p>
         <div class="list-toolbar">
           <div class="filter-pills" aria-label="任务状态筛选">
             <button :aria-pressed="!statusFilter" @click="statusFilter = ''">全部任务</button>
@@ -846,7 +859,7 @@ onMounted(async () => {
                 <tr v-for="draft in filteredDrafts" :key="draft.draft_id">
                   <td><button type="button" class="text-action task-name-action" @click="restoreDraft(draft)">{{ draft.name }}</button><small>{{ dateTime(draft.changed_at) }}</small></td>
                   <td>{{ draftRegion(draft) || '—' }}<small>{{ draft.analysis_start }} 至 {{ draft.analysis_end }} · {{ draft.growth_stage_name }}</small></td>
-                  <td><span class="status-pill" :data-status="draftStatus(draft)">{{ draftStatus(draft) === 'draft' ? '已保存' : operationLabels[draftStatus(draft) as keyof typeof operationLabels] }}</span></td>
+                  <td><span class="status-pill" :data-status="draftStatus(draft)">{{ draftStatus(draft) === 'draft' ? '已保存' : operationLabels[draftStatus(draft) as keyof typeof operationLabels] }}</span><small v-if="draftRun(draft)?.status === 'running'">{{ draftRun(draft)?.status_message }}</small></td>
                   <td>
                     <RouterLink v-if="draftRun(draft)" class="task-row-action" :to="draftResultRoute(draft.draft_id)">{{ draftRun(draft)?.status === 'succeeded' ? '查看本次成果' : '查看运行详情' }}</RouterLink>
                     <button v-if="isYuelaiDraft(draft) && !['queued', 'running'].includes(draftRun(draft)?.status ?? '')" type="button" class="task-row-action" :disabled="!!runningDraft" @click="runSavedTask(draft)">{{ runningDraft === draft.draft_id ? '正在提交…' : '运行分析' }}</button>

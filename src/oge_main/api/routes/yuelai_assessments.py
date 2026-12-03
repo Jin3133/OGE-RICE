@@ -2,10 +2,9 @@
 from __future__ import annotations
 
 import json
-from math import isclose
 from datetime import UTC, date, datetime
 from hashlib import sha256
-from time import monotonic, sleep
+from math import isclose
 from typing import Annotated
 from uuid import uuid4
 
@@ -18,22 +17,36 @@ from sqlalchemy.orm import Session
 
 from oge_main.api.dependencies import database_session_factory, get_database_session
 from oge_main.api.errors import ApiProblem
+from oge_main.application.oge_recovery import operation_guard
 from oge_main.application.yuelai_assessment import (
-    ASSESSMENT_ID, RESOURCE_TYPE, DEFAULT_QUOTA_ID,
-    YuelaiAssessment, YuelaiConfiguration, YuelaiRevision, YuelaiTaskBinding, resolve_quota, boundary_geometry,
-    configuration, derive_assessment, source_from_stats,
+    ASSESSMENT_ID,
+    DEFAULT_QUOTA_ID,
+    RESOURCE_TYPE,
+    YuelaiAssessment,
+    YuelaiConfiguration,
+    YuelaiRevision,
+    YuelaiTaskBinding,
+    boundary_geometry,
+    configuration,
+    derive_assessment,
+    resolve_quota,
+    source_from_stats,
 )
+from oge_main.infrastructure import oge_yuelai as live
 from oge_main.infrastructure.database.models import (
-    AnalysisTaskDraftVersionRow, AuditEventRow, OgeAssessmentVersionRow, OperationRow, ResourceHeadRow,
+    AnalysisTaskDraftVersionRow,
+    AuditEventRow,
+    OgeAssessmentVersionRow,
+    OperationRow,
+    ResourceHeadRow,
 )
 from oge_main.infrastructure.oge_candidate_stats import OgeStatsError
-from oge_main.infrastructure.oge_live_run import OgeLiveCredentials
 from oge_main.infrastructure.oge_regional_stats import OgeRegionalStats
-from oge_main.infrastructure import oge_yuelai as live
 
 router = APIRouter(prefix="/oge/assessments/yuelai-v5", tags=["yuelai-assessments"])
 DatabaseSession = Annotated[Session, Depends(get_database_session)]
 LIVE_OPERATION = "yuelai_oge_service_run"
+WORKER_ID = uuid4().hex
 
 
 class TaskRunRequest(BaseModel):
@@ -75,6 +88,10 @@ def _task_binding(session: Session, draft_id: str, expected_revision: int | None
 
 
 class LiveOperation(BaseModel):
+    sync_state: str | None = None
+    last_checked_at: str | None = None
+    recovery_count: int = 0
+    status_message: str | None = None
     task: YuelaiTaskBinding | None = None
     operation_id: str
     status: str
@@ -92,6 +109,10 @@ class LiveStatus(BaseModel):
 
 def _live_view(row: OperationRow) -> LiveOperation:
     return LiveOperation(
+        sync_state=(row.result_summary or {}).get("sync_state"),
+        last_checked_at=(row.result_summary or {}).get("last_checked_at"),
+        recovery_count=(row.result_summary or {}).get("recovery_count", 0),
+        status_message=(row.result_summary or {}).get("status_message"),
         task=(row.request_payload or {}).get("task"),
         operation_id=row.operation_id, status=row.status,
         process_id=(row.result_summary or {}).get("process_id"),
@@ -166,7 +187,11 @@ def _publish_live_result(
     head.current_revision = snapshot.revision
     head.updated_at = snapshot.updated_at
     row.target_revision = snapshot.revision
+    row.error_code = None
+    row.error_message = None
     row.result_summary = {
+        **(row.result_summary or {}), "sync_state": "succeeded",
+        "status_message": "面积与需水成果已保存", "last_checked_at": snapshot.updated_at.isoformat(),
         "process_id": process_id, "candidate_area_m2": stats.candidate_area_m2,
         "positive_pixels": stats.positive_pixels,
         "reference_demand_m3": snapshot.reference_demand_m3,
@@ -177,47 +202,140 @@ def _publish_live_result(
     session.commit()
 
 
-def _run_live(operation_id: str, credentials: OgeLiveCredentials) -> None:
+RETRYABLE_POLL_ERRORS = {
+    "OGE_LIVE_POLL_UNAVAILABLE", "OGE_LIVE_HTTP", "OGE_LIVE_TLS_ERROR",
+    "OGE_LIVE_AUTH_REQUIRED", "OGE_LIVE_AUTH_EXPIRED", "OGE_LIVE_AUTH_REJECTED",
+}
+AUTH_ERRORS = {"OGE_LIVE_AUTH_REQUIRED", "OGE_LIVE_AUTH_EXPIRED", "OGE_LIVE_AUTH_REJECTED"}
+
+
+def _record_sync_error(factory, operation_id: str, error: OgeStatsError, *, retryable: bool):
+    with factory() as session:
+        row = session.get(OperationRow, operation_id, with_for_update=True)
+        if row is None or row.status not in {"queued", "running"}:
+            return
+        phase = "waiting_credentials" if error.code in AUTH_ERRORS else "reconnecting"
+        if not retryable:
+            row.status = "failed"
+            row.finished_at = datetime.now(UTC)
+            phase = "manual_review" if error.code == "OGE_LIVE_SUBMISSION_UNCERTAIN" else "failed"
+        row.error_code, row.error_message = error.code, str(error)
+        row.result_summary = {
+            **(row.result_summary or {}), "sync_state": phase,
+            "last_checked_at": datetime.now(UTC).isoformat(),
+            "status_message": (("等待更新后台 OGE 鉴权，将继续查询原任务"
+                                if (row.result_summary or {}).get("process_id") else "等待更新后台 OGE 鉴权后提交") if phase == "waiting_credentials"
+                               else "连接恢复后将继续查询原任务" if retryable else str(error)),
+        }
+        session.commit()
+
+
+def _reconcile_locked(operation_id: str):
     factory = database_session_factory()
-    process_id = None
-    try:
-        with factory() as session:
-            row = session.get(OperationRow, operation_id, with_for_update=True)
-            if row is None or row.status != "queued":
-                return
-            row.status = "running"
-            row.started_at = datetime.now(UTC)
-            session.commit()
-        # A submission is never retried: a dropped response may already have created a job.
-        process_id, stats = live.submit_run(credentials)
+    credentials = None
+    should_submit = False
+    with factory() as session:
+        row = session.get(OperationRow, operation_id, with_for_update=True)
+        if row is None or row.operation_type != LIVE_OPERATION or row.status not in {"queued", "running"}:
+            return
+        summary = dict(row.result_summary or {})
+        process_id = summary.get("process_id")
         if process_id:
-            with factory() as session:
-                row = session.get(OperationRow, operation_id)
-                row.result_summary = {"process_id": process_id}
-                session.commit()
-        deadline = monotonic() + 600
-        while stats is None and process_id and monotonic() < deadline:
-            sleep(6)
+            # A saved job ID always wins over the queued/running label: GET only.
+            recovered = summary.get("worker_id") != WORKER_ID
+            summary.update({
+                "worker_id": WORKER_ID,
+                "recovery_count": summary.get("recovery_count", 0) + int(recovered),
+                "sync_state": "recovering" if recovered else "polling",
+                "status_message": "已恢复，继续查询原 OGE 任务" if recovered else "正在查询 OGE 计算进度",
+            })
+            row.status = "running"
+        elif row.status == "running":
+            # POST may have reached OGE before the old process saved its response.
+            session.rollback()
+            _record_sync_error(factory, operation_id, OgeStatsError(
+                "OGE_LIVE_SUBMISSION_UNCERTAIN",
+                "提交已开始但尚未保存 OGE 任务号，需核对平台任务记录后处理，未重复提交",
+            ), retryable=False)
+            return
+        else:
             try:
-                stats = live.poll_run(process_id, credentials)
+                credentials = live.load_credentials()
             except OgeStatsError as error:
-                if error.code != "OGE_LIVE_POLL_UNAVAILABLE":
-                    raise
-        if stats is None:
-            raise OgeStatsError("OGE_LIVE_TIMEOUT", "本次悦来任务在限定时间内尚未返回面积")
+                session.rollback()
+                _record_sync_error(factory, operation_id, error, retryable=True)
+                return
+            # Commit the durable submit marker BEFORE making the external POST.
+            row.status = "running"
+            row.started_at = row.started_at or datetime.now(UTC)
+            summary.update({"worker_id": WORKER_ID, "sync_state": "submitting",
+                            "status_message": "正在向 OGE 提交计算"})
+            should_submit = True
+        row.result_summary = summary
+        session.commit()
+
+    stats = None
+    if should_submit:
+        try:
+            process_id, stats = live.submit_run(credentials)
+        except OgeStatsError as error:
+            if error.code not in AUTH_ERRORS | {"OGE_LIVE_UPSTREAM_REJECTED"}:
+                error = OgeStatsError(
+                    "OGE_LIVE_SUBMISSION_UNCERTAIN",
+                    "本次提交未取得可确认的 OGE 任务号，需核对平台记录后处理，未自动重新提交",
+                )
+            _record_sync_error(factory, operation_id, error, retryable=False)
+            return
+        except ValueError:
+            _record_sync_error(factory, operation_id, OgeStatsError(
+                "OGE_LIVE_SUBMISSION_UNCERTAIN", "OGE 提交响应未通过校验，需核对平台记录后处理",
+            ), retryable=False)
+            return
         with factory() as session:
             row = session.get(OperationRow, operation_id, with_for_update=True)
-            if row is not None and row.status == "running":
-                _publish_live_result(session, row, stats, process_id)
-    except (OgeStatsError, ValueError, SQLAlchemyError, RuntimeError) as error:
-        with factory() as session:
-            row = session.get(OperationRow, operation_id, with_for_update=True)
-            if row is not None and row.status == "running":
-                row.status = "failed"
-                row.finished_at = datetime.now(UTC)
-                row.error_code = error.code if isinstance(error, OgeStatsError) else "OGE_YUELAI_SAVE_FAILED"
-                row.error_message = str(error) if isinstance(error, OgeStatsError) else "本次悦来结果未能完成登记"
-                session.commit()
+            if row is None or row.status != "running":
+                return
+            row.result_summary = {**(row.result_summary or {}), "process_id": process_id,
+                                  "sync_state": "polling", "status_message": "OGE 已接收，正在查询进度"}
+            session.commit()
+
+    if stats is None and process_id:
+        try:
+            # Refresh credentials on every step; a token update needs no process restart.
+            credentials = live.load_credentials()
+            stats = live.poll_run(process_id, credentials)
+        except OgeStatsError as error:
+            _record_sync_error(factory, operation_id, error,
+                               retryable=error.code in RETRYABLE_POLL_ERRORS)
+            return
+        except ValueError:
+            _record_sync_error(factory, operation_id, OgeStatsError(
+                "OGE_LIVE_OUTPUT_INVALID", "本次 OGE 结果未通过面积与来源校验",
+            ), retryable=False)
+            return
+    with factory() as session:
+        row = session.get(OperationRow, operation_id, with_for_update=True)
+        if row is None or row.status != "running":
+            return
+        if stats is not None:
+            _publish_live_result(session, row, stats, process_id)
+        else:
+            row.error_code = row.error_message = None
+            row.result_summary = {**(row.result_summary or {}), "sync_state": "polling",
+                                  "last_checked_at": datetime.now(UTC).isoformat(),
+                                  "status_message": "正在查询原 OGE 任务，等待计算完成"}
+            session.commit()
+
+
+def _operation_guard(operation_id: str):
+    return operation_guard(database_session_factory(), operation_id)
+
+
+def _run_live(operation_id: str):
+    # Background response and startup scanner may race; only one may reconcile.
+    with _operation_guard(operation_id) as acquired:
+        if acquired:
+            _reconcile_locked(operation_id)
 
 
 @router.get("/configuration", response_model=YuelaiConfiguration)
@@ -274,7 +392,7 @@ def launch_run(
             return existing_view(existing)
         task = _task_binding(session, payload.draft_id, payload.expected_revision) if payload else None
         try:
-            credentials = live.load_credentials()
+            live.load_credentials()
             service_name = live.live_service_name()
         except OgeStatsError as error:
             raise ApiProblem(error.status, error.code, str(error)) from error
@@ -308,7 +426,7 @@ def launch_run(
         )
         session.add(row)
         session.commit()
-        background_tasks.add_task(_run_live, operation_id, credentials)
+        background_tasks.add_task(_run_live, operation_id)
         return _live_view(row)
     except SQLAlchemyError as error:
         raise _database_error(session) from error

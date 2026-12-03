@@ -36,7 +36,7 @@ def test_job_demand_idempotency_feedback_and_failed_run_keep_history(monkeypatch
                     calls.append('submit')
                     return 'job-test-yuelai', None
                 monkeypatch.setattr(routes, 'database_session_factory', lambda: lambda: nullcontext(session))
-                monkeypatch.setattr(routes, 'sleep', lambda _: None)
+                monkeypatch.setattr(routes, '_operation_guard', lambda _: nullcontext(True))
                 monkeypatch.setattr(live, 'load_credentials', lambda: OgeLiveCredentials('test', 'test'))
                 monkeypatch.setattr(live, 'submit_run', submit)
                 monkeypatch.setattr(live, 'poll_run', lambda *_: stats)

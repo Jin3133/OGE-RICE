@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-03",
+  "focused_tests": {
+    "passed": 17,
+    "failed": 0
+  },
+  "ruff": "passed",
+  "typescript": "passed",
+  "web_build": "passed",
+  "source_archive": {
+    "files": 165,
+    "recovery_files_included": true,
+    "embedded_credential_scan": "passed"
+  },
+  "isolated_restart": {
+    "same_oge_process_id": true,
+    "query_get_count": 21,
+    "submit_post_count": 0,
+    "result_versions": 1
+  },
+  "real_oge_submissions_this_change": 0,
+  "active_backend": {
+    "port": 8000,
+    "pid": 30340,
+    "restart_recovery_enabled": true,
+    "pending_real_operations_at_restart": 0
+  },
+  "preserved_assessments": [
+    {
+      "assessment_id": "yuelai-v5",
+      "revision": 3,
+      "reference_demand_m3": 51625110.0
+    },
+    {
+      "assessment_id": "yl-task:4d1830df571b7ea6d1537cd30b2571de",
+      "revision": 3,
+      "reference_demand_m3": 44891400.0
+    }
+  ],
+  "browser_dynamic_verification": "pending_cua_connection_timeout",
+  "evidence_dir": "data/quality/oge_recovery_2026-12-03"
+}

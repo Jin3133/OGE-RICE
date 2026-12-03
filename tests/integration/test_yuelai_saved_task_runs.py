@@ -34,6 +34,7 @@ def test_saved_tasks_pin_inputs_isolate_results_and_feedback(monkeypatch):
                     calls.append('submit')
                     return f'job-saved-task-test-{len(calls)}', stats
                 monkeypatch.setattr(routes, 'database_session_factory', lambda: lambda: nullcontext(session))
+                monkeypatch.setattr(routes, '_operation_guard', lambda _: nullcontext(True))
                 monkeypatch.setattr(live, 'load_credentials', lambda: OgeLiveCredentials('test', 'test'))
                 monkeypatch.setattr(live, 'submit_run', submit)
                 app = create_app()

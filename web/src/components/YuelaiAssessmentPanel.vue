@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import BusinessResultMap from '@/components/BusinessResultMap.vue'
 import { showNumber, yuelaiAreaId } from '@/lib/analysisData'
 import { yuelaiReferenceArea } from '@/lib/yuelai'
-import { api } from '@/services/api'
+import { api, ApiRequestError } from '@/services/api'
 import { dateTime } from '@/services/taskLabels'
 import type { OgeLiveOperation, YuelaiAssessment, YuelaiConfiguration } from '@/types/api'
 
@@ -41,7 +41,10 @@ const mapBoundary = computed(() => {
 })
 const quotaOptions = computed(() => current.value?.quota_options ?? configuration.value?.quota_options ?? [])
 const activeQuota = computed(() => displayed.value?.quota ?? configuration.value?.default_quota)
-const liveLabel = computed(() => live.value ? ({
+const liveLabel = computed(() => live.value?.sync_state === 'waiting_credentials' ? '等待后台鉴权'
+  : live.value?.sync_state === 'reconnecting' ? '正在重新连接'
+  : live.value?.status === 'running' && (live.value.recovery_count ?? 0) > 0 ? '已恢复，继续查询'
+  : live.value ? ({
   queued: '排队中', running: 'OGE 正在分析', succeeded: '面积与需水已更新', failed: '本次分析未完成',
 }[live.value.status]) : '')
 
@@ -71,7 +74,7 @@ async function syncLive() {
   } catch (reason) {
     if (!disposed) liveError.value = reason instanceof Error ? reason.message : '任务状态读取失败'
   } finally {
-    if (!disposed && inProgress.value) timer = setTimeout(syncLive, 4000)
+    if (!disposed && (inProgress.value || liveError.value)) timer = setTimeout(syncLive, 4000)
   }
 }
 
@@ -86,6 +89,10 @@ async function load() {
     await syncLive()
   } catch (reason) {
     if (!disposed) error.value = reason instanceof Error ? reason.message : '悦来分析配置读取失败'
+    if (!disposed && !(reason instanceof ApiRequestError && [400, 404, 409, 422].includes(reason.status))) {
+      clearTimeout(timer)
+      timer = setTimeout(load, 4000)
+    }
   } finally {
     if (!disposed) loading.value = false
   }
@@ -176,7 +183,9 @@ onBeforeUnmount(() => { disposed = true; clearTimeout(timer) })
         <span class="status-pill" :data-status="live.status">{{ liveLabel }}</span>
         <span v-if="live.process_id">OGE 任务：<code>{{ live.process_id }}</code></span>
         <span v-else-if="inProgress">正在提交云端计算</span>
-        <p v-if="live.error_message" class="submit-error">{{ live.error_message }}</p>
+        <p v-if="live.status === 'failed' && live.error_message" class="submit-error">{{ live.error_message }}</p>
+        <span v-else-if="live.status_message">{{ live.status_message }}</span>
+        <small v-if="live.last_checked_at">最近检查 {{ dateTime(live.last_checked_at) }}</small>
       </div>
       <p v-if="liveError" class="screen-notice" role="alert">{{ liveError }} <button type="button" class="text-action" @click="syncLive">刷新任务状态</button></p>
       <p v-if="!displayed && !inProgress" class="yuelai-empty">运行分析后，系统将自动获取悦来种植面积、匹配定额并生成需水成果。</p>

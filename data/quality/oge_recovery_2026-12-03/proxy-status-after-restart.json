@@ -1,0 +1,25 @@
+{
+  "enabled": true,
+  "latest": {
+    "sync_state": "succeeded",
+    "last_checked_at": "2026-12-03T12:18:31.261762+00:00",
+    "recovery_count": 2,
+    "status_message": "面积与需水成果已保存",
+    "task": {
+      "draft_id": "draft_e9e1210bf95844f3b414a5e40be721f7",
+      "revision": 1,
+      "name": "任务恢复验收（隔离环境）",
+      "analysis_start": "2025-08-16",
+      "analysis_end": "2025-10-05",
+      "quota_record_id": "jiangsu-sushuijie-2025-2.tongnan_yangtze_plain.rice.advanced.p50",
+      "quota_value_m3_per_mu": 400.0
+    },
+    "operation_id": "op-browser-recovery",
+    "status": "succeeded",
+    "process_id": "job-browser-recovery-test",
+    "service_name": "yuelai_candidate_stats_v5",
+    "assessment_revision": 1,
+    "error_code": null,
+    "error_message": null
+  }
+}
