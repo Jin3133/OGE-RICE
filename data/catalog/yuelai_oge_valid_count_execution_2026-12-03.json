@@ -1,0 +1,81 @@
+{
+  "recorded_at": "2026-12-03T11:46:49.300962+08:00",
+  "verification_id": "yuelai-embedded-boundary-area-v4",
+  "unit_id": "HGZ_YUELAI",
+  "boundary_registry": "data/catalog/yuelai_boundary_registry.json",
+  "boundary_version": "yuelai-affine-6gcp-v1",
+  "script": "oge_scripts/23_yuelai_valid_positive_counts_v4.py",
+  "script_sha256": "c915abaf4e13eb2c8985ad86d051ac191e43cab72287eb6243072dd123e6add5",
+  "configuration": "deployment/oge/yuelai_native/verification-valid-count-input.json",
+  "coverage_id": "T51SUR_20250814T023131",
+  "ui_draft": "task_2026_12_03_11_45_49",
+  "task_name": "HGZ_YUELAI_NATIVE_V4_COUNTS_20261203",
+  "dag_id": "523df5e1-66c3-4131-b9f6-b2c5c5d1d341",
+  "task_record_id": "7fb46b28-b7c2-4b4e-8108-e515e0be03d7",
+  "job_id": "job-cfbe7aa8-2110-4c05-9b4b-8dc7065415a7",
+  "status": "cloud_export_completed_zero_valid_pixels",
+  "submission_response": {
+    "code": 200,
+    "msg": "成功新增一条任务记录"
+  },
+  "platform_script": "我的资源/代码脚本/hgz_yuelai_valid_positive_counts_v4.py",
+  "output_name": "HGZ_YUELAI_NATIVE_V4_COUNTS.geojson",
+  "output_format": "GEOJSON",
+  "actual_compute_submissions": 1,
+  "count_method": "filtered_non_nodata_num",
+  "official_operator_evidence": [
+    {
+      "url": "https://openge.org.cn/models#1564",
+      "operator": "Coverage.filter",
+      "signature": "Coverage, Double min, Double max -> Coverage",
+      "behavior": "仅保留[min,max]范围内的像元，范围外置为NoData"
+    },
+    {
+      "url": "https://openge.org.cn/models#1563",
+      "operator": "Coverage.reduceRegion",
+      "reducer": "num",
+      "behavior": "统计区域内有效像元数量（非NoData）"
+    }
+  ],
+  "area_conversion": {
+    "location": "business_backend",
+    "formula": "positive_pixels * pixel_area_m2",
+    "pixel_area_m2": 100.0,
+    "local_raster_processing": false
+  },
+  "change_from_v3": "Filter mask to class 1 and use documented num reducer; count valid NDVI and both original bands within same fixed Yuelai geometry.",
+  "updated_at": "2026-12-03T11:50:05.694719+08:00",
+  "result_file": "data/quality/yuelai_oge_native_v4/HGZ_YUELAI_NATIVE_V4_COUNTS.geojson",
+  "result_sha256": "2513293c48d58eebcc510c60ac355809ccb2ed059c3ee8d5faa2fc95bb7df831",
+  "result_properties": {
+    "id": "",
+    "observed_pixels": 0.0,
+    "count_method": "filtered_non_nodata_num",
+    "method_scope": "NDVI vegetation candidate area for cloud-chain verification",
+    "product_id": "S2_MSIL2A",
+    "unit_id": "HGZ_YUELAI",
+    "search_datetime": "2025-08-01 00:00:00, 2025-08-15 23:59:59",
+    "cloud_cover_max": 20,
+    "verification_id": "yuelai-embedded-boundary-area-v4",
+    "mosaic_method": "none_single_scene",
+    "pre_clip": false,
+    "scale_metres": 10.0,
+    "unit_name": "悦来灌区",
+    "boundary_version": "yuelai-affine-6gcp-v1",
+    "analysis_crs": "EPSG:32651",
+    "positive_pixels": 0.0,
+    "boundary_sha256": "660349578051fc8712bb3e02cea101459c80d69f8d14a80325fc7869c1ba5c07",
+    "nir_valid_pixels": 0.0,
+    "red_valid_pixels": 0.0,
+    "pixel_area_m2": 100.0,
+    "coverage_id": "T51SUR_20250814T023131",
+    "ndvi_threshold": 0.25
+  },
+  "result_crs": "EPSG:32651",
+  "valid_observation": false,
+  "backend_validation": {
+    "accepted": false,
+    "code": "OGE_REGIONAL_COUNT_INVALID",
+    "reason": "Observed pixels must be positive and cover all positive pixels"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "unit_id": "HGZ_YUELAI",
+  "boundary_version": "yuelai-affine-6gcp-v1",
+  "boundary_sha256": "660349578051fc8712bb3e02cea101459c80d69f8d14a80325fc7869c1ba5c07",
+  "analysis_crs": "EPSG:32651",
+  "scale_metres": 10.0,
+  "pixel_area_m2": 100.0,
+  "positive_pixels": 748190,
+  "observed_pixels": 1001478,
+  "candidate_area_m2": 74819000.0,
+  "valid_observation_area_m2": 100147800.0,
+  "verification_id": "yuelai-full-coverage-count-v5",
+  "coverage_id": "T51SUR_20250825T023611",
+  "count_method": "filtered_non_nodata_num",
+  "candidate_area_mu": 112228.5,
+  "candidate_area_km2": 74.819
+}

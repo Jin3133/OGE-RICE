@@ -1,0 +1,237 @@
+{
+  "coverage_id": "T51SUR_20250814T023131",
+  "product_id": "S2_MSIL2A",
+  "official_documentation": "https://openge.org.cn/models#344",
+  "log_query": {
+    "platform_script": "hgz_yuelai_source_metadata_v1.py",
+    "clicked_run_at": "2026-12-03T11:53:23+08:00",
+    "log_label": "YUELAI_SOURCE_METADATA",
+    "status": "interrupted_after_confirmed_websocket_failure",
+    "browser_error": "WebSocket connection to OGE Python channel failed",
+    "new_area_batch_submissions": 0,
+    "interrupted_at": "2026-12-03T11:57:52+08:00"
+  },
+  "next_action": "Use the preserved runtime evidence to investigate bounded regional valid-data/statistics handling. Keep the regional NaN and separate whole-scene maxPixels failure distinct; do not rerun the failed full-scene default statistics blindly.",
+  "export_query": {
+    "script": "oge_scripts/25_yuelai_metadata_export_v1.py",
+    "script_sha256": "8871d338bd4482a5384f6c3a8def2796aae6c53f0ee488d670b78a21616a0748",
+    "platform_script": "hgz_yuelai_metadata_export_v1.py",
+    "ui_draft": "task_2026_12_03_11_57_59",
+    "task_name": "HGZ_YUELAI_SOURCE_METADATA_20261203",
+    "output_name": "HGZ_YUELAI_SOURCE_METADATA_V1.geojson",
+    "status": "completed",
+    "classification_or_area_reduction": false,
+    "submissions": 1,
+    "result_file": "data/quality/yuelai_oge_source_metadata_v1/HGZ_YUELAI_SOURCE_METADATA_V1.geojson",
+    "result_sha256": "fdacf41ee0b44a7297c842f3971f8d544626c33190d4dc107518d5772fd4c946",
+    "source_metadata_file": "data/quality/yuelai_oge_source_metadata_v1/source_metadata.txt",
+    "source_metadata_summary": {
+      "crs": "EPSG:32651",
+      "dimensions": [
+        10980,
+        10980
+      ],
+      "pixel_size": [
+        10,
+        -10
+      ],
+      "origin": [
+        300000,
+        3600000
+      ],
+      "bbox": [
+        300000,
+        3490200,
+        409800,
+        3600000
+      ],
+      "cell_type": "uint16raw",
+      "no_data_value": null,
+      "file_band_names": [
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B06",
+        "B07",
+        "B08",
+        "B8A",
+        "B09",
+        "B11",
+        "B12"
+      ],
+      "runtime_coverage_band_names_confirmed": false,
+      "runtime_coverage_projection_confirmed": true,
+      "runtime_coverage_projection_evidence": "runtime_probe log line 382: Service.getCoverage returned TileLayerMetadata with EPSG:32651",
+      "runtime_load_band_plan_confirmed": true,
+      "runtime_band_names_note": "Loader logged a 12-band plan including B04/B08; the Coverage.bandNames function did not return a completed exported String before the later global-statistics failure."
+    }
+  },
+  "runtime_probe": {
+    "script": "oge_scripts/26_yuelai_runtime_probe_v1.py",
+    "script_sha256": "9238e95d952f3836fcc004b94e3c66d99a9e3db1224c3579da6b9b5695418c67",
+    "platform_script": "hgz_yuelai_runtime_probe_v1.py",
+    "ui_draft": "task_2026_12_03_12_04_32",
+    "task_name": "HGZ_YUELAI_RUNTIME_PROBE_20261203",
+    "output_name": "HGZ_YUELAI_RUNTIME_PROBE_V1.geojson",
+    "status": "failed",
+    "submissions": 1,
+    "purpose": "Read runtime loaded band names/projection and compare raw band0 global num/max and regional max; no classification",
+    "documented_operators": [
+      {
+        "name": "Coverage.bandNames",
+        "url": "https://openge.org.cn/models#153"
+      },
+      {
+        "name": "Coverage.projection",
+        "url": "https://openge.org.cn/models#350"
+      },
+      {
+        "name": "Coverage.reduceRegion",
+        "url": "https://openge.org.cn/models#1563"
+      }
+    ],
+    "task_id": "8cb9e815-4426-4739-8fba-b256d6569fd3",
+    "job_id": "job-91f5019c-6671-48e8-b0b4-c7282a962383",
+    "failed_at": "2026-12-03T12:05:46+08:00",
+    "result_file_generated": false,
+    "log_export": {
+      "status": "completed",
+      "file": "data/quality/yuelai_oge_runtime_probe_v1/HGZ_YUELAI_RUNTIME_PROBE_20261203_log.txt",
+      "sha256": "2beda2e869a8009a65a2ac85a58c02506cea70914a5680ebf610a9372002969f",
+      "bytes": 203617,
+      "credential_scan": {
+        "bearer_token": 0,
+        "jwt": 0,
+        "appkey": 0,
+        "authorization_header": 0,
+        "credential_assignment": 0
+      },
+      "credential_like_matches_found": false,
+      "preservation": "original_bytes"
+    },
+    "runtime_load": {
+      "crs": "EPSG:32651",
+      "reference_band": "B02",
+      "reference_cell_size_metres": [
+        10,
+        10
+      ],
+      "source_extent": [
+        300000.0,
+        3490200.0,
+        409800.0,
+        3600000.0
+      ],
+      "layout_extent": [
+        300000.0,
+        3489920.0,
+        410080.0,
+        3600000.0
+      ],
+      "tile_layout": [
+        43,
+        43,
+        256,
+        256
+      ],
+      "pixel_dimensions": [
+        11008,
+        11008
+      ],
+      "load_band_plan_confirmed": true,
+      "band_plan": [
+        "B01",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B06",
+        "B07",
+        "B08",
+        "B8A",
+        "B09",
+        "B11",
+        "B12"
+      ],
+      "band_names_function_return_received": false,
+      "evidence_lines": [
+        358,
+        362,
+        363,
+        374,
+        375,
+        382
+      ]
+    },
+    "regional_max": {
+      "operator": "Coverage.reduceRegion",
+      "reducer": "max",
+      "band_index": 0,
+      "scope": "complete_original_yuelai_boundary",
+      "scale_metres": 10.0,
+      "max_pixels": 5000000,
+      "crs": "EPSG:32651",
+      "src_crs": "EPSG:32651",
+      "need_resample": true,
+      "need_reproject": false,
+      "intersection_present": true,
+      "crop_extent": [
+        346177.0637512376,
+        3529925.658200002,
+        356897.54967037484,
+        3546942.9384983624
+      ],
+      "post_crop_tile_layout": [
+        43,
+        43,
+        256,
+        256
+      ],
+      "operator_completed": true,
+      "result": "NaN",
+      "completed_at": "2026-12-03T12:05:45+08:00",
+      "evidence_lines": [
+        385,
+        401,
+        402,
+        403,
+        404,
+        405,
+        406
+      ]
+    },
+    "global_max_failure": {
+      "operator": "Coverage.reduceRegion",
+      "reducer": "max",
+      "band_index": 0,
+      "scope": "entire_loaded_scene_default_geometry",
+      "geometry": null,
+      "scale_argument": 1000.0,
+      "max_pixels": 100000000,
+      "reported_pixel_count": 121176064,
+      "error_code": "OPERATOR_INTERNAL_ERROR/03002",
+      "error_message": "reduceRegion pixel count 121176064 exceeds maxPixels 100000000.",
+      "failed_at": "2026-12-03T12:05:46+08:00",
+      "evidence_lines": [
+        409,
+        418,
+        419,
+        420,
+        421,
+        422,
+        425,
+        426,
+        428,
+        429
+      ]
+    },
+    "conclusion": "Regional max had already returned NaN before a separate whole-scene max exceeded maxPixels and aborted the probe. The whole-scene limit does not explain the earlier regional NaN.",
+    "unresolved": [
+      "Regional valid-data and statistics behavior after resampling/cropping",
+      "Actual bandNames/projection function result export was aborted; loader metadata is the available runtime evidence"
+    ],
+    "no_area_or_demand_result_published": true
+  }
+}

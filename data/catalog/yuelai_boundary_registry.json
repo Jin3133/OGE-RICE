@@ -108,9 +108,20 @@
         "path": "我的资源/代码脚本/hgz_yuelai_region_reduction_area_v3.py",
         "source": "oge_scripts/22_yuelai_region_reduction_area_v3.py",
         "status": "confirmed_present_in_resource_list"
+      },
+      {
+        "path": "我的资源/代码脚本/hgz_yuelai_valid_positive_counts_v4.py",
+        "source": "oge_scripts/23_yuelai_valid_positive_counts_v4.py",
+        "status": "confirmed_present_in_resource_list"
+      },
+      {
+        "path": "我的资源/代码脚本/hgz_yuelai_full_coverage_counts_v5.py",
+        "source": "oge_scripts/27_yuelai_full_coverage_counts_v5.py",
+        "status": "saved_and_successfully_executed"
       }
     ],
-    "note": "已保存包含完整边界的代码资源；尚无独立上传矢量资源ID，不将脚本名称当作myData资源ID。"
+    "note": "已保存包含完整边界的代码资源；尚无独立上传矢量资源ID，不将脚本名称当作myData资源ID。",
+    "latest_successful_execution": "data/catalog/yuelai_oge_full_coverage_execution_2026-12-03.json"
   },
   "lineage_policy": "本版本原文固定保存；后续边界修订建立新版本并保留旧版本。"
 }

@@ -1,0 +1,68 @@
+{
+  "purpose": "Low-resolution preview coverage diagnosis only; not crop area computation.",
+  "checked_on": "2026-12-03",
+  "preview_dimensions": [
+    256,
+    256
+  ],
+  "source_extent_epsg32651": [
+    300000.0,
+    3490200.0,
+    409800.0,
+    3600000.0
+  ],
+  "mapping_basis": "Old source runtime metadata: EPSG:32651 Origin=(300000,3600000), Size=10980x10980, PixelSize=(10,-10). Both catalog scenes are T51SUR and show identical catalog bounds; new scene native metadata not yet checked.",
+  "aoi_boundary": "data/boundaries/yuelai/v1/hgz_yuelai_analysis_boundary_v1_utm51n.geojson",
+  "boundary_version": "yuelai-affine-6gcp-v1",
+  "aoi_preview_polygon_pixels": 615,
+  "aoi_preview_bbox": [
+    107,
+    123,
+    133,
+    164
+  ],
+  "scenes": [
+    {
+      "image_id": 3352117,
+      "coverage_id": "T51SUR_20250814T023131",
+      "acquired_date": "2025-08-14",
+      "preview_url": "https://openge.org.cn/api/data-product/image/getImagePreview?imageId=3352117",
+      "preview_file": "T51SUR_20250814T023131_catalog_preview.png",
+      "preview_sha256": "9f7431eabe08a8dc25bd13f1fad878cb874f6ad2cb71bcf3813da12efa9d8f44",
+      "preview_mode": "RGBA",
+      "alpha_min": 0,
+      "alpha_max": 255,
+      "alpha_nonzero_count": 24553,
+      "alpha_zero_count": 40983,
+      "alpha_nonzero_bbox_xyxy_exclusive": [
+        130,
+        0,
+        256,
+        256
+      ],
+      "aoi_preview_alpha_nonzero_count": 0,
+      "aoi_preview_alpha_nonzero_fraction": 0.0
+    },
+    {
+      "image_id": 3360383,
+      "coverage_id": "T51SUR_20250825T023611",
+      "acquired_date": "2025-08-25",
+      "preview_url": "https://openge.org.cn/api/data-product/image/getImagePreview?imageId=3360383",
+      "preview_file": "T51SUR_20250825T023611_catalog_preview.png",
+      "preview_sha256": "c1bf109f6f2fc665c10c7bfadf86010ceab165179cf37767760b3c13911c88a9",
+      "preview_mode": "RGBA",
+      "alpha_min": 255,
+      "alpha_max": 255,
+      "alpha_nonzero_count": 65536,
+      "alpha_zero_count": 0,
+      "alpha_nonzero_bbox_xyxy_exclusive": [
+        0,
+        0,
+        256,
+        256
+      ],
+      "aoi_preview_alpha_nonzero_count": 615,
+      "aoi_preview_alpha_nonzero_fraction": 1.0
+    }
+  ]
+}

@@ -2,6 +2,23 @@
 
 本目录保存使用悦来固定分析边界的 OGE 验证配置。完整边界直接嵌入生成脚本，计算不依赖当前返回 503 的个人矢量上传入口。
 
+## 当前可用版本：V5
+
+V5 已于 2026-12-03 在 OGE 成功完成：正类 748,190 像元、有效观测 1,001,478 像元，按 10 m 网格换算植被候选面积为 74.819 km²（112,228.5 亩）。使用完整覆盖的新景 `T51SUR_20250825T023611`，保留固定悦来边界和 V4 的统计方法。旧景仅东侧条带有效，悦来落在透明区域；两景对比和原始结果均已归档。
+
+- [V5 固定配置](verification-full-coverage-input.json)
+- [V5 独立脚本](../../../oge_scripts/27_yuelai_full_coverage_counts_v5.py)
+- [原始结果、后台接收结果与日志](../../../data/quality/yuelai_oge_native_v5/README.md)
+- [完整运行记录](../../../data/catalog/yuelai_oge_full_coverage_execution_2026-12-03.json)
+
+平台入口：“我的资源 → 代码脚本 → hgz_yuelai_full_coverage_counts_v5.py”；输出：“我的资源 → 批处理结果 → HGZ_YUELAI_NATIVE_V5_COUNTS.geojson”。
+
+```bash
+python tools/build_yuelai_oge_verification.py --config deployment/oge/yuelai_native/verification-full-coverage-input.json
+```
+
+以下为保留的历史版本和定位过程。
+
 ## 固定边界
 
 边界统一引用 [`data/catalog/yuelai_boundary_registry.json`](../../../data/catalog/yuelai_boundary_registry.json)，业务对象为 `HGZ_YUELAI`，版本为 `yuelai-affine-6gcp-v1`。WGS84、UTM 51N 边界和六点配准报告保存在 [`data/boundaries/yuelai/v1/`](../../../data/boundaries/yuelai/v1/README.md)。该边界由现有悦来影像配准成果固化，后续任务直接复用。
@@ -65,3 +82,11 @@ V2 平台另存已成功，并在“我的资源 → 代码脚本”列表确认
 V3 已在平台新建资源 `hgz_yuelai_region_reduction_area_v3.py`，写入并保存后，在代码资源列表亲自确认其存在，未覆盖 V2。
 
 详见 [结构化运行记录](../../../data/catalog/yuelai_oge_execution_2026-12-03.json) 和 [完整开发记录](../../../docs/04-development/yuelai-oge-native-verification-2026-12-03.md)。
+
+## 后续结果处理（2026-12-03）
+
+另存 V4 [有效像元计数配置](verification-valid-count-input.json) 和 [脚本](../../../oge_scripts/23_yuelai_valid_positive_counts_v4.py)，采用正式的 `Coverage.filter` 与 `reduceRegion(..., "num", ...)`。任务已完成，但正类、NDVI、B04、B08 的计数均为 0，尚无有效观测，未生成业务面积。后台结果解析模块已补齐，可根据任务中的固定边界版本和分析网格接收有效云端计数并换算面积。
+
+源文件元数据已通过独立 GeoJSON 任务取回；运行时诊断日志确认实际加载 CRS 为 EPSG:32651、10 m 网格，悦来边界与源影像有交集。区域统计的 NaN 仍待定位；诊断任务另一个整景统计因超过默认像元上限失败，该错误不解释先前的区域 NaN。
+
+最新状态、原始结果及服务端日志见 [有效像元计数与结果处理记录](../../../docs/04-development/yuelai-valid-count-processing-2026-12-03.md)。V1–V4 和全部原始输出保留，后续从固定配置继续。

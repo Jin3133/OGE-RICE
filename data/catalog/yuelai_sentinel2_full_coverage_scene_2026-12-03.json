@@ -1,0 +1,46 @@
+{
+  "unit_id": "HGZ_YUELAI",
+  "boundary_version": "yuelai-affine-6gcp-v1",
+  "observed_on": "2026-12-03",
+  "catalog_page": "https://openge.org.cn/advancedSearch?product=458&type=0",
+  "product_catalog_id": 458,
+  "product_id": "S2_MSIL2A",
+  "query": {
+    "bbox_wgs84": [
+      121.3731509,
+      31.8954157,
+      121.4857934,
+      32.0491967
+    ],
+    "start_date": "2025-08-01",
+    "end_date": "2025-08-31",
+    "cloud_cover_filter_enabled": false,
+    "cloud_cover_min": 0,
+    "cloud_cover_max": 20
+  },
+  "result_count": 15,
+  "selected_scene": {
+    "coverage_id": "T51SUR_20250825T023611",
+    "image_catalog_id": 3360383,
+    "acquired_at": "2025-08-25",
+    "catalog_cloud_cover_percent": 1.9,
+    "bbox_wgs84": [
+      120.8935026993,
+      31.5294153911,
+      122.0394650386,
+      32.5336869262
+    ],
+    "catalog_verified": true,
+    "cloud_read_verified": true,
+    "preview_verified": true,
+    "preview_image_id": 3360383,
+    "regional_valid_count_verified": true
+  },
+  "product_description": {
+    "catalog_time_range": "2024-11-01 to 2025-12-31",
+    "catalog_extent": "全国",
+    "projection_statement": "UTM/WGS84 projection, 100 km x 100 km tiles"
+  },
+  "note": "Full preview and native OGE counts now verified. See V5 execution record and original cloud output. Regional NDVI valid count is not a cloud-clear fraction.",
+  "supersedes_scene_selection": "data/catalog/yuelai_sentinel2_selected_scene_2026-12-03.json"
+}

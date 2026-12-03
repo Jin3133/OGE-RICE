@@ -1,0 +1,79 @@
+{
+  "recorded_at": "2026-12-03T12:50:02.056673+08:00",
+  "verification_id": "yuelai-full-coverage-count-v5",
+  "unit_id": "HGZ_YUELAI",
+  "boundary_registry": "data/catalog/yuelai_boundary_registry.json",
+  "boundary_version": "yuelai-affine-6gcp-v1",
+  "configuration": "deployment/oge/yuelai_native/verification-full-coverage-input.json",
+  "script": "oge_scripts/27_yuelai_full_coverage_counts_v5.py",
+  "script_sha256": "3a710c904bce94fecc6d9e8eb11a452c3ad073aac01233b1e39210c0b3e02eca",
+  "platform_script": "我的资源/代码脚本/hgz_yuelai_full_coverage_counts_v5.py",
+  "coverage_id": "T51SUR_20250825T023611",
+  "catalog_image_id": 3360383,
+  "catalog_cloud_cover_percent": 1.9,
+  "ui_draft": "task_2026_12_03_12_49_05",
+  "task_name": "HGZ_YUELAI_NATIVE_V5_COUNTS_20261203",
+  "output_name": "HGZ_YUELAI_NATIVE_V5_COUNTS.geojson",
+  "status": "completed_valid_counts",
+  "actual_compute_submissions": 1,
+  "source_change_reason": "Previous scene rectangular footprint contains Yuelai but all AOI preview pixels are transparent; replacement scene has full visible AOI coverage.",
+  "preview_diagnosis": "data/quality/yuelai_scene_coverage_2026-12-03/preview_coverage_diagnosis.md",
+  "unchanged_computation": [
+    "full canonical boundary",
+    "NDVI threshold 0.25",
+    "EPSG:32651",
+    "10 m",
+    "filter class 1 then num",
+    "maxPixels=5000000"
+  ],
+  "result_file": "data/quality/yuelai_oge_native_v5/HGZ_YUELAI_NATIVE_V5_COUNTS.geojson",
+  "business_area_m2": 74819000.0,
+  "task_id": "6e017276-dc34-4eb8-8af5-a02f3f9160ac",
+  "job_id": "job-7f6d065d-254c-4771-9aff-8e240ade8c72",
+  "updated_at": "2026-12-03T12:53:11.598916+08:00",
+  "result_sha256": "184a9ac19fc9f005d0182a3ba08b46d92ebd1f94bc3c17126e9a53ed6ce911cb",
+  "runtime_log": "data/quality/yuelai_oge_native_v5/HGZ_YUELAI_NATIVE_V5_COUNTS_20261203_log.txt",
+  "runtime_log_sha256": "03abcff4307159c0a56d48e1d50f536c01e681837bc7390fdaf99fbcf2e18eec",
+  "backend_result": "data/quality/yuelai_oge_native_v5/backend_stats.json",
+  "backend_validation": {
+    "accepted": true,
+    "parser": "oge_main.infrastructure.oge_regional_stats.parse_regional_stats"
+  },
+  "result_properties": {
+    "id": "",
+    "observed_pixels": 1001478.0,
+    "count_method": "filtered_non_nodata_num",
+    "method_scope": "NDVI vegetation candidate area for cloud-chain verification",
+    "product_id": "S2_MSIL2A",
+    "unit_id": "HGZ_YUELAI",
+    "search_datetime": "2025-08-01 00:00:00, 2025-08-31 23:59:59",
+    "cloud_cover_max": 20,
+    "verification_id": "yuelai-full-coverage-count-v5",
+    "mosaic_method": "none_single_scene",
+    "pre_clip": false,
+    "scale_metres": 10.0,
+    "unit_name": "悦来灌区",
+    "boundary_version": "yuelai-affine-6gcp-v1",
+    "analysis_crs": "EPSG:32651",
+    "positive_pixels": 748190.0,
+    "boundary_sha256": "660349578051fc8712bb3e02cea101459c80d69f8d14a80325fc7869c1ba5c07",
+    "nir_valid_pixels": 1001480.0,
+    "red_valid_pixels": 1001479.0,
+    "pixel_area_m2": 100.0,
+    "coverage_id": "T51SUR_20250825T023611",
+    "ndvi_threshold": 0.25
+  },
+  "result_crs": {
+    "type": "name",
+    "properties": {
+      "name": "EPSG:32651"
+    }
+  },
+  "actual_loaded_crs": "EPSG:32651",
+  "actual_loaded_cell_size_metres": [
+    10,
+    10
+  ],
+  "candidate_area_mu": 112228.5,
+  "candidate_area_km2": 74.819
+}
