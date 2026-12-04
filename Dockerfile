@@ -36,6 +36,10 @@ RUN mkdir -p /var/lib/oge-auth && chown 10001:10001 /var/lib/oge-auth && chmod 7
 COPY --from=frontend /build/dist ./static/
 USER 10001:10001
 RUN python -c "import deployment.review.web"
+ARG OGE_SOURCE_REVISION=unknown
+LABEL org.opencontainers.image.source="https://github.com/Jin3133/OGE-RICE" \
+      org.opencontainers.image.revision=$OGE_SOURCE_REVISION \
+      org.opencontainers.image.version="0.1.0-review.7"
 EXPOSE 80
 HEALTHCHECK --interval=15s --timeout=4s --start-period=20s --retries=5 \
   CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1/readyz', timeout=2).close()"]

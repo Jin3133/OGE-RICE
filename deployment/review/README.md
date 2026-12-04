@@ -4,7 +4,7 @@
 
 ## 本机一键启动
 
-直接体验当前版本：从 [GitHub 最新发布](https://github.com/Jin3133/OGE-RICE/releases/latest) 下载唯一的 `oge-rice-review-current.zip`，完整解压，先启动 Docker Desktop/Engine，再双击 `start-review.cmd`（Windows）或运行 `sh start-review.sh`（macOS/Linux）。发布包自带应用和数据库镜像，不需要现场构建或拉取镜像；首次会加载镜像，后续校验后复用。Apple Silicon 使用 linux/amd64 模拟运行。
+完整解压本次提供的 `0.1.0-review.7` 跨平台部署包，先启动 Docker Desktop/Engine，再双击 `start-review.cmd`（Windows）或运行 `sh start-review.sh`（macOS/Linux）。发布包自带应用和数据库镜像，不需要现场构建或拉取镜像；首次会加载镜像，后续校验后复用。Apple Silicon 使用 linux/amd64 模拟运行。包内 `release-info.json` 和应用镜像标签记录同一源码提交，避免沿用旧镜像。
 
 默认地址 `http://127.0.0.1:8080`。如已被旧平台占用，先修改 `.env.review` 中的 `OGE_REVIEW_PORT`（例如 18085）再启动。启动失败会保留错误信息，不会把未就绪当成成功。地图底图仍需要联网。
 
@@ -14,7 +14,7 @@
 
 Windows 检出与源码 ZIP 中的 `.sh` 脚本统一使用 LF 换行，镜像构建还会再次归一化入口脚本。依赖下载保留版本和哈希校验，设置 60 秒超时及 5 次重试。
 
-前端开发服务与 Docker 中的静态页面分别使用各自的源码版本。本版为 `0.1.0-review.6`，包含合并后的悦来业务及重启恢复。完整包的 `release-info.json` 记录源码提交、镜像 ID 和归档摘要；更新本地源码后需要重建应用镜像才能更新 Docker 页面。
+前端开发服务与 Docker 中的静态页面分别使用各自的源码版本。本版为 `0.1.0-review.7`，包含悦来业务、重启恢复及已通过真实验证的服务端授权续期。完整包的 `release-info.json` 记录源码提交、镜像 ID 和归档摘要；更新本地源码后需要重建应用镜像才能更新 Docker 页面。
 
 在源码包解压后的根目录执行，需 Docker Engine/Desktop、Docker Compose v2 或更新版。数据库密码留在忽略提交的私有文件中：
 
@@ -34,7 +34,7 @@ docker compose --env-file .env.review -f compose.review.yml up --build -d --wait
 已有打包镜像时可以省去构建：
 
 ```sh
-docker load -i oge-rice-review-amd64-0.1.0-review.6.tar
+docker load -i oge-rice-review-amd64-0.1.0-review.7.tar
 docker compose --env-file .env.review -f compose.review.yml up --no-build -d --wait
 python3 deployment/review/smoke.py
 ```
@@ -46,15 +46,15 @@ python3 deployment/review/smoke.py
 | 方式 | 表现 |
 | --- | --- |
 | 默认评审 | 新库先迁移，导入江夏第 1–4 版与悦来第 1–3 版已完成成果，并登记悦来分析边界。悦来当前为 112,228.5 亩、460 m³/亩、51,625,110 m³，第 2 版保留 400 定额的对照结果。可查看地图范围、查询历史、调整定额并保存新版本。初始化不创建 OGE 任务，不覆盖已有成果。 |
-| 私有环境实时联调 | 在解压目录的 `.env.review` 配置有效的 `OGE_APP_KEY`、`OGE_SESSION_TOKEN`，并设 `OGE_YUELAI_LIVE_ENABLED=1`。重新运行启动脚本后，可创建并运行悦来任务，后台调用 `yuelai_candidate_stats_v5`。江夏原服务仍可单独通过 `OGE_JIANGXIA_LIVE_ENABLED=1` 启用。凭据仅保存在接收方私有环境中。 |
+| 部署者统一授权 | 由部署维护人员将已核验的服务器授权配置到 `.env.review` 并启用悦来服务。后台以部署者账号统一调用 `yuelai_candidate_stats_v5` 并自动续期；普通用户直接访问部署好的网页，不需要 OGE 账号。江夏原服务仍可单独通过 `OGE_JIANGXIA_LIVE_ENABLED=1` 启用。 |
 
-以上配置由平台部署维护人员完成，普通业务用户无需 OGE 账号或令牌。新版源码支持部署者完成一次正常验证码授权，之后由后台统一处理授权续期并将令牌存入私有 `auth_cache` 卷。OGE 当前刷新接口要求部署者字段，凭据只保存在服务器私有配置中；通过 `server_auth export-env` 导出部署配置。真实初始授权与身份查询已通过，补充私有凭据后的真实续期仍需验收。详见 `docs/04-development/oge-server-authentication.md`。已生成的 `0.1.0-review.6-eec29be` 离线 ZIP 尚不包含这次新增续期代码，需验收完成后重新构建交付。
+2026-12-04 已用部署者账号通过真实刷新及身份查询，访问令牌、刷新令牌均有轮换。OGE 当前刷新接口需要部署者字段，这些凭据只保存在服务器私有配置中；通过 `server_auth export-env` 导出配置，私有 `auth_cache` 卷保留最新轮换令牌。安装包不附带部署者凭据，配置由服务器维护人员完成，业务用户不操作授权工具。详见 `docs/04-development/oge-server-authentication.md`。
 
 `OGE_REVIEW_SEED=0` 可启动空库。已有成果不会被回填逻辑覆盖；重复启动保留接收方数据库中的任务和修改记录。本包包含已核验的共享历史，不复制开发机私人任务数据库。
 
 启用悦来实时服务时，后台重启会自动扫描未完成记录，按原 OGE 任务号继续查询；网页遇到短时断开会自动重连，完成后加载新成果。若提交已开始但未保存任务号，则保留待核对记录，不重复提交。更新 Compose 中的鉴权后重新运行启动脚本即可续查原任务。江夏旧服务仍采用原执行方式，该恢复机制目前针对悦来任务。
 
-当前悦来成果地图显示卫星底图与分析边界，面积和需水数值来自已验证的 OGE 统计链路。提取掩膜上图、灌片级统计和同期气象展示仍待补充。本版用于部署与业务验收，完整功能进度见 `docs/04-development/release-review6.md`。
+当前悦来成果地图显示卫星底图与分析边界，面积和需水数值来自已验证的 OGE 统计链路。提取掩膜上图、灌片级统计和同期气象展示仍待补充。本版用于部署与业务验收，完整功能进度见 `docs/04-development/release-review7.md`。
 
 非 OGE 本地模型 Worker 和训练依赖不装入评审镜像，旧本地 Worker 提交接口返回 503。配准界面随 Web 打包；本地影像、权重和私人配准工作文件不从开发机自动打包。
 
@@ -72,6 +72,8 @@ python3 deployment/review/smoke.py
 - 比赛官方 `rs-fullstack-spectral` 模板：采用多阶段构建、前端相对资源路径、容器 80 端口。对 OGE 的请求仍由本项目后端发起，而不是把凭据交给浏览器。
 
 Node 用 `npm ci` 锁定依赖，Python 使用带哈希的 Linux 依赖锁，运行阶段没有 Node 或训练框架。镜像只复制源码、必要的公开参数与已核验历史，不复制 Git、权重、训练数据、原始 TIF、开发机 `.env` 或缓存。
+
+重新制作离线发布包时，先提交源码，再以 `docker build --platform linux/amd64 --build-arg OGE_SOURCE_REVISION=$(git rev-parse HEAD) -t oge-rice-review:0.1.0-review.7 .` 构建。`package_offline.py` 检查镜像 revision 与当前源码 HEAD 一致后才打包；普通安装和启动不需要重新构建。
 
 如需验证既有镜像：
 

@@ -13,29 +13,35 @@ from package_source import ROOT, make_zip
 
 
 def docker_image(reference: str, archive: Path) -> dict:
-    image_id = subprocess.check_output(
-        ['docker', 'image', 'inspect', reference, '--format', '{{.Id}}'], text=True
-    ).strip()
+    inspection = json.loads(subprocess.check_output(
+        ['docker', 'image', 'inspect', reference, '--format', '{{json .}}'], text=True
+    ))
+    image_id = inspection['Id']
+    labels = inspection.get('Config', {}).get('Labels') or {}
     with archive.open('rb') as stream:
         digest = hashlib.file_digest(stream, 'sha256').hexdigest()
-    return {'reference': reference, 'id': image_id, 'sha256': digest}
+    return {'reference': reference, 'id': image_id, 'sha256': digest,
+            'source_revision': labels.get('org.opencontainers.image.revision')}
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument('--app-archive', type=Path, required=True)
     parser.add_argument('--db-archive', type=Path, required=True)
-    parser.add_argument('--app-image', default='oge-rice-review:web-integration-full')
-    parser.add_argument('--db-image', default='oge-rice-review-db:current')
+    parser.add_argument('--app-image', default='oge-rice-review:0.1.0-review.7')
+    parser.add_argument('--db-image', default='oge-rice-review-db:16-3.7-amd64-843518fb')
     parser.add_argument('destination', type=Path)
     args = parser.parse_args()
     app = docker_image(args.app_image, args.app_archive)
     db = docker_image(args.db_image, args.db_archive)
+    commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    if app['source_revision'] != commit:
+        raise SystemExit('Application image revision differs from source HEAD; rebuild with OGE_SOURCE_REVISION.')
     app['archive'] = 'images/app.tar'
     db['archive'] = 'images/postgis.tar'
     metadata = {
         'repository': 'https://github.com/Jin3133/OGE-RICE',
-        'commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
+        'commit': commit,
         'platform': 'linux/amd64', 'app': app, 'db': db,
     }
     prefix = 'oge-rice-review/'

@@ -13,7 +13,8 @@
 3. 2026-12-03 对当前平台做公开资源核对：`https://openge.org.cn/oauth/token` 返回 404；`https://openge.org.cn/api/oauth/token` 为实际 OAuth 端点。当前官方网页登录模块 `/_next/static/chunks/pages/_app-2d3a1cf07fdb077c.js` 采用 `web` 客户端、Basic 客户端认证和表单密码授权。应用代码使用当前平台参数，支持通过服务端配置替换客户端 ID/secret，不把模板演示值当作部署者 AppKey。
 4. 当前平台响应结构包含 `token`、`refreshToken`；同一端点能识别 `grant_type=refresh_token`。不带刷新参数的协议核对返回“refresh_token parameter not provided”。这证明该授权类型被识别，**不等于已完成部署者账号的真实换签**。
 5. 已使用部署者提供的凭据做一次真实密码授权，平台返回 50000，错误类别明确为需要验证码。这确认当前账号不能靠无交互密码重登完成续期。采用部署者手动完成一次正常验证码授权；不自动识别或绕过验证码。验证码入口 `/api/user/captcha/image` 及 `captchaId`、`captchaCode` 字段均来自当前官方登录模块。
-6. 2026-12-04 部署者完成初始授权，真实身份 GET 检查通过；仅携带 refresh_token 的真实刷新请求返回 50000，消息为“账号和密码不能为空”。URL 编码表单、multipart 表单及模板客户端鉴权参数方式结果一致。因此修正此前“初始授权后删除账号密码”的过早假设，服务器私有配置保留部署者字段，并在刷新请求的 HTTPS body 中携带。补充凭据后的真实刷新仍需验收，不能把当前身份检查成功写成续期成功。
+6. 2026-12-04 部署者完成初始授权，真实身份 GET 检查通过；仅携带 refresh_token 的真实刷新请求返回 50000，消息为“账号和密码不能为空”。URL 编码表单、multipart 表单及模板客户端鉴权参数方式结果一致。因此修正此前“初始授权后删除账号密码”的过早假设，服务器私有配置保留部署者字段，并在刷新请求的 HTTPS body 中携带。
+7. 补充服务器私有凭据后，真实 `refresh_token` 请求返回 HTTP 200、业务码 20000。新的访问令牌与刷新令牌均已轮换，随后平台身份 GET 验证通过；缓存记录的续期方式为 refresh_token，新的访问令牌约有 12 小时有效期。本次未创建遥感任务。此结果确认本次部署所需的实际刷新请求格式。
 
 公开源码仅用于确认接口结构，没有读取浏览器密码。后台请求使用 HTTPS，不关闭证书验证，不跟随授权重定向。官方登录模块地址是本次观察的版本，后续平台更新时应重新核对。
 
@@ -79,12 +80,12 @@ PYTHONPATH=src ../oge-main/.venv/bin/python -m deployment.review.server_auth exp
 
 Compose 中的 `auth_cache` 私有卷挂载至 `/var/lib/oge-auth`，由容器用户 10001 持有，保存轮换后的令牌。重建应用保留该卷，不能依赖只读镜像根目录写缓存。宿主机配置文件不打包给业务用户。
 
-当前公共 `0.1.0-review.6-eec29be` ZIP 生成于这次鉴权修改之前；它支持服务器统一静态鉴权，但尚未包含新的自动续期模块。部署者真实授权验证通过后应重建镜像及部署包，不能用旧 ZIP 验收本次功能。
+`0.1.0-review.7` 纳入本次鉴权与续期改动。旧 `0.1.0-review.6-eec29be` ZIP 保留供追溯，不包含此模块。新包不嵌入部署者私有配置；由服务器维护人员配置后，普通业务用户通过网页使用统一授权。
 
 ## 验证记录
 
 使用模拟授权响应验证账号首签、缓存复用、轮换刷新令牌、刷新失效后的重新签发、网络退避、拒绝信息脱敏、多个线程及两个独立进程只交换一次令牌，以及密码中特殊字符进入 Compose 容器后的完整性。增加人工初始授权后私有保留部署者字段、停止验证码要求下的自动重试、导出最新刷新令牌及重配保留授权和缓存检查。结合原有提交、成果和任务重启续查检查，共 44 项通过；不新增 OGE 遥感计算。
 
-真实初始授权与身份 GET 检查已通过。刷新请求已定位到“缺少账号密码”的平台约束；补充服务器私有字段后的真实续期验证待完成，不把模拟响应测试写成真实续期成功。
+真实初始授权、真实刷新及身份 GET 检查均已通过。实测结果见 `data/catalog/oge_server_auth_refresh_success_2026-12-04.json`；记录仅含成功状态、轮换布尔值及有效期等信息，不包含凭据。开发库仍为两个原有悦来操作、零未完成操作，原全局与保存任务成果均为第 3 版。
 
 刷新令牌被拒绝的分类参考 OAuth 的明确 `invalid_grant`，以及 [Spring OAuth token service](https://github.com/spring-attic/spring-security-oauth/blob/main/spring-security-oauth2/src/main/java/org/springframework/security/oauth2/provider/token/DefaultTokenServices.java) 中的无效刷新令牌错误语义；未据此假定 OGE 使用该具体实现。平台通用内部错误保持退避，不触发账号登录。

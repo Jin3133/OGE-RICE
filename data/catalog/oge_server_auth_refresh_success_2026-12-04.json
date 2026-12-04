@@ -1,0 +1,33 @@
+{
+  "date": "2026-12-04",
+  "owner_fields_present": true,
+  "refresh_verified": true,
+  "oauth_observations": [
+    {
+      "grant": "refresh_token",
+      "http_status": 200,
+      "code": 20000,
+      "sanitized_message": ""
+    }
+  ],
+  "cache_renewal_method": "refresh_token",
+  "access_token_changed": true,
+  "refresh_token_changed": true,
+  "cache_seconds_until_expiry": 43198,
+  "oge_jobs_submitted": 0,
+  "database_before": {
+    "live_operation_count": 2,
+    "pending_operations": [],
+    "heads": [
+      [
+        "yuelai-v5",
+        3
+      ],
+      [
+        "yl-task:4d1830df571b7ea6d1537cd30b2571de",
+        3
+      ]
+    ]
+  },
+  "credential_material_in_record": false
+}

@@ -24,6 +24,7 @@ FIXED = (
     "docs/04-development/web-oge-saved-task-execution.md",
     "docs/04-development/oge-task-restart-recovery.md",
     "docs/04-development/release-review6.md",
+    "docs/04-development/release-review7.md",
     "docs/04-development/oge-server-authentication.md",
     "deployment/oge/native_stats/jiangxia_candidate_stats_geojson_v6.py",
     "data/catalog/yuelai_boundary_registry.json",
