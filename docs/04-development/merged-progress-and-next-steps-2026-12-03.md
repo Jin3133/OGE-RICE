@@ -56,6 +56,8 @@
 
 ## 已有资料入口
 
+2026-12-04 补充：部署者真实初始授权、刷新令牌续期及身份查询均已通过；访问令牌和刷新令牌有实际轮换。已生成 `0.1.0-review.7-f5cf048` 新版离线包，应用镜像 revision 与源码提交匹配。独立新库、定额反馈、重复初始化和授权缓存重启持久化验收通过，本轮零遥感任务提交，原有开发库任务和成果未变。详见 [新版说明](release-review7.md) 及 `data/catalog/deployment_review7_validation_2026-12-04.json`。部署者凭据仅在服务器配置，不随公共包分发；普通用户无需 OGE 账号。GitHub Release 入口尚未替换，本版先通过本机完整包交付。
+
 - [悦来真实闭环记录](yuelai-oge-service-workflow.md)
 - [固定边界登记](../../data/catalog/yuelai_boundary_registry.json)
 - [同任务原始结果与历史版本](../../data/quality/yuelai_oge_service_v5/README.md)

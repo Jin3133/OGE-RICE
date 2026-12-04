@@ -1,0 +1,73 @@
+{
+  "release": "0.1.0-review.7",
+  "commit": "f5cf048b7fe149d26a3b3de51119ebb3c1ce1931",
+  "platform": "linux/amd64",
+  "archive_crc": "passed",
+  "image_archive_sha256": "passed",
+  "loaded_image_ids": "matched",
+  "startup_placeholders": "resolved",
+  "fresh_database": "passed",
+  "read_only_smoke": "passed",
+  "yuelai_initial_revisions": 3,
+  "yuelai_initial_demand_m3": 51625110,
+  "feedback_revision": 4,
+  "feedback_demand_m3": 44891400,
+  "reinitialize_preserved_feedback": true,
+  "boundary_registered": true,
+  "real_oge_submissions": 0,
+  "app": {
+    "reference": "oge-rice-review:0.1.0-review.7-f5cf048",
+    "id": "sha256:d84db772c1137d443f0be2c59f444bdeb0749a7173c4198513afaccd846cc3b1",
+    "sha256": "035d84dc58ce583543bbc2efb3baa30d2b7550120949285af846791055b99a11",
+    "source_revision": "f5cf048b7fe149d26a3b3de51119ebb3c1ce1931",
+    "archive": "images/app.tar"
+  },
+  "db": {
+    "reference": "oge-rice-review-db:16-3.7-amd64-843518fb",
+    "id": "sha256:1e81ea6ec2d5796b77259c6e50d3691e6ef6ad476c9e1085b090243f49b45915",
+    "sha256": "5c853681a1f670c0e7d0a5629fae298394a22f3435b920d2deaf016a9ca994a9",
+    "source_revision": null,
+    "archive": "images/postgis.tar"
+  },
+  "windows_native_execution": "not_run_on_macos",
+  "browser_dynamic_verification": "pending_cua_connection_timeout",
+  "validation_port": 18087,
+  "validation_services": "removed_after_acceptance",
+  "auth_cache_restart_check": "passed_with_test_credentials",
+  "auth_results": [
+    {
+      "phase": 1,
+      "cache_permissions": "0600",
+      "grant": "password"
+    },
+    {
+      "phase": 2,
+      "cache_permissions": "0600",
+      "grant": "refresh_token"
+    }
+  ],
+  "owner_fields_in_refresh_body": true,
+  "image_source_revision": "matched",
+  "real_owner_refresh": "passed",
+  "real_owner_identity_get": "passed",
+  "real_owner_tokens_rotated": true,
+  "real_owner_cache_new_process": "passed",
+  "actual_private_credential_source_scan": "passed",
+  "image_config_credential_scan": "passed",
+  "private_configuration_files_in_bundle": false,
+  "original_database_unchanged": true,
+  "original_database_after": {
+    "live_operation_count": 2,
+    "pending_operations": [],
+    "heads": [
+      [
+        "yuelai-v5",
+        3
+      ],
+      [
+        "yl-task:4d1830df571b7ea6d1537cd30b2571de",
+        3
+      ]
+    ]
+  }
+}
