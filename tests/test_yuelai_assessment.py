@@ -2,16 +2,30 @@ import json
 from pathlib import Path
 
 import pytest
+from oge_business_helper import service_result
 
 from oge_main.application.yuelai_assessment import (
-    DEFAULT_QUOTA_ID, configuration, derive_assessment, source_from_stats,
+    DEFAULT_QUOTA_ID,
+    assessment_from_cloud,
+    configuration,
+    source_from_stats,
 )
+from oge_main.infrastructure import oge_irrigation as business
 from oge_main.infrastructure import oge_yuelai as live
 from oge_main.infrastructure.oge_candidate_stats import OgeStatsError
 from oge_main.infrastructure.oge_live_run import OgeLiveCredentials
 
 FIXTURE = Path(__file__).resolve().parents[1] / 'data/quality/yuelai_oge_native_v5/HGZ_YUELAI_NATIVE_V5_COUNTS.geojson'
 CREDS = OgeLiveCredentials('test-app', 'test-token')
+
+
+def derive_assessment(source, **kwargs):
+    # Test transport: execute the actual OGE script with SDK doubles, then ingest it.
+    quota = kwargs.get('quota_record_id', DEFAULT_QUOTA_ID)
+    request = business.parameters(source.model_dump(), quota)
+    result = service_result(request)
+    return assessment_from_cloud(source, result, business_process_id='job-business-test',
+        business_operation_id='op-business-test', request_sha256=business.request_digest(request), **kwargs)
 
 
 def cloud_payload():
@@ -44,7 +58,7 @@ def test_feedback_changes_quota_and_preserves_previous_snapshot():
     assert second.quota.value_m3_per_mu == 400
     assert second.reference_demand_m3 == 44891400
     assert second.previous_revision == 1 and second.source == first.source
-    with pytest.raises(ValueError):
+    with pytest.raises((ValueError, KeyError)):
         derive_assessment(source, revision=3, quota_record_id='hubei-wrong-region')
 
 

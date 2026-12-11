@@ -1,0 +1,38 @@
+{
+  "id": 1563,
+  "catalogId": 159,
+  "name": "Coverage.reduceRegion",
+  "type": 1,
+  "alias": "按区域栅格统计运算",
+  "aliasEn": "Reduce Region",
+  "description": "区域统计算子（reduceRegion）对指定几何范围内的栅格区域进行统计计算。支持均值、总和、标准差、最大值/最小值等聚合统计。应用于区域分析和分区统计。\r\n参考链接：\r\nArcGIS Pro: https://pro.arcgis.com/en/pro-app/latest/tool-reference/spatial-analyst/zonal-statistics.htm",
+  "descriptionEn": "The Reduce Region operator performs statistical computation on a raster area within a specified geometric extent. It supports aggregate statistics including mean, sum, standard deviation, and max/min. It is used for regional analysis and zonal statistics.\r\nReferences:：\r\nArcGIS Pro: https://pro.arcgis.com/en/pro-app/latest/tool-reference/spatial-analyst/zonal-statistics.htm",
+  "definitionJson": "{\"id\": 1878, \"args\": [{\"name\": \"coverage\", \"type\": \"Coverage\", \"alias\": \"栅格数据\", \"aliasEn\": \"coverage\", \"optional\": \"False\", \"description\": \"输入的栅格数据。栅格波段分区统计，支持均值、最小值、最大值、总和、中位数、标准差、众数及极差等多种统计方法，按区域对栅格像元进行聚合计算\"}, {\"name\": \"reducer\", \"type\": \"String\", \"alias\": \"聚合统计函数名称:\", \"aliasEn\": \"reducer\", \"optional\": \"False\", \"description\": \"mean 计算区域内像元平均值 min / minimum 计算区域内像元最小值 max / maximum 计算区域内像元最大值 sum 计算区域内像元总和 num 统计区域内有效像元数量（非 NoData） std 计算区域内像元标准差\"}, {\"name\": \"bandIndex\", \"type\": \"Integer\", \"alias\": \"参与统计的波段索引\", \"aliasEn\": \"bandIndex\", \"default\": \"0\", \"optional\": \"true\", \"description\": \"区域统计的目标波段索引，用于从栅格数据集中选择特定的光谱通道进行区域统计计算。索引从0开始递增。\"}, {\"name\": \"geometry\", \"type\": \"Geometry\", \"alias\": \"geometry\", \"optional\": \"true\", \"description\": \"指定统计的区域范围。不填默认为影像的全图范围，坐标系必须和crs一致\"}, {\"name\": \"scale\", \"type\": \"Float\", \"alias\": \"scale\", \"default\": 1000, \"description\": \"指定计算时的空间分辨率（单位：米）\"}, {\"name\": \"maxPixels\", \"type\": \"Long\", \"alias\": \"maxPixels\", \"default\": 100000000, \"description\": \"设置最大像元处理量，超出则报错终止，防止集群资源被耗尽\"}, {\"name\": \"crs\", \"type\": \"String\", \"alias\": \"crs\", \"optional\": \"true\", \"description\": \"指定统计所依赖的坐标系，如“4326”。不填默认和输入栅格一致\"}], \"name\": \"Coverage.reduceRegion\", \"tags\": [], \"type\": 1, \"alias\": \"区域统计归约\", \"image\": \"undefined:undefined:undefined:undefined:undefined:undefined:undefined:undefined:undefined:undefined:undefined:undefined\", \"output\": {\"name\": \"output\", \"type\": \"Double\", \"alias\": \"聚合统计计算结果\", \"aliasEn\": \"output\", \"description\": \"输出为区域统计值，对指定几何区域内的像元按reducer（mean/max/min/sum/std等）统计。\"}, \"status\": 1, \"aliasEn\": \"Regional statistical reduction\", \"returns\": \"Double\", \"createId\": 324, \"updateId\": 324, \"catalogId\": 47, \"createTime\": \"2026-06-29 09:00:44\", \"popularity\": 19, \"sampleCode\": \"import oge\\noge.initialize()\\nservice = oge.Service()\\nls8 = service.getCoverage(coverageID=\\\"LC08_L1TP_123041_20240729_20240801_02_T1\\\", productID=\\\"LC08_C02_L1\\\")\\na = service.getProcess(\\\"Coverage.reduceRegion\\\").execute(ls8,\\\"min\\\",1)\\na.log(\\\"a\\\")\\nvis_params = {\\\"palette\\\": [\\\"gold\\\", \\\"yellow\\\", \\\"brown\\\", \\\"lightblue\\\", \\\"blue\\\"]}\\nls8.styles(vis_params).getMap(\\\"b3\\\")\\noge.mapclient.centerMap(113.25, 28.0, 7)\", \"updateTime\": \"2026-07-22 10:32:32\", \"catalogName\": \"栅格数据分析模型\", \"description\": \"区域统计算子（reduceRegion）对指定几何范围内的栅格区域进行统计计算。支持均值、总和、标准差、最大值/最小值等聚合统计。应用于区域分析和分区统计。\\n参考链接：\\nArcGIS Pro: https://pro.arcgis.com/en/pro-app/latest/tool-reference/spatial-analyst/zonal-statistics.htm\", \"collectCount\": 0, \"catalogNameEn\": \"Grid data analysis model\", \"descriptionEn\": \"The Reduce Region operator performs statistical computation on a raster area within a specified geometric extent. It supports aggregate statistics including mean, sum, standard deviation, and max/min. It is used for regional analysis and zonal statistics.\\nReferences:：\\nArcGIS Pro: https://pro.arcgis.com/en/pro-app/latest/tool-reference/spatial-analyst/zonal-statistics.htm\"}",
+  "sampleCode": "import oge\noge.initialize()\nservice = oge.Service()\nls8 = service.getCoverage(coverageID=\"LC08_L1TP_123041_20240729_20240801_02_T1\", productID=\"LC08_C02_L1\")\na = service.getProcess(\"Coverage.reduceRegion\").execute(ls8,\"min\",1)\na.log(\"a\")\nvis_params = {\"palette\": [\"gold\", \"yellow\", \"brown\", \"lightblue\", \"blue\"]}\nls8.styles(vis_params).getMap(\"b3\")\noge.mapclient.centerMap(113.25, 28.0, 7)",
+  "status": 1,
+  "author": "OGE",
+  "createId": 324,
+  "updateId": 3932,
+  "createTime": "2025-08-01 02:53:12",
+  "updateTime": "2026-07-29 15:23:06",
+  "popularity": 452,
+  "catalogName": "栅格统计",
+  "catalogNameEn": "Raster Statistics",
+  "tags": [
+    {
+      "id": 130,
+      "catalogId": 6,
+      "tag": "单景图像处理",
+      "tagEn": "Single-Scene Image Processing",
+      "catalogName": "基础处理",
+      "catalogNameEn": "Fundamental Processing",
+      "popularity": 559,
+      "type": 1,
+      "catalogColor": "#e139ff",
+      "catalogSeq": 1
+    }
+  ],
+  "collectCount": 0,
+  "isCollected": null,
+  "inToolbox": false
+}

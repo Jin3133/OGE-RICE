@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import BusinessResultMap from '@/components/BusinessResultMap.vue'
+const SpatialResultMap = defineAsyncComponent(() => import('@/components/SpatialResultMap.vue'))
+import type { SpatialWorkspaceResponse } from '@/types/spatialWorkspace'
 import { sampleAreaId, showNumber, yuelaiAreaId } from '@/lib/analysisData'
 import { yuelaiReferenceArea } from '@/lib/yuelai'
 import { api } from '@/services/api'
@@ -10,6 +12,11 @@ import { dateTime, operationLabels, stageLabel } from '@/services/taskLabels'
 import type { ManagementUnitFeature, ModelPipelineOperationResponse, OgeAssessment, OgeLiveOperation, ReferenceAreaFeature, YuelaiAssessment } from '@/types/api'
 
 const router = useRouter()
+const spatial = ref<SpatialWorkspaceResponse | null>(null)
+const showSpatial = ref(true)
+const selectedSpatialId = ref<string | null>(null)
+const spatialReady = computed(() => !!spatial.value?.units.features.length)
+const spatialStatus = computed(() => spatial.value?.current_operation?.status ?? 'succeeded')
 const savedYuelaiRuns = ref<OgeLiveOperation[]>([])
 const tasks = ref<ModelPipelineOperationResponse[]>([])
 const units = ref<ManagementUnitFeature[]>([])
@@ -31,7 +38,7 @@ const counts = computed(() => (['queued', 'running', 'succeeded'] as const).map(
   label: operationLabels[status],
   value: tasks.value.filter((task) => task.status === status).length + Number(status === 'succeeded' && !!assessment.value)
     + Number(!!(yuelaiAssessment.value || yuelaiOperation.value) && status === yuelaiStatus.value)
-    + savedYuelaiRuns.value.filter((run) => run.status === status).length,
+    + savedYuelaiRuns.value.filter((run) => run.status === status).length + Number(spatialReady.value && status === spatialStatus.value),
 })))
 const mapUnit = computed(() => showYuelai.value && yuelaiArea.value ? yuelaiArea.value
   : units.value.find((unit) => selected.value?.unit_ids?.includes(unit.properties.unit_id)) ?? sample.value ?? units.value[0])
@@ -39,7 +46,8 @@ const mapUnit = computed(() => showYuelai.value && yuelaiArea.value ? yuelaiArea
 async function syncYuelai() {
   clearTimeout(timer)
   try {
-    const [status, saved] = await Promise.all([api.yuelaiLiveStatus(), api.yuelaiTaskRuns()])
+    const [status, saved, spatialResult] = await Promise.all([api.yuelaiLiveStatus(), api.yuelaiTaskRuns(), api.spatialWorkspace().catch(() => null)])
+    if (spatialResult) { spatial.value = spatialResult; if (spatialResult.units.features.length && showSpatial.value) showYuelai.value = false }
     if (disposed) return
     yuelaiOperation.value = status.latest
     savedYuelaiRuns.value = saved
@@ -57,7 +65,7 @@ async function syncYuelai() {
       if (snapshot) yuelaiArea.value = yuelaiReferenceArea(snapshot)
     }
   } catch { syncError.value = true }
-  if (!disposed && (syncError.value || ['queued', 'running'].includes(yuelaiOperation.value?.status ?? '') || savedYuelaiRuns.value.some((run) => ['queued', 'running'].includes(run.status)))) timer = setTimeout(syncYuelai, 4000)
+  if (!disposed && (syncError.value || ['queued', 'running'].includes(yuelaiOperation.value?.status ?? '') || savedYuelaiRuns.value.some((run) => ['queued', 'running'].includes(run.status)) || ['queued', 'running'].includes(spatialStatus.value))) timer = setTimeout(syncYuelai, 4000)
 }
 
 async function load() {
@@ -86,7 +94,7 @@ onBeforeUnmount(() => { disposed = true; clearTimeout(timer) })
 <template>
   <section class="screen overview-screen">
     <header class="screen-heading">
-      <div><h1>系统总览</h1><p>水稻种植监测与分阶段参考需水</p></div>
+      <div><h1>系统总览</h1><p>水稻种植监测与参考灌溉需水</p></div>
       <RouterLink class="save-draft" :to="{ path: '/tasks', query: { new: '1' } }">＋ 新建任务</RouterLink>
     </header>
     <div class="overview-counts" aria-label="最近任务状态">
@@ -95,7 +103,8 @@ onBeforeUnmount(() => { disposed = true; clearTimeout(timer) })
     <div class="overview-split">
       <section>
         <header class="inline-heading"><h2>分析范围</h2><RouterLink to="/resources">空间数据 ›</RouterLink></header>
-        <BusinessResultMap v-if="mapUnit" :key="mapUnit.id" :unit="mapUnit" />
+        <SpatialResultMap v-if="showSpatial && spatialReady" :units="spatial!.units.features" :boundary="yuelaiArea" :mask="spatial!.mask" :selected-id="selectedSpatialId" @select="selectedSpatialId = $event" />
+        <BusinessResultMap v-else-if="mapUnit" :key="mapUnit.id" :unit="mapUnit" />
         <div v-else class="map-state">{{ loading ? '正在读取分析范围…' : '可在空间数据中选择或导入范围' }}</div>
       </section>
       <section>
@@ -103,6 +112,10 @@ onBeforeUnmount(() => { disposed = true; clearTimeout(timer) })
         <p v-if="syncError" class="screen-notice" role="status">运行状态正在重新连接，已有记录已保留。</p>
         <p v-if="error" role="alert" class="screen-notice">{{ error }} <button class="save-local" @click="load">重试</button></p>
         <p v-else-if="loading || (!tasks.length && !assessment && !yuelaiAssessment && !yuelaiOperation && !savedYuelaiRuns.length)" class="screen-notice">{{ loading ? '正在读取任务…' : '暂无已提交的分析任务。' }}</p>
+        <div v-if="spatialReady" class="recent-task" :class="{ selected: showSpatial }">
+          <button type="button" :aria-expanded="showSpatial" @click="showSpatial = !showSpatial; showYuelai = false; showSample = false; selected = null"><span><strong>悦来 · 分区需水研判</strong><small>第 {{ spatial?.revision }} 版 · {{ spatial?.metrics.unit_count }} 个分析分区</small></span><span class="status-pill" :data-status="spatialStatus">{{ operationLabels[spatialStatus] }}</span></button>
+          <div v-if="showSpatial" class="recent-detail"><p>本次范围种植面积 {{ showNumber(spatial!.metrics.candidate_area_mu) }} 亩</p><p>参考需水 {{ showNumber(spatial!.metrics.reference_demand_m3 / 10000) }} 万 m³</p><RouterLink class="save-draft" :to="{ path: '/results', query: { task: yuelaiAreaId } }">打开空间成果工作台</RouterLink></div>
+        </div>
         <div v-for="run in savedYuelaiRuns" :key="run.operation_id" class="recent-task">
           <button type="button" @click="router.push({ path: '/results', query: { task: yuelaiAreaId, draft: run.task?.draft_id } })">
             <span><strong>{{ run.task?.name }}</strong><small>已保存任务 · 第 {{ run.task?.revision }} 版</small></span>
@@ -110,19 +123,19 @@ onBeforeUnmount(() => { disposed = true; clearTimeout(timer) })
           </button>
         </div>
         <div v-if="yuelaiAssessment || yuelaiOperation" class="recent-task" :class="{ selected: showYuelai }">
-          <button type="button" :aria-expanded="showYuelai" @click="showYuelai = !showYuelai; showSample = false; selected = null">
-            <span><strong>悦来灌区 · 单季稻需水分析</strong><small>OGE · {{ yuelaiAssessment ? `第 ${yuelaiAssessment.revision} 版` : '云端任务' }}</small></span>
+          <button type="button" :aria-expanded="showYuelai" @click="showYuelai = !showYuelai; showSpatial = false; showSample = false; selected = null">
+            <span><strong>{{ spatialReady ? '悦来 · 全区任务与历史' : '悦来灌区 · 单季稻需水分析' }}</strong><small>OGE · {{ yuelaiAssessment ? `第 ${yuelaiAssessment.revision} 版` : '云端任务' }}</small></span>
             <span class="status-pill" :data-status="yuelaiStatus">{{ operationLabels[yuelaiStatus] }}</span>
           </button>
           <div v-if="showYuelai" class="recent-detail">
             <template v-if="yuelaiAssessment"><p>遥感估算种植面积 {{ showNumber(yuelaiAssessment.candidate_area_mu) }} 亩</p><p>种植季参考需水 {{ showNumber(yuelaiAssessment.reference_demand_m3 / 10_000) }} 万 m³</p></template>
             <p v-else-if="['queued', 'running'].includes(yuelaiStatus)">正在获取云端面积并计算种植季参考需水。</p>
-            <p v-else>{{ yuelaiOperation?.error_message ?? '本次任务尚未生成成果。' }}</p>
+            <p v-else>{{ yuelaiOperation?.error_message ?? '本次运行已结束，可查看任务详情。' }}</p>
             <RouterLink class="save-draft" :to="{ path: '/results', query: { task: yuelaiAreaId } }">查看悦来成果</RouterLink>
           </div>
         </div>
         <div v-if="assessment" class="recent-task" :class="{ selected: showSample }">
-          <button type="button" :aria-expanded="showSample" @click="showSample = !showSample; showYuelai = false; selected = null">
+          <button type="button" :aria-expanded="showSample" @click="showSample = !showSample; showSpatial = false; showYuelai = false; selected = null">
             <span><strong>江夏 1 公里样区</strong><small>OGE · 第 {{ assessment.revision }} 版</small></span>
             <span class="status-pill" data-status="succeeded">已完成</span>
           </button>
@@ -132,7 +145,7 @@ onBeforeUnmount(() => { disposed = true; clearTimeout(timer) })
           </div>
         </div>
         <div v-for="task in tasks.slice(0, 5)" :key="task.operation_id" class="recent-task" :class="{ selected: selected?.operation_id === task.operation_id }">
-          <button type="button" :aria-expanded="selected?.operation_id === task.operation_id" @click="showSample = false; showYuelai = false; selected = selected?.operation_id === task.operation_id ? null : task">
+          <button type="button" :aria-expanded="selected?.operation_id === task.operation_id" @click="showSample = false; showYuelai = false; showSpatial = false; selected = selected?.operation_id === task.operation_id ? null : task">
             <span><strong>{{ task.task_name || task.scene_id || task.operation_id }}</strong><small>{{ dateTime(task.submitted_at) }}</small></span>
             <span class="status-pill" :data-status="task.status">{{ operationLabels[task.status] }}</span>
           </button>

@@ -1,0 +1,8 @@
+{
+  "recorded_at": "2026-12-10T09:27:42.065422+00:00",
+  "status": "response_received",
+  "code": 50000,
+  "message": "脚本编译错误: 执行错误: remote ssh failed, ssh remote exec failed, exit=1, stderr=, stdout=Traceback (most recent call last):\n  File \"/tmp/nsjail_1796894861213842017_sandbox_1796894860775.py\", line 31, in <module>\n    units = json.loads(unitsJson)\n            ^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/json/__init__.py\", line 339, in loads\n    raise TypeError(f'the JSON object must be str, bytes or bytearray, '\nTypeError: the JSON object must be str, bytes or bytearray, not list\n",
+  "process_id": null,
+  "raster_submissions": 0
+}

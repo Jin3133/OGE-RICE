@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-11",
+  "version": "0.2.0-workspace",
+  "platform": "linux/amd64",
+  "host": "Apple Silicon Docker Desktop emulation",
+  "fresh_database": true,
+  "read_only_rootfs": true,
+  "non_root_uid": 10001,
+  "checks": [
+    "readiness",
+    "relative_static_assets",
+    "OpenAPI",
+    "JSON_404",
+    "historical_assessments",
+    "reference_boundary",
+    "quota_API",
+    "workspace_four_units",
+    "mask_HTTP_206",
+    "app_restart_persistence"
+  ],
+  "area_mu": 112228.5,
+  "reference_demand_m3": 51625110,
+  "revision": 2,
+  "new_oge_jobs": 0,
+  "focused_tests_passed": 27,
+  "native_windows_verified": false,
+  "official_hosting_verified": false
+}

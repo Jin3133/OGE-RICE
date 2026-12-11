@@ -26,12 +26,13 @@ from oge_main.application.yuelai_assessment import (
     YuelaiConfiguration,
     YuelaiRevision,
     YuelaiTaskBinding,
+    assessment_from_cloud,
     boundary_geometry,
     configuration,
-    derive_assessment,
     resolve_quota,
     source_from_stats,
 )
+from oge_main.infrastructure import oge_irrigation as business
 from oge_main.infrastructure import oge_yuelai as live
 from oge_main.infrastructure.database.models import (
     AnalysisTaskDraftVersionRow,
@@ -96,6 +97,8 @@ class LiveOperation(BaseModel):
     operation_id: str
     status: str
     process_id: str | None
+    business_process_id: str | None = None
+    business_service_name: str | None = None
     service_name: str | None
     assessment_revision: int | None
     error_code: str | None
@@ -116,6 +119,8 @@ def _live_view(row: OperationRow) -> LiveOperation:
         task=(row.request_payload or {}).get("task"),
         operation_id=row.operation_id, status=row.status,
         process_id=(row.result_summary or {}).get("process_id"),
+        business_process_id=(row.result_summary or {}).get("business_process_id"),
+        business_service_name=(row.request_payload or {}).get("business_service"),
         service_name=(row.request_payload or {}).get("oge_service"),
         assessment_revision=row.target_revision,
         error_code=row.error_code, error_message=row.error_message,
@@ -151,7 +156,9 @@ def _append(session: Session, snapshot: YuelaiAssessment, actor: str, action: st
         resource_revision=snapshot.revision,
         summary={"reason": snapshot.reason, "status": snapshot.status,
                  "quota_record_id": snapshot.quota.record_id,
-                 "process_id": snapshot.source.process_id},
+                 "process_id": snapshot.source.process_id,
+                 "business_process_id": snapshot.calculation.process_id if snapshot.calculation else None,
+                 "rules_version": snapshot.calculation.rules_version if snapshot.calculation else None},
     ))
 
 
@@ -162,6 +169,7 @@ def _database_error(session: Session) -> ApiProblem:
 
 def _publish_live_result(
     session: Session, row: OperationRow, stats: OgeRegionalStats, process_id: str | None,
+    result: business.IrrigationResult, business_process_id: str,
 ) -> None:
     assessment_id = row.target_resource_id or ASSESSMENT_ID
     task = YuelaiTaskBinding.model_validate(row.request_payload["task"]) if row.request_payload.get("task") else None
@@ -175,15 +183,26 @@ def _publish_live_result(
         raise RuntimeError("assessment head missing")
     previous = session.get(OgeAssessmentVersionRow, (assessment_id, head.current_revision))
     current = YuelaiAssessment.model_validate(previous.snapshot) if previous else None
-    snapshot = derive_assessment(
+    expected = row.request_payload.get("expected_result_revision")
+    if expected is not None and (current is None or current.revision != expected):
+        raise OgeStatsError("OGE_BUSINESS_VERSION_CONFLICT", "成果版本已更新，本次云端结果未覆盖新版本", 409)
+    feedback = row.request_payload.get("feedback") or {}
+    original = row.request_payload.get("source_snapshot")
+    source = (YuelaiAssessment.model_validate(original).source if original else
         source_from_stats(stats, operation_id=row.operation_id, process_id=process_id,
-                          service_name=row.request_payload["oge_service"]),
+                          service_name=row.request_payload["oge_service"]))
+    snapshot = assessment_from_cloud(
+        source, result, business_process_id=business_process_id,
+        business_operation_id=row.operation_id,
+        request_sha256=business.request_digest(row.request_payload["business_parameters"]),
         revision=head.current_revision + 1 if current else 1,
         previous_revision=head.current_revision if current else None,
-        quota_record_id=task.quota_record_id if task else current.quota.record_id if current else DEFAULT_QUOTA_ID,
+        quota_record_id=row.request_payload["quota_record_id"],
         assessment_id=assessment_id, task=task,
+        **({"reviewed_by": feedback["reviewed_by"], "reason": feedback["reason"]} if feedback else {}),
     )
-    _append(session, snapshot, "oge_yuelai_service", "yuelai_assessment.live_result_added")
+    _append(session, snapshot, feedback.get("reviewed_by", "oge_yuelai_service"),
+            "yuelai_assessment.quota_revised" if feedback else "yuelai_assessment.live_result_added")
     head.current_revision = snapshot.revision
     head.updated_at = snapshot.updated_at
     row.target_revision = snapshot.revision
@@ -192,9 +211,11 @@ def _publish_live_result(
     row.result_summary = {
         **(row.result_summary or {}), "sync_state": "succeeded",
         "status_message": "面积与需水成果已保存", "last_checked_at": snapshot.updated_at.isoformat(),
-        "process_id": process_id, "candidate_area_m2": stats.candidate_area_m2,
+        "process_id": process_id, "candidate_area_m2": snapshot.source.candidate_area_m2,
         "positive_pixels": stats.positive_pixels,
         "reference_demand_m3": snapshot.reference_demand_m3,
+        "business_process_id": business_process_id, "business_phase": "succeeded",
+        "attention_level": snapshot.attention_level,
     }
     row.status = "succeeded"
     row.finished_at = snapshot.updated_at
@@ -231,10 +252,97 @@ def _record_sync_error(factory, operation_id: str, error: OgeStatsError, *, retr
         session.commit()
 
 
+def _reconcile_business(operation_id: str):
+    """Advance the second cloud job, with its own durable submit marker and ID."""
+    factory = database_session_factory()
+    with factory() as session:
+        row = session.get(OperationRow, operation_id, with_for_update=True)
+        if row is None or row.status not in {"queued", "running"}:
+            return
+        summary = dict(row.result_summary or {})
+        request = dict(row.request_payload or {})
+        stats = OgeRegionalStats(**summary["source_stats"])
+        source_process_id = summary.get("process_id")
+        process_id = summary.get("business_process_id")
+        source = source_from_stats(stats, operation_id=operation_id, process_id=source_process_id,
+                                   service_name=request["oge_service"])
+        if "quota_record_id" not in request:
+            current = _current(session, row.target_resource_id or ASSESSMENT_ID)
+            request["quota_record_id"] = (request.get("task") or {}).get("quota_record_id") or (
+                current.quota.record_id if current else DEFAULT_QUOTA_ID)
+        if "business_parameters" not in request:
+            request["business_parameters"] = business.parameters(source.model_dump(), request["quota_record_id"])
+        request["business_service"] = business.SERVICE_NAME
+        payload = request["business_parameters"]
+        if summary.get("business_submission_started") and not process_id:
+            session.rollback()
+            _record_sync_error(factory, operation_id, OgeStatsError(
+                "OGE_LIVE_SUBMISSION_UNCERTAIN", "需水与分级提交已开始但尚未保存任务号，未重复提交",
+            ), retryable=False)
+            return
+        try:
+            credentials = live.load_credentials()
+        except OgeStatsError as error:
+            session.rollback()
+            _record_sync_error(factory, operation_id, error, retryable=True)
+            return
+        should_submit = not process_id
+        summary.update({"business_submission_started": True, "business_phase": "submitting" if should_submit else "polling",
+                        "sync_state": "business_submitting" if should_submit else "business_polling",
+                        "status_message": "OGE 正在计算参考需水与关注等级",
+                        "recovery_count": summary.get("recovery_count", 0) + int(summary.get("worker_id") != WORKER_ID),
+                        "worker_id": WORKER_ID, "last_checked_at": datetime.now(UTC).isoformat()})
+        row.request_payload = request
+        row.result_summary = summary
+        row.status = "running"
+        row.started_at = row.started_at or datetime.now(UTC)
+        session.commit()
+
+    result = None
+    if should_submit:
+        try:
+            process_id, result = business.submit_run(credentials, payload)
+        except (OgeStatsError, ValueError) as error:
+            if not isinstance(error, OgeStatsError) or error.code not in AUTH_ERRORS | {"OGE_LIVE_UPSTREAM_REJECTED"}:
+                error = OgeStatsError("OGE_LIVE_SUBMISSION_UNCERTAIN", "需水与分级提交未取得可确认任务号，未自动重发")
+            _record_sync_error(factory, operation_id, error, retryable=False)
+            return
+        with factory() as session:
+            row = session.get(OperationRow, operation_id, with_for_update=True)
+            if row is None or row.status != "running":
+                return
+            row.result_summary = {**row.result_summary, "business_process_id": process_id,
+                                  "business_phase": "polling", "sync_state": "business_polling"}
+            session.commit()
+    try:
+        if result is None:
+            result = business.poll_run(process_id, credentials, payload)
+        if result is None:
+            return
+        with factory() as session:
+            row = session.get(OperationRow, operation_id, with_for_update=True)
+            if row is None or row.status != "running":
+                return
+            _publish_live_result(session, row, stats, source_process_id, result, process_id)
+    except OgeStatsError as error:
+        _record_sync_error(factory, operation_id, error, retryable=error.code in RETRYABLE_POLL_ERRORS)
+    except ValueError:
+        _record_sync_error(factory, operation_id, OgeStatsError(
+            "OGE_BUSINESS_OUTPUT_INVALID", "本次云端需水与分级结果未通过校验，原成果保持可用",
+        ), retryable=False)
+
+
 def _reconcile_locked(operation_id: str):
     factory = database_session_factory()
     credentials = None
     should_submit = False
+    with factory() as session:
+        row = session.get(OperationRow, operation_id)
+        business_ready = (row is not None and row.operation_type == LIVE_OPERATION
+                          and row.status in {"queued", "running"} and "source_stats" in (row.result_summary or {}))
+    if business_ready:
+        _reconcile_business(operation_id)
+        return
     with factory() as session:
         row = session.get(OperationRow, operation_id, with_for_update=True)
         if row is None or row.operation_type != LIVE_OPERATION or row.status not in {"queued", "running"}:
@@ -319,13 +427,18 @@ def _reconcile_locked(operation_id: str):
         if row is None or row.status != "running":
             return
         if stats is not None:
-            _publish_live_result(session, row, stats, process_id)
+            row.result_summary = {**(row.result_summary or {}), "source_stats": stats.to_dict(),
+                                  "process_id": process_id, "business_phase": "queued",
+                                  "sync_state": "business_queued", "status_message": "面积统计完成，准备云端需水与分级"}
+            session.commit()
         else:
             row.error_code = row.error_message = None
             row.result_summary = {**(row.result_summary or {}), "sync_state": "polling",
                                   "last_checked_at": datetime.now(UTC).isoformat(),
                                   "status_message": "正在查询原 OGE 任务，等待计算完成"}
             session.commit()
+    if stats is not None:
+        _reconcile_business(operation_id)
 
 
 def _operation_guard(operation_id: str):
@@ -416,11 +529,14 @@ def launch_run(
         if uncertain:
             raise ApiProblem(409, "OGE_LIVE_SUBMISSION_UNCERTAIN", "前次提交连接中断，需先核对 OGE 任务中心，避免重复计算",
                              details={"operation_id": uncertain.operation_id})
+        current = _current(session, assessment_id)
+        quota_id = task.quota_record_id if task else current.quota.record_id if current else DEFAULT_QUOTA_ID
         row = OperationRow(
             operation_id=operation_id, operation_type=LIVE_OPERATION, status="queued",
             submitted_by="yuelai_web", target_resource_type=RESOURCE_TYPE,
             target_resource_id=assessment_id, submitted_at=datetime.now(UTC),
             request_payload={"parameters": live.PARAMETERS, "oge_service": service_name,
+                             "business_service": business.SERVICE_NAME, "quota_record_id": quota_id,
                              "endpoint": f"/api/management/gp-service/process/{service_name}/api",
                              "boundary_version": live.BOUNDARY_VERSION, "boundary_sha256": live.BOUNDARY_SHA256,
                              "task": task.model_dump(mode="json") if task else None},
@@ -452,10 +568,16 @@ def versions(session: DatabaseSession, draft_id: str | None = Query(default=None
         raise _database_error(session) from error
 
 
-@router.patch("", response_model=YuelaiAssessment)
-def revise(payload: YuelaiRevision, session: DatabaseSession, draft_id: str | None = Query(default=None, min_length=1, max_length=100)) -> YuelaiAssessment:
+@router.patch("", response_model=LiveOperation, status_code=202)
+def revise(payload: YuelaiRevision, session: DatabaseSession, background_tasks: BackgroundTasks,
+           draft_id: str | None = Query(default=None, min_length=1, max_length=100)) -> LiveOperation:
     assessment_id = assessment_key(draft_id)
+    operation_id = "oge_yl_" + sha256((assessment_id + ":feedback:" + payload.model_dump_json()).encode()).hexdigest()[:32]
     try:
+        session.execute(select(func.pg_advisory_xact_lock(320614, 5)))
+        existing = session.get(OperationRow, operation_id)
+        if existing:
+            return _live_view(existing)
         head = _lock_head(session, assessment_id)
         if head is None:
             raise ApiProblem(404, "ASSESSMENT_NOT_FOUND", "请先运行悦来云端分析")
@@ -465,18 +587,38 @@ def revise(payload: YuelaiRevision, session: DatabaseSession, draft_id: str | No
         if current is None:
             raise ApiProblem(404, "ASSESSMENT_NOT_FOUND", "请先运行悦来云端分析")
         try:
-            updated = derive_assessment(
-                current.source, revision=current.revision + 1,
-                previous_revision=current.revision, quota_record_id=payload.quota_record_id,
-                reviewed_by=payload.reviewed_by, reason=payload.reason,
-                assessment_id=assessment_id, task=current.task,
-            )
+            resolve_quota(payload.quota_record_id)
+            live.load_credentials()
+            source_stats = OgeRegionalStats(**{key: getattr(current.source, key) for key in OgeRegionalStats.__dataclass_fields__})
+            parameters = business.parameters(current.source.model_dump(), payload.quota_record_id)
+        except OgeStatsError as error:
+            raise ApiProblem(error.status, error.code, str(error)) from error
         except ValueError as error:
             raise ApiProblem(422, "YUELAI_QUOTA_INVALID", str(error)) from error
-        _append(session, updated, payload.reviewed_by, "yuelai_assessment.quota_revised")
-        head.current_revision = updated.revision
-        head.updated_at = updated.updated_at
+        active = session.scalar(select(OperationRow).where(
+            OperationRow.operation_type == LIVE_OPERATION, OperationRow.target_resource_id == assessment_id,
+            OperationRow.status.in_(("queued", "running")),
+        ).limit(1))
+        if active:
+            raise ApiProblem(409, "ASSESSMENT_RUNNING", "当前任务正在计算，请完成后再提交反馈")
+        row = OperationRow(
+            operation_id=operation_id, operation_type=LIVE_OPERATION, status="queued",
+            submitted_by=payload.reviewed_by, target_resource_type=RESOURCE_TYPE,
+            target_resource_id=assessment_id, submitted_at=datetime.now(UTC),
+            request_payload={"mode": "quota_revision", "oge_service": current.source.service_name,
+                             "business_service": business.SERVICE_NAME, "business_parameters": parameters,
+                             "quota_record_id": payload.quota_record_id,
+                             "expected_result_revision": current.revision,
+                             "source_snapshot": current.model_dump(mode="json"),
+                             "task": current.task.model_dump(mode="json") if current.task else None,
+                             "feedback": payload.model_dump()},
+            result_summary={"source_stats": source_stats.to_dict(), "process_id": current.source.process_id,
+                            "business_phase": "queued", "sync_state": "business_queued",
+                            "status_message": "准备调用 OGE 更新需水与关注等级"},
+        )
+        session.add(row)
         session.commit()
-        return updated
+        background_tasks.add_task(_run_live, operation_id)
+        return _live_view(row)
     except SQLAlchemyError as error:
         raise _database_error(session) from error

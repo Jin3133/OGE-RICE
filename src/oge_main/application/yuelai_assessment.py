@@ -3,13 +3,14 @@ from __future__ import annotations
 
 import json
 from datetime import UTC, date, datetime
-from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from oge_main.application.irrigation_quotas import lookup_quotas
+from oge_main.infrastructure.oge_irrigation import SERVICE_NAME as BUSINESS_SERVICE_NAME
+from oge_main.infrastructure.oge_irrigation import IrrigationResult
 from oge_main.infrastructure.oge_regional_stats import OgeRegionalStats
 from oge_main.infrastructure.oge_yuelai import COVERAGE_ID, UNIT_ID
 
@@ -106,6 +107,20 @@ class YuelaiSource(YuelaiModel):
     result_mode: Literal["live_service"] = "live_service"
 
 
+class YuelaiCalculation(YuelaiModel):
+    execution_location: Literal["OGE"]
+    service_name: Literal["irrigation_business_v1", "irrigation_business_v2", "irrigation_business_v3"]
+    process_id: str = Field(min_length=1)
+    operation_id: str = Field(min_length=1)
+    request_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    calculation_version: Literal["irrigation-business-v1"]
+    quota_catalog_version: str
+    rules_version: Literal["relative-demand-share-v1"]
+    medium_share: float = Field(ge=0, le=1)
+    high_share: float = Field(ge=0, le=1)
+    formula: Literal["W = A_mu * M_m3_per_mu"]
+
+
 class YuelaiAssessment(YuelaiModel):
     assessment_id: str = ASSESSMENT_ID
     task: YuelaiTaskBinding | None = None
@@ -118,6 +133,9 @@ class YuelaiAssessment(YuelaiModel):
     candidate_area_mu: float
     quota: YuelaiQuota
     reference_demand_m3: float
+    demand_share: float | None = None
+    attention_level: Literal["high", "medium", "low"] | None = None
+    calculation: YuelaiCalculation | None = None
     quota_options: list[YuelaiQuota]
     reviewed_by: str | None = None
     reason: str
@@ -131,20 +149,38 @@ class YuelaiRevision(YuelaiModel):
     reason: str = Field(min_length=3, max_length=500)
 
 
-def derive_assessment(
-    source: YuelaiSource, *, revision: int, previous_revision: int | None = None,
+def assessment_from_cloud(
+    source: YuelaiSource, result: IrrigationResult, *, business_process_id: str,
+    business_operation_id: str, request_sha256: str,
+    revision: int, previous_revision: int | None = None,
     quota_record_id: str = DEFAULT_QUOTA_ID, reviewed_by: str | None = None,
-    reason: str = "OGE 云端面积自动匹配江苏适用整季定额",
+    reason: str = "OGE 云端匹配适用定额并计算参考需水与关注等级",
     assessment_id: str = ASSESSMENT_ID, task: YuelaiTaskBinding | None = None,
 ) -> YuelaiAssessment:
     quota = resolve_quota(quota_record_id)
-    area_mu = Decimal(str(source.candidate_area_m2)) * Decimal(3) / Decimal(2000)
-    water = (area_mu * Decimal(str(quota.value_m3_per_mu))).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    if len(result.units) != 1:
+        raise ValueError("悦来汇总成果须返回一个分析单元")
+    unit = result.units[0]
+    if (unit.unit_id != source.unit_id or unit.source_process_id != source.process_id
+            or unit.quota_record_id != quota.record_id or unit.quota_value_m3_per_mu != quota.value_m3_per_mu
+            or unit.positive_pixels != source.positive_pixels or unit.observed_pixels != source.observed_pixels):
+        raise ValueError("OGE 需水结果与本次面积来源或定额不一致")
+    # Copy cloud-produced values. There is deliberately no local demand/grade fallback.
+    source = source.model_copy(update={"candidate_area_m2": unit.candidate_area_m2,
+                                       "valid_observation_area_m2": unit.valid_observation_area_m2})
     return YuelaiAssessment(
         assessment_id=assessment_id, task=task,
         revision=revision, previous_revision=previous_revision, updated_at=datetime.now(UTC),
-        source=source, candidate_area_mu=float(area_mu), quota=quota,
-        reference_demand_m3=float(water), quota_options=quota_options(),
+        source=source, candidate_area_mu=unit.candidate_area_mu, quota=quota,
+        reference_demand_m3=unit.reference_demand_m3, quota_options=quota_options(),
+        demand_share=unit.demand_share, attention_level=unit.attention_level,
+        calculation={"execution_location": result.execution_location,
+                     "service_name": BUSINESS_SERVICE_NAME, "process_id": business_process_id,
+                     "operation_id": business_operation_id, "request_sha256": request_sha256,
+                     "calculation_version": result.calculation_version,
+                     "quota_catalog_version": result.quota_catalog_version,
+                     "rules_version": result.rules_version, "medium_share": result.medium_share,
+                     "high_share": result.high_share, "formula": result.formula},
         reviewed_by=reviewed_by, reason=reason, geometry=boundary_geometry(),
     )
 

@@ -1,0 +1,14 @@
+[
+  {
+    "id": 18308,
+    "recordId": "job-70efe84c-fe31-48af-8a34-7a382c40981e",
+    "algorithmName": "irrigation_business_v3",
+    "algorithmResultName": "42a3c17d-2d88-4e7a-9043-159b844be617.geojson",
+    "resultStatus": 1,
+    "resultFileStatus": 1,
+    "processingTime": "2026-12-10 18:19:30",
+    "createTime": "2026-12-10 18:19:30",
+    "updateTime": "2026-12-10 18:19:54",
+    "message": "任务执行成功"
+  }
+]

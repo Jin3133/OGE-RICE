@@ -1,0 +1,16 @@
+{
+  "sync_state": "business_queued",
+  "last_checked_at": null,
+  "recovery_count": 0,
+  "status_message": "准备调用 OGE 更新需水与关注等级",
+  "task": null,
+  "operation_id": "oge_yl_5a83727bf6f2a42fe0f30cbc06605eaa",
+  "status": "queued",
+  "process_id": "job-ac09a8c5-2c0d-4f53-b176-8f0f2c87fa1c",
+  "business_process_id": null,
+  "business_service_name": "irrigation_business_v3",
+  "service_name": "yuelai_candidate_stats_v5",
+  "assessment_revision": null,
+  "error_code": null,
+  "error_message": null
+}

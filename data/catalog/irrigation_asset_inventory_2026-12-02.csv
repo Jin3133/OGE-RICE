@@ -1,0 +1,5 @@
+unit_key,name,image_width,image_height,labelme_polygon_count,geographic_reference,administrative_location,acquisition_date,readiness,source_image
+yuelai,悦来灌区,8056,9111,294,EPSG:32651 六点配准及WGS84分析边界,江苏省南通市海门区,,prepared_for_oge,/Users/j/Documents/data/rice-数据10.14/悦来灌区.png
+changle,常乐灌区,7038,5578,262,已有像素边界但未找到配准整图,江苏省南通市海门区,,needs_georeferencing,/Users/j/Documents/data/rice-数据10.14/常乐灌区.png
+tangtian,塘田灌区,6154,7821,312,未找到配准成果,,,needs_georeferencing,/Users/j/Documents/data/rice-数据10.14/第一批/png/塘田灌区.png
+baoying_lincheng,宝应临城灌区,10321,6875,755,未找到配准成果,,,needs_georeferencing,/Users/j/Documents/data/rice-数据10.14/第一批/png/宝应临城灌区.png

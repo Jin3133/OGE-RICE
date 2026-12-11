@@ -1,0 +1,6284 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "禾灌智析业务API",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/agronomy/scope-recommendation": {
+      "post": {
+        "tags": [
+          "agronomy"
+        ],
+        "summary": "Recommend Scope",
+        "operationId": "agronomy-recommend_scope",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScopeRecommendationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScopeRecommendationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agronomy/irrigation-quotas": {
+      "get": {
+        "tags": [
+          "agronomy"
+        ],
+        "summary": "Irrigation Quotas",
+        "operationId": "agronomy-irrigation_quotas",
+        "parameters": [
+          {
+            "name": "province_code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{2}$",
+              "title": "Province Code"
+            }
+          },
+          {
+            "name": "analysis_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Analysis Date"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "seasonal",
+                "stage"
+              ],
+              "type": "string",
+              "default": "seasonal",
+              "title": "Scope"
+            }
+          },
+          {
+            "name": "zone_code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Zone Code"
+            }
+          },
+          {
+            "name": "season",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "early_rice",
+                    "middle_rice",
+                    "late_rice",
+                    "single_season_rice",
+                    "unspecified"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Season"
+            }
+          },
+          {
+            "name": "stage_code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Stage Code"
+            }
+          },
+          {
+            "name": "method",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Method"
+            }
+          },
+          {
+            "name": "assurance_pct",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 100,
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Assurance Pct"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuotaLookup"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agronomy/recommendation": {
+      "get": {
+        "tags": [
+          "agronomy"
+        ],
+        "summary": "Recommendation",
+        "operationId": "agronomy-recommendation",
+        "parameters": [
+          {
+            "name": "analysis_date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Analysis Date"
+            }
+          },
+          {
+            "name": "administrative_code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "320614",
+              "title": "Administrative Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgronomyRecommendationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/business-results": {
+      "get": {
+        "tags": [
+          "business-results"
+        ],
+        "summary": "List Business Results",
+        "operationId": "business-results-list_business_results",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessResultCollection"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/business-results/{task_id}": {
+      "get": {
+        "tags": [
+          "business-results"
+        ],
+        "summary": "Get Business Result",
+        "operationId": "business-results-get_business_result",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Task Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessResultResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/business-results/{task_id}/versions": {
+      "get": {
+        "tags": [
+          "business-results"
+        ],
+        "summary": "List Business Result Versions",
+        "operationId": "business-results-list_business_result_versions",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Task Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessResultCollection"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health/live": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Liveness",
+        "operationId": "health-liveness",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health/ready": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Readiness",
+        "operationId": "health-readiness",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/meta": {
+      "get": {
+        "tags": [
+          "meta"
+        ],
+        "summary": "Metadata",
+        "operationId": "meta-metadata",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiMetadata"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reference-areas": {
+      "get": {
+        "tags": [
+          "reference-areas"
+        ],
+        "summary": "List Reference Areas",
+        "operationId": "reference-areas-list_reference_areas",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceAreaFeatureCollection"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analysis-task-drafts": {
+      "get": {
+        "tags": [
+          "analysis-task-drafts"
+        ],
+        "summary": "List Task Drafts",
+        "operationId": "analysis-task-drafts-list_task_drafts",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisTaskDraftCollection"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "analysis-task-drafts"
+        ],
+        "summary": "Create Task Draft",
+        "operationId": "analysis-task-drafts-create_task_draft",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 100,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalysisTaskDraftCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisTaskDraftResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analysis-task-drafts/{draft_id}/versions": {
+      "post": {
+        "tags": [
+          "analysis-task-drafts"
+        ],
+        "summary": "Create Task Draft Revision",
+        "operationId": "analysis-task-drafts-create_task_draft_revision",
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Draft Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 100,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalysisTaskDraftRevisionCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisTaskDraftResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/analysis-task-drafts/{draft_id}/versions/{revision}": {
+      "get": {
+        "tags": [
+          "analysis-task-drafts"
+        ],
+        "summary": "Get Task Draft",
+        "operationId": "analysis-task-drafts-get_task_draft",
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Draft Id"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Revision"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalysisTaskDraftResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/management-units": {
+      "get": {
+        "tags": [
+          "management-units"
+        ],
+        "summary": "List Management Units",
+        "operationId": "management-units-list_management_units",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagementUnitFeatureCollection"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "management-units"
+        ],
+        "summary": "Create Management Unit",
+        "operationId": "management-units-create_management_unit",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 100,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManagementUnitCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManagementUnitFeature"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/georeferencing/suggest": {
+      "post": {
+        "tags": [
+          "georeferencing"
+        ],
+        "summary": "Suggest Georeferencing Points",
+        "operationId": "georeferencing-suggest_georeferencing_points",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_georeferencing-suggest_georeferencing_points"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeoreferencingSuggestionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/georeferencing/fit": {
+      "post": {
+        "tags": [
+          "georeferencing"
+        ],
+        "summary": "Fit Georeferencing",
+        "operationId": "georeferencing-fit_georeferencing",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GeoreferencingFitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeoreferencingFitResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/model-pipeline-operations": {
+      "post": {
+        "tags": [
+          "model-pipeline"
+        ],
+        "summary": "Create Model Pipeline Operation",
+        "operationId": "model-pipeline-create_model_pipeline_operation",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 100,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelPipelineCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelPipelineOperationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "model-pipeline"
+        ],
+        "summary": "List Model Pipeline Operations",
+        "operationId": "model-pipeline-list_model_pipeline_operations",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelPipelineOperationCollection"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/model-pipeline-operations/{operation_id}": {
+      "get": {
+        "tags": [
+          "model-pipeline"
+        ],
+        "summary": "Get Model Pipeline Operation",
+        "operationId": "model-pipeline-get_model_pipeline_operation",
+        "parameters": [
+          {
+            "name": "operation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Operation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelPipelineOperationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oge/candidate-stats/jiangxia/verified-batch": {
+      "get": {
+        "tags": [
+          "oge-candidate-stats"
+        ],
+        "summary": "Get Jiangxia Verified Batch",
+        "description": "Get an existing OGE-computed result; does not start a new analysis.",
+        "operationId": "oge-candidate-stats-get_jiangxia_verified_batch",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OgeVerifiedBatchStats"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oge/candidate-stats/jiangxia": {
+      "post": {
+        "tags": [
+          "oge-candidate-stats"
+        ],
+        "summary": "Run Jiangxia Stats",
+        "operationId": "oge-candidate-stats-run_jiangxia_stats",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OgeCandidateStats"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oge/assessments/jiangxia-v3/runs/latest": {
+      "get": {
+        "tags": [
+          "oge-assessments"
+        ],
+        "summary": "Latest Run",
+        "operationId": "oge-assessments-latest_run",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/oge_main__api__routes__oge_assessments__LiveStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oge/assessments/jiangxia-v3/runs": {
+      "post": {
+        "tags": [
+          "oge-assessments"
+        ],
+        "summary": "Launch Run",
+        "operationId": "oge-assessments-launch_run",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 100,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/oge_main__api__routes__oge_assessments__LiveOperation"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oge/assessments/jiangxia-v3": {
+      "get": {
+        "tags": [
+          "oge-assessments"
+        ],
+        "summary": "Get Current",
+        "operationId": "oge-assessments-get_current",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/OgeAssessment"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Oge-Assessments-Get Current"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "oge-assessments"
+        ],
+        "summary": "Confirm",
+        "description": "Replace the confirmation snapshot at a known revision; null clears an input.",
+        "operationId": "oge-assessments-confirm",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssessmentConfirmation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OgeAssessment"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oge/assessments/jiangxia-v3/import": {
+      "post": {
+        "tags": [
+          "oge-assessments"
+        ],
+        "summary": "Import Batch",
+        "operationId": "oge-assessments-import_batch",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OgeAssessment"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oge/assessments/jiangxia-v3/versions": {
+      "get": {
+        "tags": [
+          "oge-assessments"
+        ],
+        "summary": "Versions",
+        "operationId": "oge-assessments-versions",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OgeAssessment"
+                  },
+                  "type": "array",
+                  "title": "Response Oge-Assessments-Versions"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oge/assessments/yuelai-v5/configuration": {
+      "get": {
+        "tags": [
+          "yuelai-assessments"
+        ],
+        "summary": "Get Configuration",
+        "operationId": "yuelai-assessments-get_configuration",
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Draft Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YuelaiConfiguration"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oge/assessments/yuelai-v5/runs/latest": {
+      "get": {
+        "tags": [
+          "yuelai-assessments"
+        ],
+        "summary": "Latest Run",
+        "operationId": "yuelai-assessments-latest_run",
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Draft Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/oge_main__api__routes__yuelai_assessments__LiveStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oge/assessments/yuelai-v5/task-runs": {
+      "get": {
+        "tags": [
+          "yuelai-assessments"
+        ],
+        "summary": "Task Runs",
+        "operationId": "yuelai-assessments-task_runs",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/oge_main__api__routes__yuelai_assessments__LiveOperation"
+                  },
+                  "type": "array",
+                  "title": "Response Yuelai-Assessments-Task Runs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oge/assessments/yuelai-v5/runs": {
+      "post": {
+        "tags": [
+          "yuelai-assessments"
+        ],
+        "summary": "Launch Run",
+        "operationId": "yuelai-assessments-launch_run",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 100,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/TaskRunRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Payload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/oge_main__api__routes__yuelai_assessments__LiveOperation"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oge/assessments/yuelai-v5": {
+      "get": {
+        "tags": [
+          "yuelai-assessments"
+        ],
+        "summary": "Get Current",
+        "operationId": "yuelai-assessments-get_current",
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Draft Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/YuelaiAssessment"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Yuelai-Assessments-Get Current"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "yuelai-assessments"
+        ],
+        "summary": "Revise",
+        "operationId": "yuelai-assessments-revise",
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Draft Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/YuelaiRevision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/oge_main__api__routes__yuelai_assessments__LiveOperation"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/oge/assessments/yuelai-v5/versions": {
+      "get": {
+        "tags": [
+          "yuelai-assessments"
+        ],
+        "summary": "Versions",
+        "operationId": "yuelai-assessments-versions",
+        "parameters": [
+          {
+            "name": "draft_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Draft Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/YuelaiAssessment"
+                  },
+                  "title": "Response Yuelai-Assessments-Versions"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/spatial-workspace/current": {
+      "get": {
+        "tags": [
+          "spatial-workspace"
+        ],
+        "summary": "Current",
+        "operationId": "spatial-workspace-current",
+        "parameters": [
+          {
+            "name": "revision",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Revision"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/spatial-workspace/runs": {
+      "post": {
+        "tags": [
+          "spatial-workspace"
+        ],
+        "summary": "Launch",
+        "operationId": "spatial-workspace-launch",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 100,
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/spatial-workspace/operations/{operation_id}": {
+      "get": {
+        "tags": [
+          "spatial-workspace"
+        ],
+        "summary": "Get Operation",
+        "operationId": "spatial-workspace-get_operation",
+        "parameters": [
+          {
+            "name": "operation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Operation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/spatial-workspace/mask": {
+      "get": {
+        "tags": [
+          "spatial-workspace"
+        ],
+        "summary": "Mask Proxy",
+        "operationId": "spatial-workspace-mask_proxy",
+        "parameters": [
+          {
+            "name": "revision",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Revision"
+            }
+          },
+          {
+            "name": "Range",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Range"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AgronomyRecommendationResponse": {
+        "properties": {
+          "parameter_set_id": {
+            "type": "string",
+            "title": "Parameter Set Id"
+          },
+          "region_name": {
+            "type": "string",
+            "title": "Region Name"
+          },
+          "administrative_code": {
+            "type": "string",
+            "title": "Administrative Code"
+          },
+          "irrigation_zone": {
+            "type": "string",
+            "title": "Irrigation Zone"
+          },
+          "crop": {
+            "type": "string",
+            "const": "rice",
+            "title": "Crop"
+          },
+          "season": {
+            "type": "string",
+            "const": "single_season_rice",
+            "title": "Season"
+          },
+          "analysis_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Analysis Date"
+          },
+          "recommended_stage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GrowthStageRecommendation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stage_evidence_note": {
+            "type": "string",
+            "title": "Stage Evidence Note"
+          },
+          "seasonal_quotas": {
+            "items": {
+              "$ref": "#/components/schemas/SeasonalQuotaReference"
+            },
+            "type": "array",
+            "title": "Seasonal Quotas"
+          },
+          "stage_quota_status": {
+            "type": "string",
+            "const": "missing",
+            "title": "Stage Quota Status"
+          },
+          "stage_quota_message": {
+            "type": "string",
+            "title": "Stage Quota Message"
+          },
+          "sources": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "parameter_set_id",
+          "region_name",
+          "administrative_code",
+          "irrigation_zone",
+          "crop",
+          "season",
+          "analysis_date",
+          "recommended_stage",
+          "stage_evidence_note",
+          "seasonal_quotas",
+          "stage_quota_status",
+          "stage_quota_message",
+          "sources"
+        ],
+        "title": "AgronomyRecommendationResponse"
+      },
+      "AnalysisTaskDraftCollection": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AnalysisTaskDraftResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "AnalysisTaskDraftCollection"
+      },
+      "AnalysisTaskDraftCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "result_mode": {
+            "type": "string",
+            "const": "illustrative",
+            "title": "Result Mode",
+            "default": "illustrative"
+          },
+          "crop_code": {
+            "type": "string",
+            "const": "rice",
+            "title": "Crop Code",
+            "default": "rice"
+          },
+          "analysis_year": {
+            "type": "integer",
+            "maximum": 2100.0,
+            "minimum": 2020.0,
+            "title": "Analysis Year"
+          },
+          "season": {
+            "type": "string",
+            "enum": [
+              "single_season_rice",
+              "early_rice",
+              "middle_rice",
+              "late_rice"
+            ],
+            "title": "Season"
+          },
+          "growth_stage_code": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Growth Stage Code"
+          },
+          "growth_stage_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Growth Stage Name"
+          },
+          "analysis_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Analysis Start"
+          },
+          "analysis_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Analysis End"
+          },
+          "quota_value_m3_per_mu": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Quota Value M3 Per Mu"
+          },
+          "quota_source": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 2,
+            "title": "Quota Source"
+          },
+          "quota_scope": {
+            "type": "string",
+            "enum": [
+              "seasonal",
+              "stage"
+            ],
+            "title": "Quota Scope",
+            "default": "stage"
+          },
+          "quota_record_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quota Record Id"
+          },
+          "quota_region_override": {
+            "type": "boolean",
+            "title": "Quota Region Override",
+            "default": false
+          },
+          "area": {
+            "$ref": "#/components/schemas/TaskDraftAreaSelection"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Created By"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "analysis_year",
+          "season",
+          "growth_stage_code",
+          "growth_stage_name",
+          "analysis_start",
+          "analysis_end",
+          "quota_value_m3_per_mu",
+          "quota_source",
+          "area",
+          "created_by"
+        ],
+        "title": "AnalysisTaskDraftCreate"
+      },
+      "AnalysisTaskDraftResponse": {
+        "properties": {
+          "draft_id": {
+            "type": "string",
+            "title": "Draft Id"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "promoted",
+              "withdrawn"
+            ],
+            "title": "Status"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "result_mode": {
+            "type": "string",
+            "const": "illustrative",
+            "title": "Result Mode"
+          },
+          "crop_code": {
+            "type": "string",
+            "const": "rice",
+            "title": "Crop Code"
+          },
+          "analysis_year": {
+            "type": "integer",
+            "title": "Analysis Year"
+          },
+          "season": {
+            "type": "string",
+            "enum": [
+              "single_season_rice",
+              "early_rice",
+              "middle_rice",
+              "late_rice"
+            ],
+            "title": "Season"
+          },
+          "growth_stage_code": {
+            "type": "string",
+            "title": "Growth Stage Code"
+          },
+          "growth_stage_name": {
+            "type": "string",
+            "title": "Growth Stage Name"
+          },
+          "analysis_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Analysis Start"
+          },
+          "analysis_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Analysis End"
+          },
+          "quota_value_m3_per_mu": {
+            "type": "number",
+            "title": "Quota Value M3 Per Mu"
+          },
+          "quota_source": {
+            "type": "string",
+            "title": "Quota Source"
+          },
+          "quota_scope": {
+            "type": "string",
+            "enum": [
+              "seasonal",
+              "stage"
+            ],
+            "title": "Quota Scope",
+            "default": "stage"
+          },
+          "quota_record_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quota Record Id"
+          },
+          "quota_region_override": {
+            "type": "boolean",
+            "title": "Quota Region Override",
+            "default": false
+          },
+          "area": {
+            "$ref": "#/components/schemas/TaskDraftAreaSelection"
+          },
+          "area_square_metres": {
+            "type": "number",
+            "title": "Area Square Metres"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "changed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Changed At"
+          },
+          "change_reason": {
+            "type": "string",
+            "title": "Change Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "draft_id",
+          "revision",
+          "status",
+          "name",
+          "result_mode",
+          "crop_code",
+          "analysis_year",
+          "season",
+          "growth_stage_code",
+          "growth_stage_name",
+          "analysis_start",
+          "analysis_end",
+          "quota_value_m3_per_mu",
+          "quota_source",
+          "area",
+          "area_square_metres",
+          "created_by",
+          "created_at",
+          "changed_at",
+          "change_reason"
+        ],
+        "title": "AnalysisTaskDraftResponse"
+      },
+      "AnalysisTaskDraftRevisionCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "result_mode": {
+            "type": "string",
+            "const": "illustrative",
+            "title": "Result Mode",
+            "default": "illustrative"
+          },
+          "crop_code": {
+            "type": "string",
+            "const": "rice",
+            "title": "Crop Code",
+            "default": "rice"
+          },
+          "analysis_year": {
+            "type": "integer",
+            "maximum": 2100.0,
+            "minimum": 2020.0,
+            "title": "Analysis Year"
+          },
+          "season": {
+            "type": "string",
+            "enum": [
+              "single_season_rice",
+              "early_rice",
+              "middle_rice",
+              "late_rice"
+            ],
+            "title": "Season"
+          },
+          "growth_stage_code": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Growth Stage Code"
+          },
+          "growth_stage_name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Growth Stage Name"
+          },
+          "analysis_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Analysis Start"
+          },
+          "analysis_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Analysis End"
+          },
+          "quota_value_m3_per_mu": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Quota Value M3 Per Mu"
+          },
+          "quota_source": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 2,
+            "title": "Quota Source"
+          },
+          "quota_scope": {
+            "type": "string",
+            "enum": [
+              "seasonal",
+              "stage"
+            ],
+            "title": "Quota Scope",
+            "default": "stage"
+          },
+          "quota_record_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quota Record Id"
+          },
+          "quota_region_override": {
+            "type": "boolean",
+            "title": "Quota Region Override",
+            "default": false
+          },
+          "area": {
+            "$ref": "#/components/schemas/TaskDraftAreaSelection"
+          },
+          "created_by": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Created By"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Revision"
+          },
+          "change_reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 2,
+            "title": "Change Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "analysis_year",
+          "season",
+          "growth_stage_code",
+          "growth_stage_name",
+          "analysis_start",
+          "analysis_end",
+          "quota_value_m3_per_mu",
+          "quota_source",
+          "area",
+          "created_by",
+          "expected_revision",
+          "change_reason"
+        ],
+        "title": "AnalysisTaskDraftRevisionCreate"
+      },
+      "ApiMetadata": {
+        "properties": {
+          "service": {
+            "type": "string",
+            "const": "oge-rice-api",
+            "title": "Service"
+          },
+          "api_version": {
+            "type": "string",
+            "const": "v1",
+            "title": "Api Version"
+          },
+          "result_modes": {
+            "items": {
+              "type": "string",
+              "const": "illustrative"
+            },
+            "type": "array",
+            "title": "Result Modes"
+          },
+          "documentation": {
+            "type": "string",
+            "title": "Documentation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "service",
+          "api_version",
+          "result_modes",
+          "documentation"
+        ],
+        "title": "ApiMetadata"
+      },
+      "AssessmentConfirmation": {
+        "properties": {
+          "rice_review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RiceAreaReview"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "crop_context": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CropContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stage_review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StageReview"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quota_review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StageQuotaReview"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Revision"
+          },
+          "reviewed_by": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Reviewed By"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_revision",
+          "reviewed_by",
+          "reason"
+        ],
+        "title": "AssessmentConfirmation"
+      },
+      "Body_georeferencing-suggest_georeferencing_points": {
+        "properties": {
+          "source_image": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Source Image"
+          },
+          "west": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "West"
+          },
+          "south": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "South"
+          },
+          "east": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "East"
+          },
+          "north": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "North"
+          },
+          "maximum_points": {
+            "type": "integer",
+            "maximum": 30.0,
+            "minimum": 3.0,
+            "title": "Maximum Points",
+            "default": 12
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_image",
+          "west",
+          "south",
+          "east",
+          "north"
+        ],
+        "title": "Body_georeferencing-suggest_georeferencing_points"
+      },
+      "BusinessResultCollection": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BusinessResultResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "BusinessResultCollection"
+      },
+      "BusinessResultResponse": {
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "title": "Task Id"
+          },
+          "result_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Result Version"
+          },
+          "parent_result_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Result Version"
+          },
+          "feedback": {
+            "anyOf": [
+              {},
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feedback"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "parameter_pending"
+            ],
+            "title": "Status"
+          },
+          "business_scope": {
+            "type": "string",
+            "title": "Business Scope"
+          },
+          "crop_type": {
+            "type": "string",
+            "const": "rice",
+            "title": "Crop Type"
+          },
+          "model_target": {
+            "type": "string",
+            "enum": [
+              "cultivated_land_candidate",
+              "rice_field_candidate"
+            ],
+            "title": "Model Target"
+          },
+          "growth_stage": {
+            "type": "string",
+            "title": "Growth Stage"
+          },
+          "calculation_formula": {
+            "type": "string",
+            "title": "Calculation Formula"
+          },
+          "total_candidate_area_mu": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Total Candidate Area Mu"
+          },
+          "total_reference_irrigation_demand_m3": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Reference Irrigation Demand M3"
+          },
+          "parameter_basis": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parameter Basis"
+          },
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/BusinessUnitResult"
+            },
+            "type": "array",
+            "title": "Units"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Limitations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "task_id",
+          "result_version",
+          "generated_at",
+          "status",
+          "business_scope",
+          "crop_type",
+          "model_target",
+          "growth_stage",
+          "calculation_formula",
+          "total_candidate_area_mu",
+          "units",
+          "limitations"
+        ],
+        "title": "BusinessResultResponse"
+      },
+      "BusinessUnitResult": {
+        "properties": {
+          "unit_id": {
+            "type": "string",
+            "title": "Unit Id"
+          },
+          "unit_name": {
+            "type": "string",
+            "title": "Unit Name"
+          },
+          "candidate_area_m2": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Candidate Area M2"
+          },
+          "candidate_area_mu": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Candidate Area Mu"
+          },
+          "growth_stage": {
+            "type": "string",
+            "title": "Growth Stage"
+          },
+          "irrigation_quota_m3_per_mu": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Irrigation Quota M3 Per Mu"
+          },
+          "reference_irrigation_demand_m3": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Irrigation Demand M3"
+          },
+          "area_source": {
+            "type": "string",
+            "title": "Area Source"
+          },
+          "demand_share": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Demand Share"
+          },
+          "attention_level": {
+            "type": "string",
+            "title": "Attention Level"
+          },
+          "quality_statement": {
+            "type": "string",
+            "title": "Quality Statement"
+          },
+          "remote_sensing_evidence": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Remote Sensing Evidence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "unit_id",
+          "unit_name",
+          "candidate_area_m2",
+          "candidate_area_mu",
+          "growth_stage",
+          "area_source",
+          "attention_level",
+          "quality_statement",
+          "remote_sensing_evidence"
+        ],
+        "title": "BusinessUnitResult"
+      },
+      "CandidateScenario": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "all_candidates_as_rice",
+            "title": "Kind",
+            "default": "all_candidates_as_rice"
+          },
+          "candidate_area_m2": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Candidate Area M2"
+          },
+          "reference_demand_m3": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Reference Demand M3"
+          },
+          "quota_m3_per_mu": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Quota M3 Per Mu",
+            "default": 325
+          },
+          "quota_basis": {
+            "type": "string",
+            "const": "net",
+            "title": "Quota Basis",
+            "default": "net"
+          },
+          "quota_standard": {
+            "type": "string",
+            "const": "DB42/T 1528.1—2019",
+            "title": "Quota Standard",
+            "default": "DB42/T 1528.1—2019"
+          },
+          "quota_source_url": {
+            "type": "string",
+            "title": "Quota Source Url",
+            "default": "https://slt.hubei.gov.cn/fbjd/xxgkml/qtzdgknr/hybz/202011/P020201112415449601917.pdf"
+          },
+          "quota_reference": {
+            "type": "string",
+            "title": "Quota Reference",
+            "default": "表5及表A.1 · 江汉平原区（Ⅶ区）· 中稻 · 淹灌 · P=50%"
+          },
+          "quota_scope": {
+            "type": "string",
+            "title": "Quota Scope",
+            "default": "泡田期及本田生育期；不含秧田期"
+          },
+          "analysis_year": {
+            "type": "integer",
+            "const": 2025,
+            "title": "Analysis Year",
+            "default": 2025
+          },
+          "quota_record_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quota Record Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "candidate_area_m2",
+          "reference_demand_m3"
+        ],
+        "title": "CandidateScenario"
+      },
+      "CropContext": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "rice",
+              "mixed",
+              "no_rice"
+            ],
+            "title": "Status"
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Evidence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "evidence"
+        ],
+        "title": "CropContext"
+      },
+      "GeoreferencingControlPoint": {
+        "properties": {
+          "point_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Point Id"
+          },
+          "pixel_x": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Pixel X"
+          },
+          "pixel_y": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Pixel Y"
+          },
+          "longitude": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude"
+          },
+          "latitude": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "point_id",
+          "pixel_x",
+          "pixel_y",
+          "longitude",
+          "latitude"
+        ],
+        "title": "GeoreferencingControlPoint"
+      },
+      "GeoreferencingFitRequest": {
+        "properties": {
+          "image_id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Image Id"
+          },
+          "image_width": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Image Width"
+          },
+          "image_height": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Image Height"
+          },
+          "projected_crs": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 4,
+            "title": "Projected Crs",
+            "default": "EPSG:32651"
+          },
+          "control_points": {
+            "items": {
+              "$ref": "#/components/schemas/GeoreferencingControlPoint"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 3,
+            "title": "Control Points"
+          },
+          "pixel_boundary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PixelBoundaryGeometry"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "image_id",
+          "image_width",
+          "image_height",
+          "control_points"
+        ],
+        "title": "GeoreferencingFitRequest"
+      },
+      "GeoreferencingFitResponse": {
+        "properties": {
+          "image_id": {
+            "type": "string",
+            "title": "Image Id"
+          },
+          "image_width": {
+            "type": "integer",
+            "title": "Image Width"
+          },
+          "image_height": {
+            "type": "integer",
+            "title": "Image Height"
+          },
+          "quality_status": {
+            "type": "string",
+            "const": "unverified",
+            "title": "Quality Status",
+            "default": "unverified"
+          },
+          "report": {
+            "$ref": "#/components/schemas/GeoreferencingQualityReport"
+          },
+          "boundary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Wgs84BoundaryFeature"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "image_id",
+          "image_width",
+          "image_height",
+          "report",
+          "boundary"
+        ],
+        "title": "GeoreferencingFitResponse"
+      },
+      "GeoreferencingQualityReport": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "const": "affine_least_squares",
+            "title": "Method",
+            "default": "affine_least_squares"
+          },
+          "projected_crs": {
+            "type": "string",
+            "title": "Projected Crs"
+          },
+          "coefficients_easting": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Coefficients Easting"
+          },
+          "coefficients_northing": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Coefficients Northing"
+          },
+          "control_point_count": {
+            "type": "integer",
+            "title": "Control Point Count"
+          },
+          "design_matrix_rank": {
+            "type": "integer",
+            "title": "Design Matrix Rank"
+          },
+          "rmse_metres": {
+            "type": "number",
+            "title": "Rmse Metres"
+          },
+          "maximum_error_metres": {
+            "type": "number",
+            "title": "Maximum Error Metres"
+          },
+          "residuals": {
+            "items": {
+              "$ref": "#/components/schemas/GeoreferencingResidual"
+            },
+            "type": "array",
+            "title": "Residuals"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "projected_crs",
+          "coefficients_easting",
+          "coefficients_northing",
+          "control_point_count",
+          "design_matrix_rank",
+          "rmse_metres",
+          "maximum_error_metres",
+          "residuals"
+        ],
+        "title": "GeoreferencingQualityReport"
+      },
+      "GeoreferencingResidual": {
+        "properties": {
+          "point_id": {
+            "type": "string",
+            "title": "Point Id"
+          },
+          "predicted_easting": {
+            "type": "number",
+            "title": "Predicted Easting"
+          },
+          "predicted_northing": {
+            "type": "number",
+            "title": "Predicted Northing"
+          },
+          "residual_easting": {
+            "type": "number",
+            "title": "Residual Easting"
+          },
+          "residual_northing": {
+            "type": "number",
+            "title": "Residual Northing"
+          },
+          "error_metres": {
+            "type": "number",
+            "title": "Error Metres"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "point_id",
+          "predicted_easting",
+          "predicted_northing",
+          "residual_easting",
+          "residual_northing",
+          "error_metres"
+        ],
+        "title": "GeoreferencingResidual"
+      },
+      "GeoreferencingSuggestionResponse": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "const": "sift_affine_ransac_v1",
+            "title": "Method"
+          },
+          "status": {
+            "type": "string",
+            "const": "review_required",
+            "title": "Status",
+            "default": "review_required"
+          },
+          "detected_matches": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Detected Matches"
+          },
+          "ransac_inliers": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Ransac Inliers"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/SuggestedGeoreferencingControlPoint"
+            },
+            "type": "array",
+            "title": "Points"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "method",
+          "detected_matches",
+          "ransac_inliers",
+          "points"
+        ],
+        "title": "GeoreferencingSuggestionResponse"
+      },
+      "GrowthStageRecommendation": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End"
+          },
+          "requires_user_confirmation": {
+            "type": "boolean",
+            "title": "Requires User Confirmation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "start",
+          "end",
+          "requires_user_confirmation"
+        ],
+        "title": "GrowthStageRecommendation"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status"
+          },
+          "service": {
+            "type": "string",
+            "const": "oge-rice-api",
+            "title": "Service"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "service"
+        ],
+        "title": "HealthResponse"
+      },
+      "ManagementUnitCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "unit_type": {
+            "type": "string",
+            "enum": [
+              "irrigation_district",
+              "management_zone",
+              "custom"
+            ],
+            "title": "Unit Type"
+          },
+          "valid_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Valid Start"
+          },
+          "valid_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Valid End"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ManagementUnitParent"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "geometry": {
+            "$ref": "#/components/schemas/ManagementUnitGeometry"
+          },
+          "source_title": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 2,
+            "title": "Source Title"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "quality_status": {
+            "type": "string",
+            "enum": [
+              "unverified",
+              "verified"
+            ],
+            "title": "Quality Status",
+            "default": "unverified"
+          },
+          "quality_statement": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 2,
+            "title": "Quality Statement"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active"
+            ],
+            "title": "Status",
+            "default": "draft"
+          },
+          "changed_by": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Changed By"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "unit_type",
+          "valid_start",
+          "valid_end",
+          "geometry",
+          "source_title",
+          "quality_statement",
+          "changed_by"
+        ],
+        "title": "ManagementUnitCreate"
+      },
+      "ManagementUnitFeature": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "Feature",
+            "title": "Type",
+            "default": "Feature"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "geometry": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Geometry"
+          },
+          "properties": {
+            "$ref": "#/components/schemas/ManagementUnitProperties"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "geometry",
+          "properties"
+        ],
+        "title": "ManagementUnitFeature"
+      },
+      "ManagementUnitFeatureCollection": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "FeatureCollection",
+            "title": "Type",
+            "default": "FeatureCollection"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/ManagementUnitFeature"
+            },
+            "type": "array",
+            "title": "Features"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "features"
+        ],
+        "title": "ManagementUnitFeatureCollection"
+      },
+      "ManagementUnitGeometry": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "Polygon",
+              "MultiPolygon"
+            ],
+            "title": "Type"
+          },
+          "coordinates": {
+            "items": {},
+            "type": "array",
+            "title": "Coordinates"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "coordinates"
+        ],
+        "title": "ManagementUnitGeometry"
+      },
+      "ManagementUnitParent": {
+        "properties": {
+          "unit_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Unit Id"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "unit_id",
+          "revision"
+        ],
+        "title": "ManagementUnitParent"
+      },
+      "ManagementUnitProperties": {
+        "properties": {
+          "unit_id": {
+            "type": "string",
+            "title": "Unit Id"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "unit_type": {
+            "type": "string",
+            "enum": [
+              "irrigation_district",
+              "management_zone",
+              "custom"
+            ],
+            "title": "Unit Type"
+          },
+          "valid_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Valid Start"
+          },
+          "valid_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Valid End"
+          },
+          "root_unit_id": {
+            "type": "string",
+            "title": "Root Unit Id"
+          },
+          "root_revision": {
+            "type": "integer",
+            "title": "Root Revision"
+          },
+          "parent_unit_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Unit Id"
+          },
+          "parent_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Revision"
+          },
+          "area_square_metres": {
+            "type": "number",
+            "title": "Area Square Metres"
+          },
+          "source_title": {
+            "type": "string",
+            "title": "Source Title"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "quality_status": {
+            "type": "string",
+            "enum": [
+              "illustrative",
+              "unverified",
+              "verified"
+            ],
+            "title": "Quality Status"
+          },
+          "quality_statement": {
+            "type": "string",
+            "title": "Quality Statement"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "active",
+              "superseded",
+              "withdrawn"
+            ],
+            "title": "Status"
+          },
+          "changed_by": {
+            "type": "string",
+            "title": "Changed By"
+          },
+          "changed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Changed At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "unit_id",
+          "revision",
+          "name",
+          "unit_type",
+          "valid_start",
+          "valid_end",
+          "root_unit_id",
+          "root_revision",
+          "parent_unit_id",
+          "parent_revision",
+          "area_square_metres",
+          "source_title",
+          "source_url",
+          "quality_status",
+          "quality_statement",
+          "status",
+          "changed_by",
+          "changed_at"
+        ],
+        "title": "ManagementUnitProperties"
+      },
+      "ModelPipelineCreate": {
+        "properties": {
+          "task_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Name"
+          },
+          "quota_version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quota Version"
+          },
+          "scene_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+            "title": "Scene Id"
+          },
+          "result_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$",
+            "title": "Result Id"
+          },
+          "source_image_path": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Source Image Path"
+          },
+          "fit_response_path": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Fit Response Path"
+          },
+          "checkpoint_path": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Checkpoint Path"
+          },
+          "inference_valid_mask_path": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Inference Valid Mask Path"
+          },
+          "reference_mask_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Mask Path"
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "cultivated_land_candidate",
+              "rice_field_candidate"
+            ],
+            "title": "Target"
+          },
+          "threshold": {
+            "type": "number",
+            "exclusiveMaximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Threshold"
+          },
+          "observation_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Observation Start"
+          },
+          "observation_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Observation End"
+          },
+          "growth_stage": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Growth Stage"
+          },
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/ModelPipelineUnitInput"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Units"
+          },
+          "changed_by": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Changed By"
+          },
+          "change_reason": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Change Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scene_id",
+          "result_id",
+          "source_image_path",
+          "fit_response_path",
+          "checkpoint_path",
+          "inference_valid_mask_path",
+          "target",
+          "threshold",
+          "observation_start",
+          "observation_end",
+          "growth_stage",
+          "units",
+          "changed_by",
+          "change_reason"
+        ],
+        "title": "ModelPipelineCreate"
+      },
+      "ModelPipelineOperationCollection": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ModelPipelineOperationResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "enabled"
+        ],
+        "title": "ModelPipelineOperationCollection"
+      },
+      "ModelPipelineOperationResponse": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "title": "Operation Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "submitted_by": {
+            "type": "string",
+            "title": "Submitted By"
+          },
+          "submitted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Submitted At"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "result_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Id"
+          },
+          "result_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Revision"
+          },
+          "area_statistics": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Area Statistics"
+          },
+          "business_result_task_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Result Task Id"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "task_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Name"
+          },
+          "scene_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scene Id"
+          },
+          "observation_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observation Start"
+          },
+          "observation_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observation End"
+          },
+          "growth_stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Growth Stage"
+          },
+          "unit_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unit Ids"
+          },
+          "quota_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quota Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "operation_id",
+          "status",
+          "submitted_by",
+          "submitted_at"
+        ],
+        "title": "ModelPipelineOperationResponse"
+      },
+      "ModelPipelineUnitInput": {
+        "properties": {
+          "unit_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Unit Id"
+          },
+          "unit_revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Unit Revision"
+          },
+          "valid_observation_mask_path": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Valid Observation Mask Path"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "unit_id",
+          "unit_revision",
+          "valid_observation_mask_path"
+        ],
+        "title": "ModelPipelineUnitInput"
+      },
+      "OgeAssessment": {
+        "properties": {
+          "rice_review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RiceAreaReview"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "crop_context": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CropContext"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stage_review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StageReview"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quota_review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StageQuotaReview"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assessment_id": {
+            "type": "string",
+            "const": "jiangxia-v3",
+            "title": "Assessment Id",
+            "default": "jiangxia-v3"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Revision"
+          },
+          "previous_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Revision"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "reviewed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "source": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OgeVerifiedBatchStats"
+              },
+              {
+                "$ref": "#/components/schemas/OgeLiveRunStats"
+              }
+            ],
+            "title": "Source",
+            "discriminator": {
+              "propertyName": "result_mode",
+              "mapping": {
+                "live_service": "#/components/schemas/OgeLiveRunStats",
+                "verified_batch": "#/components/schemas/OgeVerifiedBatchStats"
+              }
+            }
+          },
+          "candidate_area_mu": {
+            "type": "number",
+            "title": "Candidate Area Mu"
+          },
+          "rice_area_basis": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RiceAreaBasis"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "confirmation_pending",
+              "calculated",
+              "not_applicable"
+            ],
+            "title": "Status"
+          },
+          "pending": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "rice_area",
+                "cropland_area",
+                "rice_extent",
+                "growth_stage",
+                "stage_quota"
+              ]
+            },
+            "type": "array",
+            "title": "Pending"
+          },
+          "reference_demand_m3": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Demand M3"
+          },
+          "candidate_scenario": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CandidateScenario"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "attention_status": {
+            "type": "string",
+            "const": "not_ranked_single_unit",
+            "title": "Attention Status",
+            "default": "not_ranked_single_unit"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revision",
+          "updated_at",
+          "reason",
+          "source",
+          "candidate_area_mu",
+          "status",
+          "pending"
+        ],
+        "title": "OgeAssessment"
+      },
+      "OgeCandidateStats": {
+        "properties": {
+          "unit_id": {
+            "type": "string",
+            "title": "Unit Id"
+          },
+          "positive_pixels": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Positive Pixels"
+          },
+          "candidate_area_m2": {
+            "type": "number",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Candidate Area M2"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "default": "oge_native"
+          },
+          "mask_version": {
+            "type": "string",
+            "title": "Mask Version",
+            "default": "v3"
+          },
+          "candidate_type": {
+            "type": "string",
+            "enum": [
+              "seasonal_vegetation_candidate",
+              "cropland_candidate"
+            ],
+            "title": "Candidate Type",
+            "default": "seasonal_vegetation_candidate"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "unit_id",
+          "positive_pixels",
+          "candidate_area_m2"
+        ],
+        "title": "OgeCandidateStats"
+      },
+      "OgeLiveRunStats": {
+        "properties": {
+          "unit_id": {
+            "type": "string",
+            "title": "Unit Id"
+          },
+          "positive_pixels": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Positive Pixels"
+          },
+          "candidate_area_m2": {
+            "type": "number",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Candidate Area M2"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "default": "oge_native"
+          },
+          "mask_version": {
+            "type": "string",
+            "title": "Mask Version",
+            "default": "v3"
+          },
+          "candidate_type": {
+            "type": "string",
+            "enum": [
+              "seasonal_vegetation_candidate",
+              "cropland_candidate"
+            ],
+            "title": "Candidate Type",
+            "default": "seasonal_vegetation_candidate"
+          },
+          "result_mode": {
+            "type": "string",
+            "const": "live_service",
+            "title": "Result Mode",
+            "default": "live_service"
+          },
+          "operation_id": {
+            "type": "string",
+            "title": "Operation Id"
+          },
+          "process_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Process Id"
+          },
+          "service_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "unit_id",
+          "positive_pixels",
+          "candidate_area_m2",
+          "operation_id"
+        ],
+        "title": "OgeLiveRunStats"
+      },
+      "OgeVerifiedBatchStats": {
+        "properties": {
+          "unit_id": {
+            "type": "string",
+            "title": "Unit Id"
+          },
+          "positive_pixels": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Positive Pixels"
+          },
+          "candidate_area_m2": {
+            "type": "number",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Candidate Area M2"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "default": "oge_native"
+          },
+          "mask_version": {
+            "type": "string",
+            "title": "Mask Version",
+            "default": "v3"
+          },
+          "candidate_type": {
+            "type": "string",
+            "enum": [
+              "seasonal_vegetation_candidate",
+              "cropland_candidate"
+            ],
+            "title": "Candidate Type",
+            "default": "seasonal_vegetation_candidate"
+          },
+          "result_mode": {
+            "type": "string",
+            "const": "verified_batch",
+            "title": "Result Mode",
+            "default": "verified_batch"
+          },
+          "batch_task_name": {
+            "type": "string",
+            "title": "Batch Task Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "unit_id",
+          "positive_pixels",
+          "candidate_area_m2",
+          "batch_task_name"
+        ],
+        "title": "OgeVerifiedBatchStats"
+      },
+      "OperationView": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "title": "Operation Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "process_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Process Id"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "status_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Message"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "operation_id",
+          "status",
+          "process_id",
+          "error_message",
+          "status_message",
+          "revision",
+          "updated_at"
+        ],
+        "title": "OperationView"
+      },
+      "PixelBoundaryGeometry": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "Polygon",
+              "MultiPolygon"
+            ],
+            "title": "Type"
+          },
+          "coordinates": {
+            "items": {},
+            "type": "array",
+            "title": "Coordinates"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "coordinates"
+        ],
+        "title": "PixelBoundaryGeometry"
+      },
+      "QuotaLookup": {
+        "properties": {
+          "catalog_version": {
+            "type": "string",
+            "title": "Catalog Version"
+          },
+          "standards": {
+            "items": {
+              "$ref": "#/components/schemas/QuotaStandard"
+            },
+            "type": "array",
+            "title": "Standards"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/QuotaRecord"
+            },
+            "type": "array",
+            "title": "Records"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "catalog_version",
+          "standards",
+          "records"
+        ],
+        "title": "QuotaLookup"
+      },
+      "QuotaRecord": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "standard_id": {
+            "type": "string",
+            "title": "Standard Id"
+          },
+          "zone_code": {
+            "type": "string",
+            "title": "Zone Code"
+          },
+          "zone_name": {
+            "type": "string",
+            "title": "Zone Name"
+          },
+          "crop": {
+            "type": "string",
+            "const": "rice",
+            "title": "Crop"
+          },
+          "season": {
+            "type": "string",
+            "enum": [
+              "early_rice",
+              "middle_rice",
+              "late_rice",
+              "single_season_rice",
+              "unspecified"
+            ],
+            "title": "Season"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "seasonal",
+              "stage"
+            ],
+            "title": "Scope"
+          },
+          "stage_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage Code"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "net",
+              "gross",
+              "unspecified"
+            ],
+            "title": "Basis"
+          },
+          "level": {
+            "type": "string",
+            "title": "Level"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method"
+          },
+          "assurance_pct": {
+            "type": "integer",
+            "maximum": 100.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Assurance Pct"
+          },
+          "original_unit": {
+            "type": "string",
+            "enum": [
+              "m3/mu",
+              "m3/hm2"
+            ],
+            "title": "Original Unit"
+          },
+          "original_value": {
+            "type": "string",
+            "title": "Original Value"
+          },
+          "source_locator": {
+            "type": "string",
+            "title": "Source Locator"
+          },
+          "included_period": {
+            "type": "string",
+            "title": "Included Period"
+          },
+          "standard": {
+            "$ref": "#/components/schemas/QuotaStandard"
+          },
+          "value_m3_per_mu": {
+            "type": "number",
+            "title": "Value M3 Per Mu"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "standard_id",
+          "zone_code",
+          "zone_name",
+          "crop",
+          "season",
+          "scope",
+          "basis",
+          "level",
+          "method",
+          "assurance_pct",
+          "original_unit",
+          "original_value",
+          "source_locator",
+          "included_period",
+          "standard",
+          "value_m3_per_mu"
+        ],
+        "title": "QuotaRecord"
+      },
+      "QuotaStandard": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "province_code": {
+            "type": "string",
+            "pattern": "^\\d{2}$",
+            "title": "Province Code"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "publisher": {
+            "type": "string",
+            "title": "Publisher"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Effective From"
+          },
+          "effective_to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective To"
+          },
+          "source_url": {
+            "type": "string",
+            "minLength": 1,
+            "format": "uri",
+            "title": "Source Url"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "verified_rows",
+              "pending_extraction"
+            ],
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "province_code",
+          "reference",
+          "publisher",
+          "effective_from",
+          "source_url",
+          "status"
+        ],
+        "title": "QuotaStandard"
+      },
+      "ReferenceAreaFeature": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "Feature",
+            "title": "Type",
+            "default": "Feature"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "geometry": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Geometry"
+          },
+          "properties": {
+            "$ref": "#/components/schemas/ReferenceAreaProperties"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "geometry",
+          "properties"
+        ],
+        "title": "ReferenceAreaFeature"
+      },
+      "ReferenceAreaFeatureCollection": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "FeatureCollection",
+            "title": "Type",
+            "default": "FeatureCollection"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/ReferenceAreaFeature"
+            },
+            "type": "array",
+            "title": "Features"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "features"
+        ],
+        "title": "ReferenceAreaFeatureCollection"
+      },
+      "ReferenceAreaProperties": {
+        "properties": {
+          "area_id": {
+            "type": "string",
+            "title": "Area Id"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "area_type": {
+            "type": "string",
+            "enum": [
+              "administrative_district",
+              "technical_study_area"
+            ],
+            "title": "Area Type"
+          },
+          "administrative_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Administrative Code"
+          },
+          "area_square_metres": {
+            "type": "number",
+            "title": "Area Square Metres"
+          },
+          "quality_status": {
+            "type": "string",
+            "enum": [
+              "illustrative",
+              "unverified",
+              "verified"
+            ],
+            "title": "Quality Status"
+          },
+          "quality_statement": {
+            "type": "string",
+            "title": "Quality Statement"
+          },
+          "source_title": {
+            "type": "string",
+            "title": "Source Title"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "quota_zone_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quota Zone Code"
+          },
+          "quota_zone_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quota Zone Name"
+          },
+          "oge_unit_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oge Unit Id"
+          },
+          "boundary_role": {
+            "type": "string",
+            "const": "reference_only",
+            "title": "Boundary Role"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "area_id",
+          "revision",
+          "name",
+          "area_type",
+          "administrative_code",
+          "area_square_metres",
+          "quality_status",
+          "quality_statement",
+          "source_title",
+          "source_url",
+          "boundary_role"
+        ],
+        "title": "ReferenceAreaProperties"
+      },
+      "RiceAreaBasis": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "remote_planting",
+              "remote_cropland",
+              "manual_override"
+            ],
+            "title": "Kind"
+          },
+          "area_m2": {
+            "type": "number",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Area M2"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "area_m2"
+        ],
+        "title": "RiceAreaBasis"
+      },
+      "RiceAreaReview": {
+        "properties": {
+          "area_m2": {
+            "type": "number",
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Area M2"
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Evidence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "area_m2",
+          "evidence"
+        ],
+        "title": "RiceAreaReview"
+      },
+      "RunRequest": {
+        "properties": {
+          "quota_record_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Quota Record Id",
+            "default": "jiangsu-sushuijie-2025-2.tongnan_yangtze_plain.rice.general.p50"
+          },
+          "unit_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 500,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RunRequest"
+      },
+      "ScopeRecommendationRequest": {
+        "properties": {
+          "geometry": {
+            "$ref": "#/components/schemas/TaskDraftGeometry"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date"
+          },
+          "season": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "early_rice",
+                  "middle_rice",
+                  "late_rice",
+                  "single_season_rice",
+                  "unspecified"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Season"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "geometry"
+        ],
+        "title": "ScopeRecommendationRequest"
+      },
+      "ScopeRecommendationResponse": {
+        "properties": {
+          "region_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region Name"
+          },
+          "administrative_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Administrative Code"
+          },
+          "province_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Province Code"
+          },
+          "province_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Province Name"
+          },
+          "zone_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Code"
+          },
+          "zone_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zone Name"
+          },
+          "recommended_season": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "early_rice",
+                  "middle_rice",
+                  "late_rice",
+                  "single_season_rice",
+                  "unspecified"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Season"
+          },
+          "recommended_stage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GrowthStageRecommendation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "matching_stages": {
+            "items": {
+              "$ref": "#/components/schemas/GrowthStageRecommendation"
+            },
+            "type": "array",
+            "title": "Matching Stages"
+          },
+          "recommendation_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendation Note"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ScopeRecommendationResponse"
+      },
+      "SeasonalQuotaReference": {
+        "properties": {
+          "assurance_probability": {
+            "type": "string",
+            "enum": [
+              "P50",
+              "P90"
+            ],
+            "title": "Assurance Probability"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "general",
+              "advanced"
+            ],
+            "title": "Level"
+          },
+          "value_m3_per_mu": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Value M3 Per Mu"
+          },
+          "value_m3_per_hm2": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Value M3 Per Hm2"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "assurance_probability",
+          "level",
+          "value_m3_per_mu",
+          "value_m3_per_hm2"
+        ],
+        "title": "SeasonalQuotaReference"
+      },
+      "StageQuotaReview": {
+        "properties": {
+          "value_m3_per_mu": {
+            "type": "number",
+            "maximum": 1000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Value M3 Per Mu"
+          },
+          "basis": {
+            "type": "string",
+            "enum": [
+              "net",
+              "gross"
+            ],
+            "title": "Basis"
+          },
+          "stage_code": {
+            "type": "string",
+            "enum": [
+              "reviving",
+              "tillering",
+              "jointing_booting",
+              "heading_flowering",
+              "filling_maturity"
+            ],
+            "title": "Stage Code"
+          },
+          "source": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Source"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value_m3_per_mu",
+          "basis",
+          "stage_code",
+          "source"
+        ],
+        "title": "StageQuotaReview"
+      },
+      "StageReview": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "reviving",
+              "tillering",
+              "jointing_booting",
+              "heading_flowering",
+              "filling_maturity"
+            ],
+            "title": "Code"
+          },
+          "start_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Start Date"
+          },
+          "end_date": {
+            "type": "string",
+            "format": "date",
+            "title": "End Date"
+          },
+          "evidence": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Evidence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "start_date",
+          "end_date",
+          "evidence"
+        ],
+        "title": "StageReview"
+      },
+      "SuggestedGeoreferencingControlPoint": {
+        "properties": {
+          "point_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Point Id"
+          },
+          "pixel_x": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Pixel X"
+          },
+          "pixel_y": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Pixel Y"
+          },
+          "longitude": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude"
+          },
+          "latitude": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude"
+          },
+          "match_distance": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Match Distance"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "point_id",
+          "pixel_x",
+          "pixel_y",
+          "longitude",
+          "latitude",
+          "match_distance"
+        ],
+        "title": "SuggestedGeoreferencingControlPoint"
+      },
+      "TaskDraftAreaSelection": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "reference_area",
+              "management_unit",
+              "rectangle",
+              "polygon"
+            ],
+            "title": "Method"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "source_area_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Area Id"
+          },
+          "management_unit_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Management Unit Id"
+          },
+          "management_unit_revision": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Management Unit Revision"
+          },
+          "geometry": {
+            "$ref": "#/components/schemas/TaskDraftGeometry"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "method",
+          "geometry"
+        ],
+        "title": "TaskDraftAreaSelection"
+      },
+      "TaskDraftGeometry": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "Polygon",
+              "MultiPolygon"
+            ],
+            "title": "Type"
+          },
+          "coordinates": {
+            "items": {},
+            "type": "array",
+            "title": "Coordinates"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "coordinates"
+        ],
+        "title": "TaskDraftGeometry"
+      },
+      "TaskRunRequest": {
+        "properties": {
+          "draft_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Draft Id"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "draft_id",
+          "expected_revision"
+        ],
+        "title": "TaskRunRequest"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "Wgs84BoundaryFeature": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "Feature",
+            "title": "Type",
+            "default": "Feature"
+          },
+          "geometry": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Geometry"
+          },
+          "properties": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Properties"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "geometry",
+          "properties"
+        ],
+        "title": "Wgs84BoundaryFeature"
+      },
+      "WorkspaceMetrics": {
+        "properties": {
+          "candidate_area_mu": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Candidate Area Mu"
+          },
+          "reference_demand_m3": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Reference Demand M3"
+          },
+          "unit_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Unit Count"
+          },
+          "high_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "High Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "candidate_area_mu",
+          "reference_demand_m3",
+          "unit_count",
+          "high_count"
+        ],
+        "title": "WorkspaceMetrics"
+      },
+      "WorkspaceView": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "processing",
+              "available",
+              "error"
+            ],
+            "title": "Status"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "mask": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Mask"
+          },
+          "units": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Units"
+          },
+          "available_units": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Available Units"
+          },
+          "selected_unit_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Selected Unit Ids"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/WorkspaceMetrics"
+          },
+          "quota_options": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Quota Options"
+          },
+          "quota_record_id": {
+            "type": "string",
+            "title": "Quota Record Id"
+          },
+          "calculation": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Calculation"
+          },
+          "current_operation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OperationView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "versions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Versions"
+          },
+          "can_run": {
+            "type": "boolean",
+            "title": "Can Run"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "status",
+          "message",
+          "revision",
+          "updated_at",
+          "source",
+          "mask",
+          "units",
+          "available_units",
+          "selected_unit_ids",
+          "metrics",
+          "quota_options",
+          "quota_record_id",
+          "calculation",
+          "current_operation",
+          "versions",
+          "can_run"
+        ],
+        "title": "WorkspaceView"
+      },
+      "YuelaiAssessment": {
+        "properties": {
+          "assessment_id": {
+            "type": "string",
+            "title": "Assessment Id",
+            "default": "yuelai-v5"
+          },
+          "task": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/YuelaiTaskBinding"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unit_name": {
+            "type": "string",
+            "title": "Unit Name",
+            "default": "悦来灌区"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Revision"
+          },
+          "previous_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Revision"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "status": {
+            "type": "string",
+            "const": "calculated",
+            "title": "Status",
+            "default": "calculated"
+          },
+          "source": {
+            "$ref": "#/components/schemas/YuelaiSource"
+          },
+          "candidate_area_mu": {
+            "type": "number",
+            "title": "Candidate Area Mu"
+          },
+          "quota": {
+            "$ref": "#/components/schemas/YuelaiQuota"
+          },
+          "reference_demand_m3": {
+            "type": "number",
+            "title": "Reference Demand M3"
+          },
+          "demand_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Demand Share"
+          },
+          "attention_level": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "high",
+                  "medium",
+                  "low"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attention Level"
+          },
+          "calculation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/YuelaiCalculation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quota_options": {
+            "items": {
+              "$ref": "#/components/schemas/YuelaiQuota"
+            },
+            "type": "array",
+            "title": "Quota Options"
+          },
+          "reviewed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "geometry": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Geometry"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "revision",
+          "updated_at",
+          "source",
+          "candidate_area_mu",
+          "quota",
+          "reference_demand_m3",
+          "quota_options",
+          "reason",
+          "geometry"
+        ],
+        "title": "YuelaiAssessment"
+      },
+      "YuelaiCalculation": {
+        "properties": {
+          "execution_location": {
+            "type": "string",
+            "const": "OGE",
+            "title": "Execution Location"
+          },
+          "service_name": {
+            "type": "string",
+            "enum": [
+              "irrigation_business_v1",
+              "irrigation_business_v2",
+              "irrigation_business_v3"
+            ],
+            "title": "Service Name"
+          },
+          "process_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Process Id"
+          },
+          "operation_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Operation Id"
+          },
+          "request_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Request Sha256"
+          },
+          "calculation_version": {
+            "type": "string",
+            "const": "irrigation-business-v1",
+            "title": "Calculation Version"
+          },
+          "quota_catalog_version": {
+            "type": "string",
+            "title": "Quota Catalog Version"
+          },
+          "rules_version": {
+            "type": "string",
+            "const": "relative-demand-share-v1",
+            "title": "Rules Version"
+          },
+          "medium_share": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Medium Share"
+          },
+          "high_share": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "High Share"
+          },
+          "formula": {
+            "type": "string",
+            "const": "W = A_mu * M_m3_per_mu",
+            "title": "Formula"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "execution_location",
+          "service_name",
+          "process_id",
+          "operation_id",
+          "request_sha256",
+          "calculation_version",
+          "quota_catalog_version",
+          "rules_version",
+          "medium_share",
+          "high_share",
+          "formula"
+        ],
+        "title": "YuelaiCalculation"
+      },
+      "YuelaiConfiguration": {
+        "properties": {
+          "task": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/YuelaiTaskBinding"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unit_id": {
+            "type": "string",
+            "title": "Unit Id",
+            "default": "HGZ_YUELAI"
+          },
+          "unit_name": {
+            "type": "string",
+            "title": "Unit Name",
+            "default": "悦来灌区"
+          },
+          "coverage_id": {
+            "type": "string",
+            "title": "Coverage Id",
+            "default": "T51SUR_20250825T023611"
+          },
+          "analysis_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Analysis Date",
+            "default": "2025-08-25"
+          },
+          "analysis_year": {
+            "type": "integer",
+            "title": "Analysis Year",
+            "default": 2025
+          },
+          "season": {
+            "type": "string",
+            "const": "single_season_rice",
+            "title": "Season",
+            "default": "single_season_rice"
+          },
+          "geometry": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Geometry"
+          },
+          "default_quota": {
+            "$ref": "#/components/schemas/YuelaiQuota"
+          },
+          "quota_options": {
+            "items": {
+              "$ref": "#/components/schemas/YuelaiQuota"
+            },
+            "type": "array",
+            "title": "Quota Options"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "geometry",
+          "default_quota",
+          "quota_options"
+        ],
+        "title": "YuelaiConfiguration"
+      },
+      "YuelaiQuota": {
+        "properties": {
+          "record_id": {
+            "type": "string",
+            "title": "Record Id"
+          },
+          "value_m3_per_mu": {
+            "type": "number",
+            "title": "Value M3 Per Mu"
+          },
+          "scope": {
+            "type": "string",
+            "const": "seasonal",
+            "title": "Scope",
+            "default": "seasonal"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "standard": {
+            "type": "string",
+            "title": "Standard"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "record_id",
+          "value_m3_per_mu",
+          "label",
+          "standard",
+          "source"
+        ],
+        "title": "YuelaiQuota"
+      },
+      "YuelaiRevision": {
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Revision"
+          },
+          "quota_record_id": {
+            "type": "string",
+            "title": "Quota Record Id"
+          },
+          "reviewed_by": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Reviewed By"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_revision",
+          "quota_record_id",
+          "reviewed_by",
+          "reason"
+        ],
+        "title": "YuelaiRevision"
+      },
+      "YuelaiSource": {
+        "properties": {
+          "unit_id": {
+            "type": "string",
+            "title": "Unit Id"
+          },
+          "boundary_version": {
+            "type": "string",
+            "title": "Boundary Version"
+          },
+          "boundary_sha256": {
+            "type": "string",
+            "title": "Boundary Sha256"
+          },
+          "analysis_crs": {
+            "type": "string",
+            "title": "Analysis Crs"
+          },
+          "scale_metres": {
+            "type": "number",
+            "title": "Scale Metres"
+          },
+          "pixel_area_m2": {
+            "type": "number",
+            "title": "Pixel Area M2"
+          },
+          "positive_pixels": {
+            "type": "integer",
+            "title": "Positive Pixels"
+          },
+          "observed_pixels": {
+            "type": "integer",
+            "title": "Observed Pixels"
+          },
+          "candidate_area_m2": {
+            "type": "number",
+            "title": "Candidate Area M2"
+          },
+          "valid_observation_area_m2": {
+            "type": "number",
+            "title": "Valid Observation Area M2"
+          },
+          "verification_id": {
+            "type": "string",
+            "title": "Verification Id"
+          },
+          "coverage_id": {
+            "type": "string",
+            "title": "Coverage Id"
+          },
+          "count_method": {
+            "type": "string",
+            "title": "Count Method"
+          },
+          "operation_id": {
+            "type": "string",
+            "title": "Operation Id"
+          },
+          "process_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Process Id"
+          },
+          "service_name": {
+            "type": "string",
+            "title": "Service Name"
+          },
+          "result_mode": {
+            "type": "string",
+            "const": "live_service",
+            "title": "Result Mode",
+            "default": "live_service"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "unit_id",
+          "boundary_version",
+          "boundary_sha256",
+          "analysis_crs",
+          "scale_metres",
+          "pixel_area_m2",
+          "positive_pixels",
+          "observed_pixels",
+          "candidate_area_m2",
+          "valid_observation_area_m2",
+          "verification_id",
+          "coverage_id",
+          "count_method",
+          "operation_id",
+          "process_id",
+          "service_name"
+        ],
+        "title": "YuelaiSource"
+      },
+      "YuelaiTaskBinding": {
+        "properties": {
+          "draft_id": {
+            "type": "string",
+            "title": "Draft Id"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Revision"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "analysis_start": {
+            "type": "string",
+            "format": "date",
+            "title": "Analysis Start"
+          },
+          "analysis_end": {
+            "type": "string",
+            "format": "date",
+            "title": "Analysis End"
+          },
+          "quota_record_id": {
+            "type": "string",
+            "title": "Quota Record Id"
+          },
+          "quota_value_m3_per_mu": {
+            "type": "number",
+            "title": "Quota Value M3 Per Mu"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "draft_id",
+          "revision",
+          "name",
+          "analysis_start",
+          "analysis_end",
+          "quota_record_id",
+          "quota_value_m3_per_mu"
+        ],
+        "title": "YuelaiTaskBinding"
+      },
+      "oge_main__api__routes__oge_assessments__LiveOperation": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "title": "Operation Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "process_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Process Id"
+          },
+          "service_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Name"
+          },
+          "assessment_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assessment Revision"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "operation_id",
+          "status",
+          "process_id",
+          "service_name",
+          "assessment_revision",
+          "error_code",
+          "error_message"
+        ],
+        "title": "LiveOperation"
+      },
+      "oge_main__api__routes__oge_assessments__LiveStatus": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/oge_main__api__routes__oge_assessments__LiveOperation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "latest"
+        ],
+        "title": "LiveStatus"
+      },
+      "oge_main__api__routes__yuelai_assessments__LiveOperation": {
+        "properties": {
+          "sync_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sync State"
+          },
+          "last_checked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Checked At"
+          },
+          "recovery_count": {
+            "type": "integer",
+            "title": "Recovery Count",
+            "default": 0
+          },
+          "status_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Message"
+          },
+          "task": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/YuelaiTaskBinding"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "operation_id": {
+            "type": "string",
+            "title": "Operation Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "process_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Process Id"
+          },
+          "business_process_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Process Id"
+          },
+          "business_service_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Service Name"
+          },
+          "service_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Name"
+          },
+          "assessment_revision": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Assessment Revision"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "operation_id",
+          "status",
+          "process_id",
+          "service_name",
+          "assessment_revision",
+          "error_code",
+          "error_message"
+        ],
+        "title": "LiveOperation"
+      },
+      "oge_main__api__routes__yuelai_assessments__LiveStatus": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/oge_main__api__routes__yuelai_assessments__LiveOperation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "latest"
+        ],
+        "title": "LiveStatus"
+      }
+    }
+  }
+}

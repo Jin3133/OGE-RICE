@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-10",
+  "service_name": "yuelai_mask_v1",
+  "service_uuid": "4d5d6f5a-6a5f-4daa-b4a4-2261dfcb0aa1",
+  "service_id": 752,
+  "source_file": "deployment/oge/spatial_workspace/yuelai_mask_v1.py",
+  "source_sha256": "b1c27bb36685016a8f1e8b273763566336cfb68eac818785c6854c6529c53a95",
+  "readback_source_matches": true,
+  "output_definition": [
+    {
+      "name": "HGZ_YUELAI_PLANTING_MASK_V1",
+      "dataType": "Coverage"
+    }
+  ],
+  "created_this_call": true,
+  "raster_jobs_submitted": 0
+}

@@ -1,0 +1,34 @@
+{
+  "record_id": 18304,
+  "http_status": 200,
+  "content_type": "application/octet-stream",
+  "content_length": "2625536",
+  "accept_ranges": null,
+  "content_range": null,
+  "header_bytes_read": 65536,
+  "width": 1280,
+  "height": 2048,
+  "dtype": "int8",
+  "nodata": "-128",
+  "geo_metadata": {
+    "KeyDirectoryVersion": 1,
+    "KeyRevision": 1,
+    "KeyRevisionMinor": 0,
+    "GTModelTypeGeoKey": 1,
+    "GTRasterTypeGeoKey": 1,
+    "ProjectedCSTypeGeoKey": 32651,
+    "ModelPixelScale": [
+      10.0,
+      10.0,
+      0.0
+    ],
+    "ModelTiepoint": [
+      0.0,
+      0.0,
+      0.0,
+      346080.0,
+      3548800.0,
+      0.0
+    ]
+  }
+}

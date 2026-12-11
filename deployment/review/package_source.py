@@ -27,8 +27,25 @@ FIXED = (
     "docs/04-development/release-review7.md",
     "docs/04-development/oge-server-authentication.md",
     "deployment/oge/native_stats/jiangxia_candidate_stats_geojson_v6.py",
+    "docs/04-development/team-release-2026-12-11.md",
+    "docs/04-development/workspace-completion-2026-12-10.md",
+    "docs/04-development/frontend-spatial-workspace-2026-12-10.md",
+    "docs/04-development/spatial-workspace-backend-2026-12-10.md",
+    "docs/04-development/yuelai-spatial-workspace-2026-12-10.md",
+    "docs/04-development/oge-irrigation-recovery-2026-12-10.md",
+    "data/catalog/workspace_completion_2026-12-10.json",
+    "data/catalog/deployment_workspace_validation_2026-12-11.json",
     "data/catalog/yuelai_boundary_registry.json",
+    "data/catalog/yuelai_spatial_workspace_manifest.json",
+    "data/catalog/spatial_workspace_business_execution_2026-12-10.json",
+    "data/catalog/spatial_workspace_fresh_install_2026-12-10.json",
     "tools/seed_yuelai_reference_area.py",
+    "tools/build_yuelai_spatial_workspace.py",
+    "tools/build_yuelai_spatial_workspace_v2.py",
+    "tools/build_yuelai_stats_normalizer.py",
+    "tools/finalize_yuelai_spatial_workspace.py",
+    "tools/run_yuelai_spatial_workspace.py",
+    "tools/build_submission_docs.py",
 )
 DIRECTORIES = {
     "src": {".py"},
@@ -38,6 +55,12 @@ DIRECTORIES = {
     "data/reference/agronomy": {".json"},
     "data/boundaries/yuelai/v1": {".geojson", ".json", ".md"},
     "deployment/oge/yuelai_native": {".py", ".json", ".md"},
+    "deployment/oge/irrigation_business": {".py", ".json", ".md"},
+    "deployment/oge/spatial_workspace": {".py", ".json", ".md", ".geojson"},
+    "data/derived/spatial-workspace/yuelai-v1": {".json", ".geojson", ".tif"},
+    "docs/06-submission": {".md", ".json", ".pdf", ".svg", ".png"},
+    "data/quality/yuelai_spatial_workspace_2026-12-10": {".json", ".geojson", ".md"},
+    "data/quality/spatial_workspace_business_2026-12-10": {".json", ".geojson", ".md"},
 }
 CREDENTIAL = re.compile(rb"(?:apk\.[A-Za-z0-9]{20,}|eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{15,})")
 

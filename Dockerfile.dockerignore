@@ -22,6 +22,11 @@
 !data/boundaries/yuelai/v1/*
 !data/catalog/
 !data/catalog/yuelai_boundary_registry.json
+!data/catalog/yuelai_spatial_workspace_manifest.json
+!data/derived/
+!data/derived/spatial-workspace/
+!data/derived/spatial-workspace/yuelai-v1/
+!data/derived/spatial-workspace/yuelai-v1/*
 !tools/
 !tools/seed_yuelai_reference_area.py
 !deployment/

@@ -1,0 +1,11 @@
+{
+  "recorded_at": "2026-12-10T09:26:20.379176+00:00",
+  "purpose": "capture missing upstream rejection detail",
+  "service": "irrigation_business_v1",
+  "status": "response_received",
+  "raster_submissions": 0,
+  "code": 50000,
+  "message": "脚本编译错误: 执行错误: remote ssh failed, ssh remote exec failed, exit=1, stderr=, stdout=Traceback (most recent call last): File \"/tmp/nsjail_1796894781955580336_sandbox_1796894781441.py\",",
+  "process_id": null,
+  "data_keys": null
+}

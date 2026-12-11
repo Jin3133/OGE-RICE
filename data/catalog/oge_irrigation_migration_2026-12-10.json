@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-10",
+  "recorded_at": "2026-12-10T09:37:01.426131+00:00",
+  "status": "cloud_execution_and_backend_feedback_verified",
+  "platform_https_status": 200,
+  "tls_verification_disabled": false,
+  "server_authorization": "ready",
+  "active_service": "irrigation_business_v3",
+  "old_services_retained": [
+    "irrigation_business_v1",
+    "irrigation_business_v2",
+    "yuelai_candidate_stats_v5"
+  ],
+  "published": true,
+  "remote_execution_verified": true,
+  "backend_switched": true,
+  "backend_pid": 89314,
+  "raster_jobs_submitted": 0,
+  "business_jobs_submitted": 3,
+  "successful_business_jobs": 2,
+  "failed_business_jobs": 1,
+  "compile_rejection_calls": 3,
+  "general_quota": {
+    "quota_m3_per_mu": 460,
+    "demand_m3": 51625110,
+    "job": "job-e419a154-d6e5-41bd-8a0d-47db7cc92bc5"
+  },
+  "advanced_quota": {
+    "quota_m3_per_mu": 400,
+    "demand_m3": 44891400,
+    "job": "job-bab100a4-419b-43da-b8fb-6db0fd2bf2a7",
+    "operation_id": "oge_yl_5a83727bf6f2a42fe0f30cbc06605eaa"
+  },
+  "current_revision": 4,
+  "previous_revision": 3,
+  "old_source_unchanged": true,
+  "attention_level": "high",
+  "area_mu": 112228.5,
+  "rules_version": "relative-demand-share-v1",
+  "local_focused_tests_passed": 18,
+  "browser_visual_verified": false,
+  "deployment_package_rebuilt": false,
+  "service_source_sha256": "7618d781478afd168aa58382ed8edaca7090556954564f86f953c8e8424ec2c8",
+  "evidence_directory": "data/quality/oge_irrigation_business_2026-12-10"
+}

@@ -56,7 +56,16 @@ def run(origin: str) -> None:
     assert api(yuelai + "/configuration")["geometry"]["type"] == "MultiPolygon"
     areas = api("/api/v1/reference-areas")
     assert any(x["properties"]["area_id"] == "oge.yuelai.analysis.v1" for x in areas["features"])
-    print("PASS: readiness, deep link, relative assets, OpenAPI, JSON 404, Jiangxia/Yuelai history, boundary, quota API. No OGE calls.")
+    spatial = api("/api/v1/spatial-workspace/current")
+    assert spatial["status"] == "ready" and spatial["revision"] == 2
+    assert spatial["metrics"]["unit_count"] == 4
+    assert spatial["metrics"]["candidate_area_mu"] == 112228.5
+    assert spatial["metrics"]["reference_demand_m3"] == 51625110
+    assert spatial["can_run"] is False
+    from urllib.request import Request
+    with urlopen(Request(urljoin(origin, spatial["mask"]["url"]), headers={"Range": "bytes=0-7"}), timeout=10) as response:
+        assert response.status == 206 and len(response.read()) == 8
+    print("PASS: readiness, deep link, relative assets, OpenAPI, JSON 404, Jiangxia/Yuelai history, boundary, quota API, four-unit workspace, mask Range. No OGE calls.")
 
 
 if __name__ == "__main__":

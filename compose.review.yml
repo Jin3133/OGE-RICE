@@ -1,6 +1,6 @@
 name: oge-rice-review
 x-review-image: &review-image
-  image: ${OGE_REVIEW_IMAGE:-oge-rice-review:0.1.0-review.7}
+  image: ${OGE_REVIEW_IMAGE:-oge-rice-review:0.2.0-workspace}
   platform: linux/amd64
 x-app-environment: &app-environment
   OGE_DATABASE_URL: "postgresql+psycopg://oge:${OGE_REVIEW_DB_PASSWORD:?Generate a private DB password in .env.review}@db:5432/oge_rice"
@@ -59,6 +59,7 @@ services:
       OGE_AUTH_CACHE_DIR: "/var/lib/oge-auth"
     volumes:
       - auth_cache:/var/lib/oge-auth
+      - workspace_cache:/app/data/derived/spatial-workspace/yuelai-v1
     depends_on:
       db:
         condition: service_healthy
@@ -77,3 +78,4 @@ services:
 volumes:
   review_db:
   auth_cache:
+  workspace_cache:

@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-10",
+  "service_name": "yuelai_spatial_workspace_v1",
+  "service_uuid": "c984ba47-e850-4ab2-89df-01ae2a06bc9d",
+  "service_id": 751,
+  "source_file": "deployment/oge/spatial_workspace/yuelai_spatial_workspace_v1.py",
+  "source_sha256": "80a1b2fd18dd019bb70fbdbf9d8c4362723ae53b54e6789e4417db1980d912c6",
+  "readback_source_matches": true,
+  "output_definition": [
+    {
+      "name": "HGZ_YUELAI_SPATIAL_COUNTS_V1",
+      "dataType": "FeatureCollection"
+    }
+  ],
+  "created_this_call": true,
+  "raster_jobs_submitted": 0
+}

@@ -25,13 +25,15 @@ const operations = ref<ModelPipelineOperationResponse[]>([])
 const operationsLoading = ref(true)
 const operationsError = ref('')
 const localPipelineEnabled = ref(false)
+const spatial = ref<import('@/types/spatialWorkspace').SpatialWorkspaceResponse | null>(null)
+const spatialStatus = computed(() => spatial.value?.current_operation?.status ?? 'succeeded')
 const statusFilter = ref('')
 const search = ref('')
 const operationId = computed(() => typeof route.query.operation === 'string' ? route.query.operation : '')
 const showActionPreview = computed(() => import.meta.env.DEV && route.query.preview === 'task-actions')
 const actionPreviewRows = [
   { name: '中稻参数草稿', status: 'draft', label: '草稿', action: '继续编辑' },
-  { name: '中稻整季分析', status: 'ready', label: '待运行', action: '运行分析' },
+  { name: '中稻整季分析', status: 'ready', label: '已保存', action: '运行分析' },
   { name: '江夏影像统计', status: 'running', label: '运行中', action: '查看进度' },
   { name: '江夏整季测算', status: 'succeeded', label: '已完成', action: '查看本次成果' },
   { name: '江夏补充分析', status: 'failed', label: '失败', action: '查看失败原因' },
@@ -386,7 +388,7 @@ function chooseStageSuggestion() {
   const stage = stageSuggestion.value
   if (!stage) return
   if (form.quotaScope !== 'stage' || form.growthStage !== stage.code) resetQuota()
-  form.quotaScope = 'stage'
+  form.quotaScope = 'seasonal'
   form.growthStage = stage.code
   form.stageConfirmed = false
 }
@@ -464,6 +466,14 @@ function applyReferenceScope() {
   if (!form.quotaRegionOverride && !form.quotaRecordId) {
     form.quotaProvince = reference.properties.administrative_code?.slice(0, 2) ?? ''
     form.quotaZone = reference.properties.quota_zone_code ?? ''
+  }
+  if (reference.properties.area_id === yuelaiAreaId && !form.periodStart && !form.periodEnd) {
+    form.name ||= '悦来灌区 · 种植季需水分析'
+    form.season = 'single_season_rice'
+    form.quotaScope = 'seasonal'
+    form.periodStart = '2025-08-16'
+    form.periodEnd = '2025-10-05'
+    form.analysisYear = 2025
   }
   if (sampleSelected.value && !form.periodStart && !form.periodEnd) {
     form.name ||= '江夏样区 · 中稻用水'
@@ -549,7 +559,7 @@ function chooseReference(id: string) {
 
 function selectDefaultReference(areas: ReferenceAreaFeature[]) {
   if (!editing.value || taskDraft.area || taskDraft.base) return
-  const sample = areas.find((area) => area.properties.area_id === sampleAreaId)
+  const sample = areas.find((area) => area.properties.area_id === yuelaiAreaId) ?? areas.find((area) => area.properties.area_id === sampleAreaId)
   if (!sample) return
   restoring.value = true
   chooseReference(sample.properties.area_id)
@@ -680,6 +690,7 @@ function closeEditor() {
   editing.value = false
   void router.replace({ path: '/tasks' })
   void loadOperations()
+  void api.spatialWorkspace().then((value) => { spatial.value = value }).catch(() => {})
   void loadSavedRuns()
 }
 
@@ -808,7 +819,8 @@ onMounted(async () => {
       </header>
 
       <div v-if="!editing">
-        <YuelaiAssessmentPanel id="yuelai-analysis" @updated="yuelaiAssessment = $event" @operation="yuelaiOperation = $event" />
+        <details v-if="spatial?.units.features.length" class="task-whole-history"><summary>全区遥感任务与历史版本</summary><YuelaiAssessmentPanel id="yuelai-analysis" @updated="yuelaiAssessment = $event" @operation="yuelaiOperation = $event" /></details>
+        <YuelaiAssessmentPanel v-else id="yuelai-analysis" @updated="yuelaiAssessment = $event" @operation="yuelaiOperation = $event" />
         <p v-if="savedRunError || savedStatusError" class="screen-notice" role="alert">{{ savedRunError || savedStatusError }} <button class="text-action" @click="loadSavedRuns">刷新运行记录</button></p>
         <div class="list-toolbar">
           <div class="filter-pills" aria-label="任务状态筛选">
@@ -835,8 +847,9 @@ onMounted(async () => {
                 </tr>
               </tbody>
               <tbody v-else>
+                <tr v-if="spatial?.units.features.length && (!statusFilter || statusFilter === spatialStatus) && (!search || '悦来分区需水研判'.includes(search))"><td><strong>悦来 · 分区需水研判</strong><small>{{ dateTime(spatial.updated_at) }} · 第 {{ spatial.revision }} 版</small></td><td>{{ spatial.metrics.unit_count }} 个分析分区<small>种植季参考需水</small></td><td><span class="status-pill" :data-status="spatialStatus">{{ operationLabels[spatialStatus] }}</span></td><td><RouterLink class="task-row-action" :to="{ path: '/results', query: { task: yuelaiAreaId } }">查看空间成果</RouterLink></td></tr>
                 <tr v-if="showYuelai">
-                  <td><strong>悦来灌区 · 单季稻需水分析</strong><small>{{ yuelaiAssessment ? dateTime(yuelaiAssessment.updated_at) : '本次任务' }}</small></td>
+                  <td><strong>{{ spatial?.units.features.length ? '悦来 · 全区任务与历史' : '悦来灌区 · 单季稻需水分析' }}</strong><small>{{ yuelaiAssessment ? dateTime(yuelaiAssessment.updated_at) : '本次任务' }}</small></td>
                   <td>海门区<small>2025 年 · 整季</small></td>
                   <td><span class="status-pill" :data-status="yuelaiStatus">{{ operationLabels[yuelaiStatus] }}</span></td>
                   <td><RouterLink class="task-row-action" :to="{ path: '/results', query: { task: yuelaiAreaId } }">{{ yuelaiAssessment ? '查看本次成果' : '查看分析进度' }}</RouterLink></td>
@@ -945,15 +958,15 @@ onMounted(async () => {
             <label class="field-row"><span>开始日期</span><input v-model="form.periodStart" type="date" /></label>
             <label class="field-row"><span>结束日期</span><input v-model="form.periodEnd" type="date" /></label>
             <label class="field-row"><span>种植季</span><select v-model="form.season" @change="form.seasonConfirmed = true; resetQuota()"><option v-for="[code, name] in riceSeasons" :key="code" :value="code">{{ name }}</option></select></label>
-            <label class="field-row"><span>测算时段</span><select v-model="form.quotaScope" @change="resetQuota"><option value="seasonal">整季</option><option value="stage">生育阶段</option></select></label>
+            <label class="field-row"><span>测算时段</span><select v-model="form.quotaScope" @change="resetQuota"><option value="seasonal">种植季</option></select></label>
             <label v-if="form.quotaScope === 'stage'" class="field-row"><span>生育阶段</span><select v-model="form.growthStage" @change="form.stageConfirmed = true; resetQuota()"><option v-if="!stages.some(([code]) => code === form.growthStage)" :value="form.growthStage" disabled>选择阶段</option><option v-for="stage in stages" :key="stage[0]" :value="stage[0]">{{ stage[1] }}</option></select></label>
           </div>
           <div v-if="scopeLoading || regionCaption || scopeError" class="scope-strip stage-strip" role="status">
             <span v-if="scopeLoading">正在匹配位置和分析日期…</span>
             <template v-else>
               <span v-if="regionCaption">位置识别 · {{ regionCaption }}</span>
-              <span v-if="stageSuggestion">日期建议 · {{ stageSuggestion.name }}</span>
-              <button v-if="stageSuggestion && (form.quotaScope !== 'stage' || form.growthStage !== stageSuggestion.code || form.stageConfirmed)" type="button" class="save-local" @click="chooseStageSuggestion">采用{{ stageSuggestion.name }}</button>
+              <span v-if="stageSuggestion">农时参考 · {{ stageSuggestion.name }}</span>
+
               <span v-else-if="!stageSuggestion && (scopeRecommendation?.matching_stages.length ?? 0) > 1">日期跨越 {{ scopeRecommendation?.matching_stages.map((item) => item.name).join('、') }}</span>
               <span v-else-if="!stageSuggestion && form.quotaScope === 'stage' && form.periodStart && form.periodEnd">请按当地农情选择生育阶段</span>
               <a v-if="scopeRecommendation?.source_url && stageSuggestion" :href="scopeRecommendation.source_url" target="_blank" rel="noopener noreferrer">区域作物历</a>
@@ -1001,7 +1014,7 @@ onMounted(async () => {
             <div><dt>分析范围</dt><dd>{{ selectionName }} · {{ areaLabel }}<template v-if="taskDraft.area?.management_unit_revision"> · 第 {{ taskDraft.area.management_unit_revision }} 版</template></dd><button class="text-action" @click="step = 0">修改</button></div>
             <div><dt>分析时期</dt><dd>{{ form.periodStart }} 至 {{ form.periodEnd }} · {{ riceSeasonName(form.season) }}</dd><button class="text-action" @click="step = 1">修改</button></div>
             <div><dt>测算时段</dt><dd>{{ stageName }}</dd><button class="text-action" @click="step = 1">修改</button></div>
-            <div><dt>灌溉定额</dt><dd>{{ quotaValue != null ? quotaValue + ' m³/亩 · ' + quotaSource : '待选择定额' }}</dd><button class="text-action" @click="step = 1">修改</button></div>
+            <div><dt>灌溉定额</dt><dd>{{ quotaValue != null ? quotaValue + ' m³/亩 · ' + quotaSource : '选择适用定额' }}</dd><button class="text-action" @click="step = 1">修改</button></div>
             <div v-if="demand != null"><dt>参考需水试算</dt><dd>{{ showNumber(demand) }} m³</dd><RouterLink class="text-action" :to="{ path: '/results', query: { task: selectedReference?.properties.area_id } }">查看遥感成果</RouterLink></div>
             <div v-if="manifest && canUseLocalPipeline"><dt>本地模型输入</dt><dd>{{ manifest.scene_id }}</dd><button class="text-action" @click="step = 1">修改</button></div>
           </dl>
@@ -1027,3 +1040,9 @@ onMounted(async () => {
     </template>
   </section>
 </template>
+
+<style scoped>
+.task-whole-history { margin-bottom: 18px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #f7faf2; }
+.task-whole-history > summary { padding: 15px 20px; color: #4a6944; font-size: 12px; cursor: pointer; }
+.task-whole-history :deep(.yuelai-assessment) { margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+</style>

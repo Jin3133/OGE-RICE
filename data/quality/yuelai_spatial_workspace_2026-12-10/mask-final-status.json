@@ -1,0 +1,27 @@
+{
+  "id": 18304,
+  "recordId": "job-03776c92-e97c-47ea-b9cf-f4cdf78ff37a",
+  "algorithmName": "yuelai_mask_v1",
+  "algorithmResultName": "10696a7c-55f0-4ac1-ac1b-252b8b3d25d3.tif",
+  "resultStatus": 1,
+  "resultFileStatus": 1,
+  "message": "任务执行成功",
+  "metaInfo": null,
+  "bandStats": {
+    "id": 2130965022291410944,
+    "name": "10696a7c-55f0-4ac1-ac1b-252b8b3d25d3",
+    "imageId": "job-03776c92-e97c-47ea-b9cf-f4cdf78ff37a",
+    "imageType": 2,
+    "width": 1280,
+    "height": 2048,
+    "crs": "EPSG:32651",
+    "upperLeftLong": 346080.0,
+    "upperLeftLat": 3548800.0,
+    "lowerRightLong": 358880.0,
+    "lowerRightLat": 3528320.0,
+    "wgs84UpperLeftX": 121.3693927784416,
+    "wgs84UpperLeftY": 32.06496897444176,
+    "wgs84LowerRightX": 121.50794463690025,
+    "wgs84LowerRightY": 31.88193648741885
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "recorded_at": "2026-12-10T09:23:03.200101+00:00",
+  "service_name": "irrigation_business_v1",
+  "service_uuid": "507df225-8e03-46c0-b45b-c4f7a3abcf3f",
+  "service_id": 748,
+  "service_scope": "personal",
+  "published_this_call": true,
+  "source_file": "deployment/oge/irrigation_business/irrigation_business_v1.py",
+  "source_sha256": "e41f3a71857e87a7ad95a3b76813ff0caa3e75d9cd68b7667afeb4c912ce0b08",
+  "readback_source_matches": true,
+  "output_definition": [
+    {
+      "name": "HGZ_IRRIGATION_BUSINESS_V1",
+      "dataType": "FeatureCollection"
+    }
+  ],
+  "endpoint": "https://openge.org.cn/api/management/gp-service/process/irrigation_business_v1/api",
+  "cloud_compute_submissions": 0
+}

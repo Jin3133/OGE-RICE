@@ -1,0 +1,11 @@
+{
+  "id": 18307,
+  "recordId": "job-41f82a4f-515d-45ac-8a3d-c50129d34654",
+  "algorithmName": "yuelai_stats_normalize_v1",
+  "algorithmResultName": "f7b94be2-05a7-4af1-91a2-1fa6da99ce9d.geojson",
+  "resultStatus": 1,
+  "resultFileStatus": 1,
+  "message": "任务执行成功",
+  "metaInfo": null,
+  "bandStats": null
+}

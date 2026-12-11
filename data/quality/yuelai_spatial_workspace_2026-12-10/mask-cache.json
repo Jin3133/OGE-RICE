@@ -1,0 +1,8 @@
+{
+  "record_id": 18304,
+  "local_path": "data/derived/spatial-workspace/yuelai-v1/mask-18304.tif",
+  "source_sha256": "efe5a501d9eb28598cc373d0dbb4bbf3c309444fea9107a118aadca23c8093fb",
+  "size_bytes": 2625536,
+  "cache_mode": "unmodified_platform_file",
+  "local_raster_statistics": false
+}

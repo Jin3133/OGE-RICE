@@ -1,0 +1,11 @@
+{
+  "fresh_database": true,
+  "live_compute_enabled": false,
+  "verified_snapshot_read": true,
+  "units": 4,
+  "revision": 2,
+  "mask_status": 206,
+  "mask_content_range": "bytes 0-7/2625536",
+  "oge_requests": 0,
+  "existing_database_unchanged": true
+}

@@ -1,0 +1,5 @@
+{
+  "params": "[{\"name\":\"coverageID\",\"dataType\":\"String\",\"description\":\"Verified full-coverage Sentinel-2 L2A image\",\"defaultValue\":\"T51SUR_20250825T023611\"},{\"name\":\"ndviThreshold\",\"dataType\":\"Double\",\"description\":\"Planting-mask NDVI threshold\",\"defaultValue\":0.25}]",
+  "inputDefinition": null,
+  "outputDefinition": "[{\"name\":\"HGZ_YUELAI_SPATIAL_COUNTS_V1\",\"dataType\":\"Coverage\"}]"
+}

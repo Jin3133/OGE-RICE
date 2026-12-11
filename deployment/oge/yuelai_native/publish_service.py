@@ -11,6 +11,7 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import quote
+from zoneinfo import ZoneInfo
 
 from oge_main.infrastructure.oge_candidate_stats import OGE_ORIGIN
 from oge_main.infrastructure.oge_live_run import _request, _unwrap
@@ -44,19 +45,26 @@ def rows(value):
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--publish", action="store_true", help="publish once if this service does not exist")
+    parser.add_argument("--source", type=Path, default=SOURCE)
+    parser.add_argument("--service", default=SERVICE_NAME)
+    parser.add_argument("--description", default="悦来灌区遥感种植候选范围与有效像元统计，固定边界，返回 GeoJSON。")
     args = parser.parse_args()
     credentials = load_credentials()
-    source = SOURCE.read_text(encoding="utf-8")
-    destination = ROOT / "data/catalog/yuelai_service_publication_2026-12-03.json"
+    source_path = args.source.resolve()
+    service_name = args.service
+    source = source_path.read_text(encoding="utf-8")
+    prefix = "yuelai" if service_name == SERVICE_NAME else service_name
+    stamp = "2026-12-03" if service_name == SERVICE_NAME else datetime.now(ZoneInfo("Asia/Shanghai")).date().isoformat()
+    destination = ROOT / f"data/catalog/{prefix}_service_publication_{stamp}.json"
 
     def call(method, path, **kw):
         return _unwrap(_request(method, BASE + path, credentials, **kw), credentials)
 
     def find():
         items = rows(call("GET", "/page", params={
-            "pageNumber": 1, "pageSize": 20, "serviceScope": "personal", "searchName": SERVICE_NAME,
+            "pageNumber": 1, "pageSize": 20, "serviceScope": "personal", "searchName": service_name,
         }))
-        return next((item for item in items if item.get("serviceName") == SERVICE_NAME), None)
+        return next((item for item in items if item.get("serviceName") == service_name), None)
 
     existing = find()
     published_now = False
@@ -71,8 +79,8 @@ def main() -> None:
             raise ValueError("Expected exactly one Yuelai statistics output")
         fixed_outputs = [{**item, "dataType": "FeatureCollection"} for item in outputs]
         payload = {
-            "serviceName": SERVICE_NAME,
-            "description": "悦来灌区遥感种植候选范围与有效像元统计，固定边界，返回 GeoJSON。",
+            "serviceName": service_name,
+            "description": args.description,
             "serviceScope": "personal", "sourceType": "script", "sourceCode": source,
             "params": json.dumps(params, ensure_ascii=False),
             "inputDefinition": json.dumps(inputs, ensure_ascii=False),
@@ -80,7 +88,7 @@ def main() -> None:
         }
         destination.parent.mkdir(parents=True, exist_ok=True)
         # Keep the analyzer's original output and the explicit correction separately.
-        destination.with_name("yuelai_service_analyzed_definitions_2026-12-03.json").write_text(
+        destination.with_name(f"{prefix}_service_analyzed_definitions_{stamp}.json").write_text(
             json.dumps({"analyzedResponse": analyzed,
                         "params": params, "inputDefinition": inputs, "outputDefinition": outputs,
                         "publishedOutputDefinition": fixed_outputs}, ensure_ascii=False, indent=2) + "\n",
@@ -92,7 +100,7 @@ def main() -> None:
         if existing is None:
             raise RuntimeError("Publish returned but the service is not visible; do not repeat publication")
     service_uuid = existing["uuid"]
-    details = call("GET", f"/{quote(str(service_uuid), safe='')}/{quote(SERVICE_NAME, safe='')}")
+    details = call("GET", f"/{quote(str(service_uuid), safe='')}/{quote(service_name, safe='')}")
     outputs = definition(details["outputDefinition"])
     if len(outputs) != 1 or outputs[0].get("dataType") != "FeatureCollection":
         raise ValueError("Published service does not declare FeatureCollection; no computation was started")
@@ -100,17 +108,17 @@ def main() -> None:
     if not isinstance(remote_source, str) or remote_source.strip() != source.strip():
         raise ValueError("Published source differs from the reviewed Yuelai script")
     record = {
-        "recorded_at": datetime.now(UTC).isoformat(), "service_name": SERVICE_NAME,
+        "recorded_at": datetime.now(UTC).isoformat(), "service_name": service_name,
         "service_uuid": service_uuid, "service_id": existing.get("id"),
         "service_scope": "personal", "published_this_call": published_now,
-        "source_file": str(SOURCE.relative_to(ROOT)),
-        "source_sha256": hashlib.sha256(SOURCE.read_bytes()).hexdigest(),
+        "source_file": str(source_path.relative_to(ROOT)),
+        "source_sha256": hashlib.sha256(source_path.read_bytes()).hexdigest(),
         "readback_source_matches": True, "output_definition": outputs,
-        "endpoint": f"{BASE}/process/{SERVICE_NAME}/api",
+        "endpoint": f"{BASE}/process/{service_name}/api",
         "cloud_compute_submissions": 0,
     }
     destination.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({"service": SERVICE_NAME, "published": published_now,
+    print(json.dumps({"service": service_name, "published": published_now,
                       "output_type": "FeatureCollection", "source_matches": True,
                       "record": str(destination.relative_to(ROOT))}, ensure_ascii=False))
 

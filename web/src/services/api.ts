@@ -28,6 +28,7 @@ import type {
   YuelaiConfiguration,
 } from '@/types/api'
 import type { AnalysisAreaSelection } from '@/types/map'
+import type { SpatialWorkspaceResponse, SpatialOperation } from '@/types/spatialWorkspace'
 
 export class ApiRequestError extends Error {
   constructor(
@@ -69,6 +70,11 @@ const yuelaiAssessmentPath = '/api/v1/oge/assessments/yuelai-v5'
 const yuelaiQuery = (draftId?: string) => draftId ? `?draft_id=${encodeURIComponent(draftId)}` : ''
 
 export const api = {
+  spatialWorkspace: (revision?: number) => request<SpatialWorkspaceResponse>('/api/v1/spatial-workspace/current' + (revision ? `?revision=${revision}` : '')),
+  runSpatialWorkspace: (quota_record_id: string, idempotencyKey: string, unit_ids?: string[]) => request<SpatialOperation>('/api/v1/spatial-workspace/runs', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
+    body: JSON.stringify({ quota_record_id, ...(unit_ids ? { unit_ids } : {}) }),
+  }),
   health: () => request<HealthResponse>('/api/v1/health/ready'),
   referenceAreas: () =>
     request<ReferenceAreaFeatureCollection>('/api/v1/reference-areas'),
@@ -107,7 +113,7 @@ export const api = {
     headers: { 'Idempotency-Key': key, ...(task ? { 'Content-Type': 'application/json' } : {}) },
     ...(task ? { body: JSON.stringify(task) } : {}),
   }),
-  updateYuelaiAssessment: (payload: YuelaiAssessmentFeedback, draftId?: string) => request<YuelaiAssessment>(`${yuelaiAssessmentPath}${yuelaiQuery(draftId)}`, {
+  updateYuelaiAssessment: (payload: YuelaiAssessmentFeedback, draftId?: string) => request<OgeLiveOperation | YuelaiAssessment>(`${yuelaiAssessmentPath}${yuelaiQuery(draftId)}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),

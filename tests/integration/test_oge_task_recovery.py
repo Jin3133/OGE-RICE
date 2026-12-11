@@ -25,7 +25,7 @@ from oge_main.infrastructure.oge_candidate_stats import OgeStatsError
 from oge_main.infrastructure.oge_live_run import OgeLiveCredentials
 
 URL = os.getenv("OGE_TEST_DATABASE_URL")
-pytestmark = pytest.mark.skipif(not URL, reason="requires PostGIS")
+pytestmark = [pytest.mark.skipif(not URL, reason="requires PostGIS"), pytest.mark.usefixtures("cloud_business_transport")]
 ROOT = Path(__file__).resolve().parents[2]
 API = "/api/v1/oge/assessments/yuelai-v5"
 
@@ -311,7 +311,7 @@ def wait_for(fn, timeout=12):
     pytest.fail("Recovery condition did not arrive before deadline")
 
 
-def test_real_process_kill_restart_recovers_without_post(recovery_store, tmp_path):
+def test_real_process_restart_keeps_image_job_and_submits_business_once(recovery_store, tmp_path):
     factory, url = recovery_store
     seed(factory)
     with socket.socket() as sock:
@@ -335,8 +335,89 @@ def test_real_process_kill_restart_recovers_without_post(recovery_store, tmp_pat
         assert result["source"]["process_id"] == "job-recovery-test"
         assert result["revision"] == 1
         requests = [json.loads(line) for line in (tmp_path / "requests.jsonl").read_text().splitlines()]
-        assert requests and {x["method"] for x in requests} == {"GET"}
-        assert {x["process_id"] for x in requests} == {"job-recovery-test"}
+        assert requests and {x["method"] for x in requests} == {"GET", "POST_BUSINESS"}
+        assert {x["process_id"] for x in requests if x['method'] == 'GET'} == {"job-recovery-test"}
+        assert len([x for x in requests if x['method'] == 'POST_BUSINESS']) == 1
         assert len({x["pid"] for x in requests}) == 2
     finally:
         process.kill(); process.wait(timeout=5)
+
+
+def business_seed(factory, *, process_id='job-existing-business', started=True):
+    seed(factory)
+    source_stats = stats()
+    with factory.begin() as session:
+        row = session.get(OperationRow, 'op-recovery')
+        row.result_summary = {**row.result_summary, 'source_stats': source_stats.to_dict(),
+                              'business_process_id': process_id, 'business_submission_started': started}
+
+
+def test_business_job_recovers_get_only_and_keeps_both_job_ids(recovery_store, monkeypatch):
+    from oge_business_helper import service_result
+
+    from oge_main.infrastructure import oge_irrigation as business
+    factory, _ = recovery_store
+    business_seed(factory)
+    monkeypatch.setattr(live, 'submit_run', no_submit)
+    monkeypatch.setattr(live, 'poll_run', lambda *_: pytest.fail('Image statistics are already saved'))
+    monkeypatch.setattr(business, 'submit_run', lambda *_: pytest.fail('Business job already exists'))
+    polls = []
+    def poll(job, _, payload):
+        polls.append(job)
+        if len(polls) == 1:
+            raise OgeStatsError('OGE_LIVE_POLL_UNAVAILABLE', 'controlled business interruption')
+        return service_result(payload)
+    monkeypatch.setattr(business, 'poll_run', poll)
+    routes._run_live('op-recovery')
+    assert operation(factory).result_summary['sync_state'] == 'reconnecting'
+    monkeypatch.setattr(routes, 'WORKER_ID', 'new-business-worker')
+    routes._run_live('op-recovery')
+    routes._run_live('op-recovery')
+    done = operation(factory)
+    assert done.status == 'succeeded'
+    assert polls == ['job-existing-business', 'job-existing-business']
+    assert done.result_summary['process_id'] == 'job-recovery-test'
+    assert done.result_summary['business_process_id'] == 'job-existing-business'
+    assert done.result_summary['recovery_count'] == 2
+    with factory() as session:
+        snapshots = list(session.scalars(select(OgeAssessmentVersionRow)))
+        assert len(snapshots) == 1
+        value = snapshots[0].snapshot
+        assert value['calculation']['process_id'] == 'job-existing-business'
+        assert value['source']['process_id'] == 'job-recovery-test'
+        assert value['attention_level'] == 'high'
+
+
+def test_business_started_without_id_is_never_resubmitted(recovery_store, monkeypatch):
+    from oge_main.infrastructure import oge_irrigation as business
+    factory, _ = recovery_store
+    business_seed(factory, process_id=None)
+    monkeypatch.setattr(business, 'submit_run', lambda *_: pytest.fail('Uncertain submit must not repeat'))
+    routes._run_live('op-recovery')
+    routes._run_live('op-recovery')
+    done = operation(factory)
+    assert done.status == 'failed' and done.error_code == 'OGE_LIVE_SUBMISSION_UNCERTAIN'
+    with factory() as session:
+        assert not list(session.scalars(select(OgeAssessmentVersionRow)))
+
+
+def test_business_failure_keeps_original_version_and_has_no_local_fallback(recovery_store, monkeypatch):
+    from oge_main.infrastructure import oge_irrigation as business
+    factory, _ = recovery_store
+    seed(factory)
+    monkeypatch.setattr(live, 'poll_run', lambda *_: stats())
+    routes._run_live('op-recovery')
+    with factory() as session:
+        original = session.scalar(select(OgeAssessmentVersionRow)).snapshot
+    with factory.begin() as session:
+        row = session.get(OperationRow, 'op-recovery')
+        row.status = 'running'
+        row.result_summary = {**row.result_summary, 'business_process_id': 'job-business-failed'}
+    def fail(*_):
+        raise OgeStatsError('OGE_LIVE_JOB_FAILED', 'controlled business failure')
+    monkeypatch.setattr(business, 'poll_run', fail)
+    routes._run_live('op-recovery')
+    assert operation(factory).status == 'failed'
+    with factory() as session:
+        snapshots = list(session.scalars(select(OgeAssessmentVersionRow)))
+        assert len(snapshots) == 1 and snapshots[0].snapshot == original

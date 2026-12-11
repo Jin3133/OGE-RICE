@@ -1,0 +1,46 @@
+{
+  "recorded_at": "2026-12-10T09:33:02.869183+00:00",
+  "service_name": "irrigation_business_v3",
+  "source_sha256": "7618d781478afd168aa58382ed8edaca7090556954564f86f953c8e8424ec2c8",
+  "request_sha256": "c17777592d4cd528c1be935a5822cd2d90c5a612bf6ef951c98b708a9f9c706c",
+  "request": {
+    "unitsJson": "[{\"observed_pixels\":1001478,\"pixel_area_m2\":100.0,\"positive_pixels\":748190,\"quota_record_id\":\"jiangsu-sushuijie-2025-2.tongnan_yangtze_plain.rice.general.p50\",\"source_process_id\":\"job-e4eff60a-b522-4213-97f1-cded4f698c08\",\"unit_id\":\"HGZ_YUELAI\"}]",
+    "mediumShare": 0.2,
+    "highShare": 0.35
+  },
+  "status": "succeeded",
+  "remote_execution_verified": true,
+  "cloud_business_submissions": 1,
+  "raster_submissions": 0,
+  "process_id": "job-e419a154-d6e5-41bd-8a0d-47db7cc92bc5",
+  "result": {
+    "calculation_version": "irrigation-business-v1",
+    "execution_location": "OGE",
+    "quota_catalog_version": "2026-12-01.1",
+    "rules_version": "relative-demand-share-v1",
+    "medium_share": 0.2,
+    "high_share": 0.35,
+    "formula": "W = A_mu * M_m3_per_mu",
+    "unit_count": 1,
+    "total_reference_demand_m3": 51625110.0,
+    "units": [
+      {
+        "unit_id": "HGZ_YUELAI",
+        "source_process_id": "job-e4eff60a-b522-4213-97f1-cded4f698c08",
+        "positive_pixels": 748190,
+        "observed_pixels": 1001478,
+        "pixel_area_m2": 100.0,
+        "candidate_area_m2": 74819000.0,
+        "candidate_area_mu": 112228.5,
+        "valid_observation_area_m2": 100147800.0,
+        "quota_record_id": "jiangsu-sushuijie-2025-2.tongnan_yangtze_plain.rice.general.p50",
+        "quota_value_m3_per_mu": 460.0,
+        "quota_scope": "seasonal",
+        "quota_source_locator": "附件第5部分表1（PDF第68页）",
+        "reference_demand_m3": 51625110.0,
+        "demand_share": 1.0,
+        "attention_level": "high"
+      }
+    ]
+  }
+}

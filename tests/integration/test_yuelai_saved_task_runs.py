@@ -14,12 +14,12 @@ from oge_main.api.app import create_app
 from oge_main.api.dependencies import get_database_session
 from oge_main.api.routes import yuelai_assessments as routes
 from oge_main.infrastructure import oge_yuelai as live
-from oge_main.infrastructure.oge_live_run import OgeLiveCredentials
 from oge_main.infrastructure.database.models import OperationRow
+from oge_main.infrastructure.oge_live_run import OgeLiveCredentials
 
 URL = os.getenv('OGE_TEST_DATABASE_URL')
 ROOT = '/api/v1/oge/assessments/yuelai-v5'
-pytestmark = pytest.mark.skipif(not URL, reason='requires migrated PostGIS')
+pytestmark = [pytest.mark.skipif(not URL, reason='requires migrated PostGIS'), pytest.mark.usefixtures("cloud_business_transport")]
 
 
 def test_saved_tasks_pin_inputs_isolate_results_and_feedback(monkeypatch):
@@ -72,9 +72,11 @@ def test_saved_tasks_pin_inputs_isolate_results_and_feedback(monkeypatch):
                     assert calls == ['submit']
                     feedback = {'expected_revision': 1, 'quota_record_id': payload['quota_record_id'].replace('.advanced.', '.general.'), 'reviewed_by': 'test', 'reason': '反馈调整常规定额'}
                     second = client.patch(ROOT, params=query, json=feedback)
-                    assert second.status_code == 200 and second.json()['reference_demand_m3'] == 51625110
-                    assert second.json()['source'] == first['source']
-                    assert client.patch(ROOT, params=query, json=feedback).status_code == 409
+                    assert second.status_code == 202
+                    second_result = client.get(ROOT, params=query).json()
+                    assert second_result['reference_demand_m3'] == 51625110
+                    assert second_result['source'] == first['source']
+                    assert client.patch(ROOT, params=query, json=feedback).status_code == 202
                     assert len(client.get(ROOT+'/versions', params=query).json()) == 2
                     assert client.get(ROOT).json() == before
                     # A second saved task shares the scene, but never shares result storage.

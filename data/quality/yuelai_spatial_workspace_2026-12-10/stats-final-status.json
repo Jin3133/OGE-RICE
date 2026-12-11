@@ -1,0 +1,11 @@
+{
+  "id": 18305,
+  "recordId": "job-0853d32f-0868-4aa5-a555-450f7199d50c",
+  "algorithmName": "yuelai_spatial_workspace_v2",
+  "algorithmResultName": "b4052581-717a-4e79-bf5f-788d44d61837.geojson",
+  "resultStatus": 1,
+  "resultFileStatus": 1,
+  "message": "任务执行成功",
+  "metaInfo": null,
+  "bandStats": null
+}

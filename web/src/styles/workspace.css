@@ -226,7 +226,7 @@ body, body:has(.task-page) { min-width: 0; }
 }
 @media (max-width: 680px) {
   .app-shell, .app-shell:has(.task-page) { grid-template-columns: minmax(0, 1fr); }
-  .sidebar { height: auto; position: static; padding: 10px 12px; }
+  .sidebar { height: auto; position: relative; padding: 10px 12px; }
   .brand { padding: 4px 0 8px; }
   .sidebar nav { display: flex; flex-wrap: wrap; gap: 3px; }
   .sidebar nav a { min-height: 34px; padding: 5px 7px; font-size: 12px; gap: 4px; }

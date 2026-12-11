@@ -19,7 +19,7 @@ from oge_main.infrastructure.oge_live_run import OgeLiveCredentials
 
 URL = os.getenv('OGE_TEST_DATABASE_URL')
 ROOT = '/api/v1/oge/assessments/yuelai-v5'
-pytestmark = pytest.mark.skipif(not URL, reason='requires migrated PostGIS test storage')
+pytestmark = [pytest.mark.skipif(not URL, reason='requires migrated PostGIS test storage'), pytest.mark.usefixtures("cloud_business_transport")]
 
 
 def test_job_demand_idempotency_feedback_and_failed_run_keep_history(monkeypatch):
@@ -60,10 +60,11 @@ def test_job_demand_idempotency_feedback_and_failed_run_keep_history(monkeypatch
                         'reviewed_by': 'test', 'reason': '验证先进定额反馈更新',
                     }
                     second = client.patch(ROOT, json=patch)
-                    assert second.status_code == 200
-                    assert second.json()['reference_demand_m3'] == 44891400
-                    assert second.json()['previous_revision'] == 1
-                    assert client.patch(ROOT, json=patch).status_code == 409
+                    assert second.status_code == 202
+                    second_result = client.get(ROOT).json()
+                    assert second_result['reference_demand_m3'] == 44891400
+                    assert second_result['previous_revision'] == 1
+                    assert client.patch(ROOT, json=patch).status_code == 202
                     history = client.get(ROOT + '/versions').json()
                     assert [x['revision'] for x in history] == [2, 1]
                     assert history[1] == first
@@ -72,7 +73,7 @@ def test_job_demand_idempotency_feedback_and_failed_run_keep_history(monkeypatch
                     monkeypatch.setattr(live, 'submit_run', fail)
                     assert client.post(ROOT + '/runs', headers={'Idempotency-Key': 'test-yuelai-failed-run-0002'}).status_code == 202
                     assert client.get(ROOT + '/runs/latest').json()['latest']['status'] == 'failed'
-                    assert client.get(ROOT).json() == second.json()
+                    assert client.get(ROOT).json() == second_result
                     assert len(client.get(ROOT + '/versions').json()) == 2
             transaction.rollback()
     finally:

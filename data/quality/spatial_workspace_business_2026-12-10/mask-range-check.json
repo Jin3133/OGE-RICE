@@ -1,0 +1,8 @@
+{
+  "status": 206,
+  "length": 8,
+  "content_range": "bytes 0-7/2625536",
+  "content_type": "image/tiff",
+  "header_hex": "49492b0008000000",
+  "client_oge_authorization_provided": false
+}

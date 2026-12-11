@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-10",
+  "service_name": "yuelai_stats_normalize_v1",
+  "source_sha256": "bdecedcb75b141d9062be1f7f9483b6a0aa9b18527728409a3a0e1e7a6211f22",
+  "status": "succeeded",
+  "parameters": {
+    "statisticsJson": "{\"id\":\"\",\"count_method\":\"filtered_non_nodata_num\",\"ne_observed_pixels\":155933.0,\"observed_pixels\":1001478.0,\"se_observed_pixels\":396895.0,\"nw_observed_pixels\":93804.0,\"sw_observed_pixels\":354846.0,\"boundary_version\":\"yuelai-affine-6gcp-v1\",\"nw_positive_pixels\":64045.0,\"ne_positive_pixels\":116982.0,\"analysis_crs\":\"EPSG:32651\",\"positive_pixels\":748190.0,\"se_positive_pixels\":301184.0,\"partition_type\":\"analysis_grid\",\"sw_positive_pixels\":\"whu.edu.cn.oge.OGEGeometry@5d1428dc\",\"workspace_version\":\"yuelai-spatial-v1\",\"pixel_area_m2\":100.0,\"coverage_id\":\"T51SUR_20250825T023611\",\"ndvi_threshold\":0.25}",
+    "sourceProcessID": "job-0853d32f-0868-4aa5-a555-450f7199d50c"
+  },
+  "submission_attempts": 1,
+  "raster_jobs_submitted": 0,
+  "process_id": "job-41f82a4f-515d-45ac-8a3d-c50129d34654",
+  "platform_status": "succeeded",
+  "record_id": 18307,
+  "usable_for_business": true
+}

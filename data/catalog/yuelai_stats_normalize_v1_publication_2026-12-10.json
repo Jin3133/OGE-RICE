@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-10",
+  "service_name": "yuelai_stats_normalize_v1",
+  "service_uuid": "174747ca-426e-4d94-bcbf-9a0c33daf727",
+  "service_id": 754,
+  "source_file": "deployment/oge/spatial_workspace/yuelai_stats_normalize_v1.py",
+  "source_sha256": "bdecedcb75b141d9062be1f7f9483b6a0aa9b18527728409a3a0e1e7a6211f22",
+  "readback_source_matches": true,
+  "output_definition": [
+    {
+      "name": "HGZ_YUELAI_NORMALIZED_COUNTS_V1",
+      "dataType": "FeatureCollection"
+    }
+  ],
+  "created_this_call": true,
+  "raster_jobs_submitted": 0
+}

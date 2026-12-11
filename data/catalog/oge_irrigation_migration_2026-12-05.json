@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-05",
+  "status": "implemented_offline_verified_pending_platform_publication",
+  "service_name": "irrigation_business_v1",
+  "source_file": "deployment/oge/irrigation_business/irrigation_business_v1.py",
+  "source_sha256": "e41f3a71857e87a7ad95a3b76813ff0caa3e75d9cd68b7667afeb4c912ce0b08",
+  "base_commit": "6fab4eb",
+  "published": false,
+  "remote_execution_verified": false,
+  "cloud_business_submissions": 0,
+  "raster_submissions": 0,
+  "blocker": "TLS_CERTIFICATE_EXPIRED",
+  "platform_homepage_certificate_validation": "expired_with_proxy_and_direct",
+  "user_browser_certificate_warning_confirmed": true,
+  "tls_verification_disabled": false,
+  "local_tests": {
+    "passed": 31,
+    "transport": "test_doubles_only",
+    "isolated_database": true,
+    "business_restart_recovery": true,
+    "uncertain_submit_not_repeated": true,
+    "failed_business_preserves_previous_version": true,
+    "temporary_database_removed": true
+  },
+  "frontend": {
+    "typescript": "passed",
+    "production_build": "passed"
+  },
+  "running_backend_switched": false,
+  "deployment_package_rebuilt": false,
+  "preserved_running_revision": 3,
+  "preserved_running_demand_m3": 51625110,
+  "rules_version": "relative-demand-share-v1",
+  "medium_share": 0.2,
+  "high_share": 0.35,
+  "quota_scope": "seasonal",
+  "quota_catalog_version": "2026-12-01.1",
+  "expected_values_are_offline_checks_only": {
+    "positive_pixels": 748190,
+    "area_mu": 112228.5,
+    "quota_460_demand_m3": 51625110,
+    "quota_400_demand_m3": 44891400
+  }
+}

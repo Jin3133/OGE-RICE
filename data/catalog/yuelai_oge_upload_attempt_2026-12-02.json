@@ -1,0 +1,32 @@
+{
+  "recorded_at": "2026-12-02T22:19:36.325330+08:00",
+  "unit_id": "HGZ_YUELAI",
+  "browser": "Microsoft Edge (native UI control)",
+  "login_observed": "Jin account menu displayed",
+  "file": "outputs/oge-inputs/yuelai-v1/10_boundaries/hgz_yuelai_analysis_boundary_v1_wgs84.geojson",
+  "file_bytes": 27379,
+  "file_sha256": "29adaaffd481d2368cf82725d2f8d4b4a1696be78d1bde89caa9ba6533cba29c",
+  "status": "upload_blocked_at_resource_name_check",
+  "observations": [
+    {
+      "page": "https://openge.org.cn/personal/my-data/upload",
+      "endpoint": "/api/asset/myData/checkDuplicate?assetType=myData&assetName=hgz_yuelai_analysis_boundary_v1_wgs84",
+      "http_status": 503,
+      "status_text": "Service Unavailable",
+      "observed_via": "Edge DevTools Network UI"
+    },
+    {
+      "page": "https://openge.org.cn/develop",
+      "endpoint": "/api/asset/myData/checkDuplicate?assetType=myData&assetName=hgz_yuelai_analysis_boundary_v1_wgs84",
+      "http_status": 503,
+      "status_text": "Service Unavailable",
+      "observed_via": "Edge DevTools Network UI"
+    }
+  ],
+  "related_observation": "Personal data list also returned HTTP 503; an empty UI list is not evidence that old assets are absent.",
+  "upload_confirmed": false,
+  "oge_resource_id": null,
+  "new_cloud_jobs": [],
+  "screenshots": "Both UI screenshots were displayed in this chat; no local screenshot file was created.",
+  "next_action": "Resume upload after resource service recovers. Official coordinate-geometry construction remains an available separate processing route; it was not run in this attempt."
+}

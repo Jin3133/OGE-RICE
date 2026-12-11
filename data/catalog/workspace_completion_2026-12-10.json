@@ -1,0 +1,70 @@
+{
+  "date": "2026-12-10",
+  "version": "0.2.0-workspace",
+  "status": "real_cloud_and_browser_workflow_verified",
+  "snapshot_revision": 2,
+  "metrics": {
+    "candidate_area_mu": 112228.5,
+    "reference_demand_m3": 51625110.0,
+    "unit_count": 4,
+    "high_count": 2
+  },
+  "calculation": {
+    "execution_location": "OGE",
+    "service_name": "irrigation_business_v3",
+    "process_id": "job-7b3cc797-404d-4ff4-8dd7-f9f20297a1fd",
+    "operation_id": "oge_spatial_3649eee1033052e5769db4853bed51d5",
+    "calculation_version": "irrigation-business-v1",
+    "rules_version": "relative-demand-share-v1",
+    "medium_share": 0.2,
+    "high_share": 0.35,
+    "quota_catalog_version": "2026-12-01.1",
+    "formula": "W = A_mu * M_m3_per_mu"
+  },
+  "browser": {
+    "routes": [
+      {
+        "route": "/",
+        "banned": []
+      },
+      {
+        "route": "/tasks",
+        "banned": []
+      },
+      {
+        "route": "/resources",
+        "banned": []
+      },
+      {
+        "route": "/georeferencing",
+        "banned": []
+      },
+      {
+        "route": "/results?task=oge.yuelai.analysis.v1",
+        "banned": []
+      }
+    ],
+    "errors": [],
+    "dimensions": {
+      "width": 390,
+      "scrollWidth": 390
+    },
+    "business_posts": 0
+  },
+  "interaction": {
+    "tour": "passed",
+    "scope_selection": "passed",
+    "history": "passed",
+    "csv_export": "passed"
+  },
+  "local_tests_passed": 27,
+  "fresh_install_without_user_oge_account": true,
+  "source_bundle": "outputs/releases/0.2.0-workspace-2026-12-10/禾灌智析-源码与实测成果.zip",
+  "source_bundle_sha256": "c021a08a2fc30b38c24a265e2ed6479bea20f249e2c59cee442f631b3056a720",
+  "pdf_pages": 8,
+  "offline_docker_image_rebuilt": false,
+  "stage_quotas_connected": false,
+  "weather_connected": false,
+  "raster_submissions_this_iteration": 3,
+  "lightweight_cloud_submissions_this_iteration": 3
+}

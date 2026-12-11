@@ -1,0 +1,19 @@
+{
+  "enabled": true,
+  "latest": {
+    "sync_state": "succeeded",
+    "last_checked_at": "2026-12-10T09:35:32.690094+00:00",
+    "recovery_count": 1,
+    "status_message": "面积与需水成果已保存",
+    "task": null,
+    "operation_id": "oge_yl_5a83727bf6f2a42fe0f30cbc06605eaa",
+    "status": "succeeded",
+    "process_id": "job-ac09a8c5-2c0d-4f53-b176-8f0f2c87fa1c",
+    "business_process_id": "job-bab100a4-419b-43da-b8fb-6db0fd2bf2a7",
+    "business_service_name": "irrigation_business_v3",
+    "service_name": "yuelai_candidate_stats_v5",
+    "assessment_revision": 4,
+    "error_code": null,
+    "error_message": null
+  }
+}

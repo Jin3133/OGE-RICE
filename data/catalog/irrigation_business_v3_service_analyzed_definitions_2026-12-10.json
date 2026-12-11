@@ -1,0 +1,40 @@
+{
+  "analyzedResponse": {
+    "params": "[{\"name\":\"unitsJson\",\"dataType\":\"String\",\"description\":\"JSON list of units with OGE counts, grid metadata and quota record ID\",\"defaultValue\":\"[{\\\"unit_id\\\":\\\"HGZ_YUELAI\\\",\\\"positive_pixels\\\":748190,\\\"observed_pixels\\\":1001478,\\\"pixel_area_m2\\\":100.0,\\\"quota_record_id\\\":\\\"jiangsu-sushuijie-2025-2.tongnan_yangtze_plain.rice.general.p50\\\",\\\"source_process_id\\\":\\\"job-ac09a8c5-2c0d-4f53-b176-8f0f2c87fa1c\\\"}]\"},{\"name\":\"mediumShare\",\"dataType\":\"Double\",\"description\":\"Medium attention lower bound within the submitted group\",\"defaultValue\":0.2},{\"name\":\"highShare\",\"dataType\":\"Double\",\"description\":\"High attention lower bound within the submitted group\",\"defaultValue\":0.35}]",
+    "inputDefinition": null,
+    "outputDefinition": "[{\"name\":\"HGZ_IRRIGATION_BUSINESS_V3\",\"dataType\":\"FeatureCollection\"}]"
+  },
+  "params": [
+    {
+      "name": "unitsJson",
+      "dataType": "String",
+      "description": "JSON list of units with OGE counts, grid metadata and quota record ID",
+      "defaultValue": "[{\"unit_id\":\"HGZ_YUELAI\",\"positive_pixels\":748190,\"observed_pixels\":1001478,\"pixel_area_m2\":100.0,\"quota_record_id\":\"jiangsu-sushuijie-2025-2.tongnan_yangtze_plain.rice.general.p50\",\"source_process_id\":\"job-ac09a8c5-2c0d-4f53-b176-8f0f2c87fa1c\"}]"
+    },
+    {
+      "name": "mediumShare",
+      "dataType": "Double",
+      "description": "Medium attention lower bound within the submitted group",
+      "defaultValue": 0.2
+    },
+    {
+      "name": "highShare",
+      "dataType": "Double",
+      "description": "High attention lower bound within the submitted group",
+      "defaultValue": 0.35
+    }
+  ],
+  "inputDefinition": [],
+  "outputDefinition": [
+    {
+      "name": "HGZ_IRRIGATION_BUSINESS_V3",
+      "dataType": "FeatureCollection"
+    }
+  ],
+  "publishedOutputDefinition": [
+    {
+      "name": "HGZ_IRRIGATION_BUSINESS_V3",
+      "dataType": "FeatureCollection"
+    }
+  ]
+}

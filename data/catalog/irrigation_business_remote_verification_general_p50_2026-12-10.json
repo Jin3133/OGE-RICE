@@ -1,0 +1,16 @@
+{
+  "recorded_at": "2026-12-10T09:23:20.645543+00:00",
+  "service_name": "irrigation_business_v1",
+  "source_sha256": "e41f3a71857e87a7ad95a3b76813ff0caa3e75d9cd68b7667afeb4c912ce0b08",
+  "request_sha256": "c17777592d4cd528c1be935a5822cd2d90c5a612bf6ef951c98b708a9f9c706c",
+  "request": {
+    "unitsJson": "[{\"observed_pixels\":1001478,\"pixel_area_m2\":100.0,\"positive_pixels\":748190,\"quota_record_id\":\"jiangsu-sushuijie-2025-2.tongnan_yangtze_plain.rice.general.p50\",\"source_process_id\":\"job-e4eff60a-b522-4213-97f1-cded4f698c08\",\"unit_id\":\"HGZ_YUELAI\"}]",
+    "mediumShare": 0.2,
+    "highShare": 0.35
+  },
+  "status": "submission_needs_review",
+  "remote_execution_verified": false,
+  "cloud_business_submissions": 1,
+  "raster_submissions": 0,
+  "error_code": "OGE_LIVE_UPSTREAM_REJECTED"
+}

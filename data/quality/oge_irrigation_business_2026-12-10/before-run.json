@@ -1,0 +1,17 @@
+{
+  "enabled": true,
+  "latest": {
+    "sync_state": null,
+    "last_checked_at": null,
+    "recovery_count": 0,
+    "status_message": null,
+    "task": null,
+    "operation_id": "oge_yl_64da290e7a761c5f683251bf5f734ab8",
+    "status": "succeeded",
+    "process_id": "job-ac09a8c5-2c0d-4f53-b176-8f0f2c87fa1c",
+    "service_name": "yuelai_candidate_stats_v5",
+    "assessment_revision": 1,
+    "error_code": null,
+    "error_message": null
+  }
+}

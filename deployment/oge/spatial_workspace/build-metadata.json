@@ -1,0 +1,11 @@
+{
+  "geometry_source": "data/boundaries/yuelai/v1/hgz_yuelai_analysis_boundary_v1_utm51n.geojson",
+  "partition_type": "analysis_grid",
+  "split_utm51n": [
+    351540,
+    3538430
+  ],
+  "grid_scale_m": 10,
+  "partition_count": 4,
+  "local_raster_operations": 0
+}

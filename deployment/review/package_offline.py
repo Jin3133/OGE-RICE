@@ -28,7 +28,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument('--app-archive', type=Path, required=True)
     parser.add_argument('--db-archive', type=Path, required=True)
-    parser.add_argument('--app-image', default='oge-rice-review:0.1.0-review.7')
+    parser.add_argument('--app-image', default='oge-rice-review:0.2.0-workspace')
     parser.add_argument('--db-image', default='oge-rice-review-db:16-3.7-amd64-843518fb')
     parser.add_argument('destination', type=Path)
     args = parser.parse_args()

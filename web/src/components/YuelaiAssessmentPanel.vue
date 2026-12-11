@@ -70,6 +70,7 @@ async function syncLive() {
     emit('operation', status.latest)
     if (status.latest?.assessment_revision && status.latest.assessment_revision > (current.value?.revision ?? 0)) {
       await loadAssessment()
+      message.value = `已保存第 ${status.latest.assessment_revision} 版成果。`
     }
   } catch (reason) {
     if (!disposed) liveError.value = reason instanceof Error ? reason.message : '任务状态读取失败'
@@ -129,18 +130,26 @@ async function saveFeedback() {
   saving.value = true
   error.value = ''
   try {
-    const saved = await api.updateYuelaiAssessment({
+    const response = await api.updateYuelaiAssessment({
       expected_revision: current.value.revision,
       quota_record_id: form.quotaId,
       reviewed_by: form.actor.trim(),
       reason: form.reason.trim(),
     }, props.draftId)
-    current.value = saved
-    history.value = [saved, ...history.value.filter((item) => item.revision !== saved.revision)]
     selectedRevision.value = null
     feedbackOpen.value = false
-    message.value = `已重新计算并保存第 ${saved.revision} 版成果。`
-    emit('updated', saved)
+    // Keep the UI usable while the previous backend is running during rollout.
+    if ('revision' in response) {
+      current.value = response
+      history.value = [response, ...history.value.filter((item) => item.revision !== response.revision)]
+      message.value = `已保存第 ${response.revision} 版成果。`
+      emit('updated', response)
+      return
+    }
+    live.value = response
+    message.value = '反馈已提交，OGE 正在更新需水与关注等级。'
+    emit('operation', live.value)
+    await syncLive()
   } catch (reason) {
     error.value = reason instanceof Error ? reason.message : '反馈保存失败'
   } finally {
@@ -196,7 +205,7 @@ onBeforeUnmount(() => { disposed = true; clearTimeout(timer) })
           <div><span>种植季参考需水量</span><strong>{{ showNumber(displayed.reference_demand_m3 / 10_000) }}<small>万 m³</small></strong><p>{{ showNumber(displayed.reference_demand_m3) }} m³</p></div>
         </div>
         <div class="yuelai-result-actions">
-          <span>第 {{ displayed.revision }} 版 · {{ dateTime(displayed.updated_at) }}</span>
+          <span>第 {{ displayed.revision }} 版 · {{ dateTime(displayed.updated_at) }}<template v-if="displayed.attention_level"> · 需水关注：{{ { high: '高', medium: '中', low: '低' }[displayed.attention_level] }}</template></span>
           <div class="yuelai-actions">
             <label>成果版本 <select v-model="selectedRevision" aria-label="悦来成果版本"><option :value="null">当前版本</option><option v-for="item in history" :key="item.revision" :value="item.revision">第 {{ item.revision }} 版 · {{ showNumber(item.quota.value_m3_per_mu) }} m³/亩</option></select></label>
             <button type="button" class="save-local" @click="download">导出结果</button>
@@ -213,6 +222,8 @@ onBeforeUnmount(() => { disposed = true; clearTimeout(timer) })
           <div><dt>分析方法</dt><dd>OGE 原生 NDVI 特征与阈值提取，10 米网格面积统计</dd></div>
           <div><dt>像元计数</dt><dd>正类 {{ showNumber(displayed.source.positive_pixels) }} · 有效观测 {{ showNumber(displayed.source.observed_pixels) }}</dd></div>
           <div><dt>服务与任务</dt><dd>{{ displayed.source.service_name }} · {{ displayed.source.process_id }}</dd></div>
+          <div v-if="displayed.calculation"><dt>需水分级任务</dt><dd>{{ displayed.calculation.service_name }} · {{ displayed.calculation.process_id }}</dd></div>
+          <div v-if="displayed.attention_level"><dt>需水关注等级</dt><dd>{{ { high: '高', medium: '中', low: '低' }[displayed.attention_level] }} · 本次需水占比 {{ showNumber((displayed.demand_share ?? 0) * 100) }}%</dd></div>
           <div><dt>更新说明</dt><dd>{{ displayed.reason }}</dd></div>
         </dl></details>
       </template>

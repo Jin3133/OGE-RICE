@@ -1,0 +1,50 @@
+{
+  "id": 692,
+  "catalogId": 154,
+  "name": "Feature.set",
+  "type": 1,
+  "alias": "设置属性值",
+  "aliasEn": "Set Property",
+  "description": "矢量要素设置属性值算子（set）向矢量要素的属性字典中写入或更新指定键名对应的属性值。算法对两种情况进行区分处理：若该键名在属性字典中已存在则用新值覆盖旧值（更新操作Update）；若该键名在属性字典中当前不存在则新增该键值对记录（插入操作Insert）。该算子严格遵循不可变数据编程范式：通过浅拷贝方式创建全新的Feature对象返回，源要素本身不受任何修改，确保上游数据流的安全性和计算的可回溯性。",
+  "descriptionEn": "The Set operator writes or updates an attribute value for a specified key name into a vector feature attribute dictionary. The algorithm handles two cases: if the key already exists, the old value is overwritten (update); if the key does not currently exist, a new key-value pair is inserted (insert). This operator strictly follows the immutable data programming paradigm: a completely new Feature object is created and returned via shallow copy; the source feature is not modified, ensuring upstream data flow safety and computational traceability.",
+  "definitionJson": "{\"id\": 1402, \"args\": [{\"name\": \"feature\", \"type\": \"Feature\", \"alias\": \"矢量要素\", \"aliasEn\": \"feature\", \"optional\": \"true\", \"description\": \"输入的矢量要素。设置矢量要素指定属性的值，可新增或更新要素的属性字段内容\"}, {\"name\": \"var_args\", \"type\": \"List[Any]\", \"alias\": \"属性值集合\", \"aliasEn\": \"var_args\", \"optional\": \"true\", \"description\": \"可变参数列表，用于向要素设置多个属性值。支持传入键值对或JSON对象格式的属性集合\"}], \"name\": \"Feature.set\", \"tags\": [], \"type\": 1, \"alias\": \"常规属性设置\", \"image\": \"undefined:undefined:undefined:undefined:undefined:undefined:undefined:undefined\", \"output\": {\"name\": \"output\", \"type\": \"Feature\", \"alias\": \"矢量要素\", \"aliasEn\": \"output\", \"description\": \"输出为设置属性后的要素，可同时设置多个属性字段值。\"}, \"status\": 1, \"aliasEn\": \"Set attribute properties\", \"returns\": \"Feature\", \"createId\": 324, \"updateId\": 324, \"catalogId\": 196, \"createTime\": \"2025-09-02 15:47:29\", \"popularity\": 17, \"sampleCode\": \"import oge\\n# 初始化\\noge.initialize()\\nservice = oge.Service.initialize()\\ngeometry = service.getProcess(\\\"Geometry.LineString\\\").execute([[114.2, 30.3],[114.45, 30.51],[114.77, 30.67]],\\\"EPSG:4326\\\")\\n# 加载矢量\\nfeature = service.getProcess(\\\"Feature.loadFromGeometry\\\").execute(geometry, {\\\"name\\\":10,\\\"exp\\\":\\\"abc\\\"})\\n# 设置属性\\nname_property = service.getProcess(\\\"Feature.set\\\").execute(feature, {\\\"name\\\": 11})\\n# 可视化\\nname = service.getProcess(\\\"Feature.get\\\").execute(name_property,\\\"name\\\")\\n# 可视化\\nfeature.styles([\\\"#FF0000\\\"]).getMap(\\\"feature\\\")\\nname.log(\\\"name\\\")\\noge.mapclient.centerMap(114.5,30.48,10)\", \"updateTime\": \"2026-07-22 09:31:33\", \"catalogName\": \"spark算子\", \"description\": \"矢量要素设置属性值算子（set）向矢量要素的属性字典中写入或更新指定键名对应的属性值。算法对两种情况进行区分处理：若该键名在属性字典中已存在则用新值覆盖旧值（更新操作Update）；若该键名在属性字典中当前不存在则新增该键值对记录（插入操作Insert）。该算子严格遵循不可变数据编程范式：通过浅拷贝方式创建全新的Feature对象返回，源要素本身不受任何修改，确保上游数据流的安全性和计算的可回溯性。\", \"collectCount\": 0, \"catalogNameEn\": \"spark algo\", \"descriptionEn\": \"The Set operator writes or updates an attribute value for a specified key name into a vector feature attribute dictionary. The algorithm handles two cases: if the key already exists, the old value is overwritten (update); if the key does not currently exist, a new key-value pair is inserted (insert). This operator strictly follows the immutable data programming paradigm: a completely new Feature object is created and returned via shallow copy; the source feature is not modified, ensuring upstream data flow safety and computational traceability.\"}",
+  "sampleCode": "import oge\n# 初始化\noge.initialize()\nservice = oge.Service.initialize()\ngeometry = service.getProcess(\"Geometry.LineString\").execute([[114.2, 30.3],[114.45, 30.51],[114.77, 30.67]],\"EPSG:4326\")\n# 加载矢量\nfeature = service.getProcess(\"Feature.loadFromGeometry\").execute(geometry, {\"name\":10,\"exp\":\"abc\"})\n# 设置属性\nname_property = service.getProcess(\"Feature.set\").execute(feature, {\"name\": 11})\n# 可视化\nname = service.getProcess(\"Feature.get\").execute(name_property,\"name\")\n# 可视化\nname.log(\"name\")\noge.mapclient.centerMap(114.5,30.48,10)",
+  "status": 1,
+  "author": "OGE",
+  "createId": 324,
+  "updateId": 324,
+  "createTime": "2025-08-01 02:59:22",
+  "updateTime": "2026-05-14 10:02:56",
+  "popularity": 70,
+  "catalogName": "管理和访问",
+  "catalogNameEn": "Management and Access",
+  "tags": [
+    {
+      "id": 250,
+      "catalogId": 14,
+      "tag": "属性查询/计算",
+      "tagEn": "Attribute Query/Calculation",
+      "catalogName": "矢量运算",
+      "catalogNameEn": "feature",
+      "popularity": 174,
+      "type": 1,
+      "catalogColor": "#1684FC",
+      "catalogSeq": 0
+    },
+    {
+      "id": 127,
+      "catalogId": 6,
+      "tag": "单要素处理",
+      "tagEn": "Single-Feature Processing",
+      "catalogName": "基础处理",
+      "catalogNameEn": "Fundamental Processing",
+      "popularity": 259,
+      "type": 1,
+      "catalogColor": "#e139ff",
+      "catalogSeq": 1
+    }
+  ],
+  "collectCount": 0,
+  "isCollected": null,
+  "inToolbox": false
+}

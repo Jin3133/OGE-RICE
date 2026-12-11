@@ -11,6 +11,7 @@ from oge_main.api.routes import (
     oge_assessments,
     oge_candidate_stats,
     reference_areas,
+    spatial_workspace,
     task_drafts,
     yuelai_assessments,
 )
@@ -29,3 +30,5 @@ api_router.include_router(oge_candidate_stats.router)
 api_router.include_router(oge_assessments.router)
 
 api_router.include_router(yuelai_assessments.router)
+
+api_router.include_router(spatial_workspace.router)

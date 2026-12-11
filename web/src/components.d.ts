@@ -11,6 +11,7 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    AnimatedMetric: typeof import('./components/AnimatedMetric.vue')['default']
     AppSidebar: typeof import('./components/AppSidebar.vue')['default']
     BusinessResultMap: typeof import('./components/BusinessResultMap.vue')['default']
     ElIcon: typeof import('element-plus/es')['ElIcon']
@@ -25,6 +26,8 @@ declare module 'vue' {
     ResultFeedback: typeof import('./components/ResultFeedback.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
+    SpatialResultMap: typeof import('./components/SpatialResultMap.vue')['default']
+    SpatialWorkspace: typeof import('./components/SpatialWorkspace.vue')['default']
     TaskLoopPreview: typeof import('./components/TaskLoopPreview.vue')['default']
     YuelaiAssessmentPanel: typeof import('./components/YuelaiAssessmentPanel.vue')['default']
   }

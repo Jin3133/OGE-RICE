@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-10",
+  "service_name": "yuelai_mask_v1",
+  "source_sha256": "b1c27bb36685016a8f1e8b273763566336cfb68eac818785c6854c6529c53a95",
+  "status": "succeeded",
+  "parameters": {
+    "coverageID": "T51SUR_20250825T023611",
+    "ndviThreshold": 0.25
+  },
+  "submission_attempts": 1,
+  "process_id": "job-03776c92-e97c-47ea-b9cf-f4cdf78ff37a",
+  "platform_status": "succeeded",
+  "record_id": 18304,
+  "usable_for_business": true
+}

@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import BusinessResultMap from '@/components/BusinessResultMap.vue'
+import SpatialWorkspace from '@/components/SpatialWorkspace.vue'
 import OgeAssessmentPanel from '@/components/OgeAssessmentPanel.vue'
 import YuelaiAssessmentPanel from '@/components/YuelaiAssessmentPanel.vue'
 import ResultFeedback from '@/components/ResultFeedback.vue'
@@ -52,7 +53,7 @@ const comparison = computed(() => versions.value.find((item) => item.result_vers
 const seasonalDemand = computed(() => result.value?.parameter_basis?.seasonal_reference_demand_m3)
 const numberLabel = (value?: number | null, unit = '') => value == null ? '—' : value.toLocaleString('zh-CN', { maximumFractionDigits: 2 }) + unit
 const areaTitle = computed(() => result.value?.model_target === 'rice_field_candidate' ? '水稻候选区' : '耕地候选区')
-const attentionLabel = (value: string) => ({ high: '高', medium: '中', low: '低', pending: '待评估' })[value] ?? value
+const attentionLabel = (value: string) => ({ high: '高', medium: '中', low: '低', pending: '分析中' })[value] ?? value
 
 async function selectTask() {
   const request = ++linkRequest
@@ -170,7 +171,7 @@ onMounted(load)
     <header class="screen-heading">
       <div><h1>成果研判</h1><p v-if="result">{{ result.business_scope }} · 第 {{ result.result_version }} 版</p></div>
       <div v-if="!loading" class="task-entry-actions">
-        <label class="result-switch"><span>成果</span><select v-model="selectedTask" @change="router.replace({ query: { task: selectedTask } })"><option :value="yuelaiAreaId">悦来灌区 · OGE</option><option :value="sampleAreaId">江夏 1 公里样区 · OGE</option><option v-for="item in results" :key="item.task_id" :value="item.task_id">{{ item.business_scope }}</option></select></label>
+        <label class="result-switch"><span>成果</span><select v-model="selectedTask" @change="router.replace({ query: { task: selectedTask } })"><option :value="yuelaiAreaId">悦来灌区 · OGE</option><option v-if="ogeAvailable" :value="sampleAreaId">江夏历史样区 · OGE</option><option v-for="item in results" :key="item.task_id" :value="item.task_id">{{ item.business_scope }}</option></select></label>
         <button v-if="result" class="save-local" type="button" @click="openVersions">版本对比</button>
         <button v-if="result && !linkedLoading && !linkedError" class="save-local" type="button" @click="exportResult()">导出结果</button>
       </div>
@@ -182,7 +183,8 @@ onMounted(load)
       <div v-if="showingOge" class="oge-workspace-assessment">
         <OgeAssessmentPanel />
       </div>
-      <YuelaiAssessmentPanel v-if="showingYuelai" :key="requestedDraft ?? 'sample'" :draft-id="requestedDraft" result-view @updated="receiveYuelai" />
+      <YuelaiAssessmentPanel v-if="showingYuelai && requestedDraft" :key="requestedDraft" :draft-id="requestedDraft" result-view @updated="receiveYuelai" />
+      <details v-else-if="showingYuelai" class="whole-area-history"><summary>全区任务与历史版本<span>查看固定全区任务的参数、历史和反馈</span></summary><YuelaiAssessmentPanel result-view @updated="receiveYuelai" /></details>
       <div v-if="result" class="result-overview-strip">
         <div><span>{{ areaTitle }}</span><strong>{{ numberLabel(result.total_candidate_area_mu, ' 亩') }}</strong></div>
         <div v-if="result.total_reference_irrigation_demand_m3 != null"><span>阶段定额</span><strong>{{ quotas.length === 1 ? numberLabel(quotas[0], ' m³/亩') : '各区域定额不同' }}</strong></div>
@@ -191,7 +193,8 @@ onMounted(load)
         <div v-if="seasonalDemand != null"><span>整季参考需水</span><strong>{{ numberLabel(seasonalDemand, ' m³') }}</strong></div>
       </div>
       <p v-if="boundaryError && !showingOge && !showingYuelai" class="screen-notice" role="alert">{{ boundaryError }}</p>
-      <div class="result-map-workspace">
+      <SpatialWorkspace v-if="showingYuelai && !requestedDraft" :boundary="yuelaiArea" :revision="yuelaiAssessment?.revision" />
+      <div v-else class="result-map-workspace">
         <BusinessResultMap :unit="selectedOgeArea" :units="resultUnits" :selected-id="selectedId" :satellite="satellite" :boundaries="boundaries" reserve-details @select="selectedId = $event" />
         <div class="result-map-controls" aria-label="图层控制">
           <label><input v-model="satellite" type="checkbox" />卫星影像</label>
@@ -234,7 +237,7 @@ onMounted(load)
         <aside v-else-if="result" class="floating-result result-units" aria-label="区域列表">
           <header><h2>区域列表</h2></header>
           <div class="floating-result-body">
-            <p v-if="!result.units.length">该成果尚无区域统计。</p>
+            <p v-if="!result.units.length">选择分区成果查看统计。</p>
             <button v-for="unit in result.units" :key="unit.unit_id" type="button" class="result-unit-row" @click="selectedId = unit.unit_id">
               <span><strong>{{ unit.unit_name }}</strong><small>需水占比 {{ unit.demand_share == null ? '—' : numberLabel(unit.demand_share * 100, '%') }}</small></span>
               <span class="status-pill">{{ attentionLabel(unit.attention_level) }}</span>
@@ -261,6 +264,10 @@ onMounted(load)
 </template>
 
 <style scoped>
+.whole-area-history { margin-bottom: 18px; border: 1px solid var(--line); border-radius: 10px; background: #f8faf4; overflow: hidden; }
+.whole-area-history > summary { padding: 15px 20px; color: #456342; font-size: 12px; cursor: pointer; }
+.whole-area-history > summary span { margin-left: 15px; color: #88947e; font-size: 10px; }
+.whole-area-history :deep(.yuelai-assessment) { margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
 .oge-workspace-assessment :deep(.oge-assessment) {
   margin: 0 0 15px;
   padding: 12px 16px 16px;

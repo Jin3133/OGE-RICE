@@ -4,21 +4,19 @@
 
 ## 当前平台与部署下载
 
-双方代码以 `main` 为共同集成基线，已汇入队友 Web/部署更新与悦来真实 OGE 需水链路。当前进度与后续工作见 [合并记录](docs/04-development/merged-progress-and-next-steps-2026-12-03.md)。
+双方代码以 `main` 为共同集成基线。当前版本为 **0.2.0-workspace**，包含悦来真实 OGE 掩膜、四分区统计、云端需水与关注分级、版本查询、结果导出和分区巡览。
 
-已发布离线包入口：[下载跨平台部署包](https://github.com/Jin3133/OGE-RICE/releases/latest)，包含源码、应用镜像、PostGIS 镜像和启动脚本。目前 `review-current` 对应 `62089da`；悦来合并后的离线镜像将在重新构建后更新到该入口。
+最新交接及剩余工作见 [2026-12-11 交接记录](docs/04-development/team-release-2026-12-11.md)，实际开发与浏览器验收见 [工作台完成记录](docs/04-development/workspace-completion-2026-12-10.md)。
 
-下载 `oge-rice-review-current.zip` 并完整解压。Windows 双击 `start-review.cmd`；macOS/Linux 在解压目录运行 `sh start-review.sh`。需先启动 Docker Desktop/Engine。就绪后访问 `http://127.0.0.1:8080`；端口占用时修改解压目录 `.env.review` 中的 `OGE_REVIEW_PORT`。GitHub 提供源码和部署包下载，完整平台由本机 Docker 服务运行。
+完整部署包名为 `禾灌智析-完整部署包-0.2.0-workspace.zip`，由维护者提供，包含源码、应用与数据库镜像、跨平台启动脚本。旧 GitHub Release 中的 review-current 不代表本次版本；以包内 `release-info.json` 为准。
 
-详细操作见 [评审部署说明](deployment/review/README.md)，本轮修复与验收范围见 [部署检查记录](deployment/review/inspection-2026-12-02.md)。
+完整解压后进入 `oge-rice-review`：Windows 双击 `start-review.cmd`；macOS/Linux 执行 `sh start-review.sh`。需先启动 Docker Desktop/Engine。访问 `http://127.0.0.1:8080`；端口占用时修改 `.env.review` 的 `OGE_REVIEW_PORT`。详细操作见 [部署说明](deployment/review/README.md)。
 
-## 当前目标
+## 当前业务与下一步
 
-1. 使用 OGE 官方武汉一号耕地分割数据建立可复现基线。
-2. 训练 SegFormer-B0 主模型和 DeepLabV3+ 对照模型。
-3. 将模型导出为 ONNX，并验证 PyTorch 与 ONNX 推理一致性。
-4. 保留 OGE 平台模型调用和第三方推理服务两种部署适配方式。
-5. 后续加入水稻精标数据，将耕地模型迁移到水稻分割。
+OGE 完成遥感提取、像元统计、定额匹配、需水与分级；后台管理任务、版本、授权及结果，Web 提供地图、参数、反馈和导出。当前主链为固定悦来 2025 样区与种植季定额。真实四分区面积合计 112,228.5 亩，460 m³/亩对应 51,625,110 m³。
+
+后续重点是目标电脑部署验收、官方服务证明、当前提取效果评价、分阶段定额和气象接入。DeepLab 等训练工作保留，尚不是当前 OGE 线上推理主链。下文模型开发资料保留作历史及后续扩展参考。
 
 ## 目录结构
 

@@ -104,7 +104,7 @@ const setReferenceArea = (area: ReferenceAreaFeature): AnalysisAreaSelection => 
 })
 const selectionMethod = computed(() => {
   const labels = { reference_area: '采用参考区域', management_unit: '采用管理单元', rectangle: '矩形框选', polygon: '多边形绘制' }
-  return selection.value ? labels[selection.value.method] : '尚未选择'
+  return selection.value ? labels[selection.value.method] : '选择分析范围'
 })
 const selectionArea = computed(() => {
   if (!selection.value) return '—'
@@ -315,7 +315,7 @@ onMounted(async () => {
         <label><span>数据来源</span><input v-model.trim="unitForm.sourceTitle" placeholder="提供单位、文件名或公开来源" /></label>
         <label><span>来源链接（可选）</span><input v-model.trim="unitForm.sourceUrl" placeholder="https://" /></label>
         <label><span>质量说明</span><textarea v-model.trim="unitForm.qualityStatement" rows="3" placeholder="边界年份、精度、是否核验及已知限制" /></label>
-        <label class="file-picker"><span>边界文件</span><input type="file" accept=".json,.geojson,application/geo+json,application/json" @change="readGeometry" /><strong>{{ geometryFileName || '尚未选择 GeoJSON' }}</strong></label>
+        <label class="file-picker"><span>边界文件</span><input type="file" accept=".json,.geojson,application/geo+json,application/json" @change="readGeometry" /><strong>{{ geometryFileName || '选择 GeoJSON 文件' }}</strong></label>
         <label><span>存储状态</span><select v-model="unitForm.status"><option value="draft">草稿（推荐）</option><option value="active">启用</option></select></label>
         <p class="scope-warning">灌片必须直接挂在灌区下；自定义单元可挂在灌区或灌片下，且子级边界不能超出父级范围。</p>
         <button type="submit" :disabled="!canImport || importing">{{ importing ? '正在校验并保存…' : '校验并保存第1版' }}</button>

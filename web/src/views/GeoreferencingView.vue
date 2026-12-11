@@ -209,7 +209,7 @@ async function suggestPoints() {
     candidatePointIds.value = points.value.map((point) => point.point_id)
     pendingPixel.value = null
     result.value = null
-    suggestionSummary.value = `检出 ${response.detected_matches} 组初始匹配，RANSAC 保留 ${response.ransac_inliers} 组，推荐 ${response.points.length} 个待确认点。`
+    suggestionSummary.value = `检出 ${response.detected_matches} 组初始匹配，RANSAC 保留 ${response.ransac_inliers} 组，推荐 ${response.points.length} 个推荐匹配点。`
   } catch (reason) {
     error.value = reason instanceof Error ? reason.message : '自动推荐失败'
   } finally {
@@ -309,7 +309,7 @@ onBeforeUnmount(() => {
     </header>
 
     <div class="georef-asset-bar">
-      <label class="georef-file"><span>选择源影像</span><input type="file" accept="image/png,image/jpeg,image/webp" @change="readImage" /><strong>{{ imageName || '尚未选择' }}</strong></label>
+      <label class="georef-file"><span>选择源影像</span><input type="file" accept="image/png,image/jpeg,image/webp" @change="readImage" /><strong>{{ imageName || '选择影像文件' }}</strong></label>
       <label class="georef-file"><span>选择像素边界（可选）</span><input type="file" accept=".json,.geojson,application/json" @change="readBoundary" /><strong>{{ boundaryName || '可稍后添加' }}</strong></label>
       <div class="georef-status"><span>当前状态</span><strong>{{ statusText }}</strong><small v-if="imageWidth">{{ imageWidth }} × {{ imageHeight }} px</small></div>
     </div>

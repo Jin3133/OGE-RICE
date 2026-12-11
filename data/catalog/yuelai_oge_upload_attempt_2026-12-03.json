@@ -1,0 +1,17 @@
+{
+  "recorded_at": "2026-12-03T01:24:42.794109+08:00",
+  "unit_id": "HGZ_YUELAI",
+  "page": "https://openge.org.cn/develop",
+  "login_observed": "Jin account menu displayed",
+  "file": "outputs/oge-inputs/yuelai-v1/10_boundaries/hgz_yuelai_analysis_boundary_v1_wgs84.geojson",
+  "endpoint": "/api/asset/myData/checkDuplicate?assetType=myData&assetName=hgz_yuelai_analysis_boundary_v1_wgs84",
+  "http_status": 503,
+  "status_text": "Service Unavailable",
+  "observed_duration_ms": 321,
+  "observed_via": "Microsoft Edge DevTools Network UI",
+  "upload_confirmed": false,
+  "oge_resource_id": null,
+  "new_cloud_jobs": [],
+  "comparison": "Same resource-name-check failure as 2026-12-02; this retry used a newly opened OGE tab.",
+  "screenshot": "Displayed in chat; no local screenshot file saved."
+}

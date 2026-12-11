@@ -456,6 +456,8 @@ export interface OgeLiveOperation {
   operation_id: string
   status: 'queued' | 'running' | 'succeeded' | 'failed'
   process_id: string | null
+  business_process_id?: string | null
+  business_service_name?: string | null
   service_name: string | null
   assessment_revision: number | null
   error_code: string | null
@@ -520,6 +522,21 @@ export interface YuelaiAssessment {
   quota: YuelaiQuota
   quota_options: YuelaiQuota[]
   reference_demand_m3: number
+  demand_share?: number | null
+  attention_level?: 'high' | 'medium' | 'low' | null
+  calculation?: {
+    execution_location: 'OGE'
+    service_name: string
+    process_id: string
+    operation_id: string
+    request_sha256: string
+    calculation_version: string
+    quota_catalog_version: string
+    rules_version: string
+    medium_share: number
+    high_share: number
+    formula: string
+  } | null
   reviewed_by: string | null
   reason: string
   geometry: ReferenceAreaFeature['geometry']

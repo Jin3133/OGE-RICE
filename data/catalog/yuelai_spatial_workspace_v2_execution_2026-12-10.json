@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-10",
+  "service_name": "yuelai_spatial_workspace_v2",
+  "source_sha256": "af6e24d8d28e11424143588229288439a578ca723fa407835ba8cdfcff644b1d",
+  "status": "output_validation_failed",
+  "parameters": {
+    "coverageID": "T51SUR_20250825T023611",
+    "ndviThreshold": 0.25
+  },
+  "submission_attempts": 1,
+  "process_id": "job-0853d32f-0868-4aa5-a555-450f7199d50c",
+  "result_validation": "invalid_sw_positive_reference",
+  "usable_for_business": false,
+  "platform_status": "succeeded"
+}
